@@ -1,4 +1,5 @@
 // Storage / datasets / exports / NAS
+import { enStorageSnapshotRemoval } from './storage/snapshotRemoval';
 import { enStorageExports } from "./storage/exports";
 import { enDatasetExpansion } from './storage/dataset_expansion';
 import { enBackups } from './storage/backups';
@@ -366,4 +367,5 @@ export const enStorage = {
   "dataset.plans.remove.not_allowed": "Only an administrator can remove this plan.",
   ...enDatasetExpansion,
   'dataset.header.path': 'Dataset path',
+  ...enStorageSnapshotRemoval,
 } as const;

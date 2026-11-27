@@ -1,0 +1,12 @@
+{
+  "status": true,
+  "response": {
+    "snapshots": [],
+    "_meta": {
+      "manifest_digest": "v3:b70d71e363168bf9a66bd581dfedfb5ef7b2a11b8ae6586a352d4916780761b7",
+      "plans_to_disable": 1
+    }
+  },
+  "message": null,
+  "errors": null
+}

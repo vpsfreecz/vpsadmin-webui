@@ -521,6 +521,45 @@ snapshot/download pagination also checks the browser pathname owning its URL
 before writing, so an old page cannot replace the destination query during a
 rapid return. Other keyset consumers retain their existing behavior.
 
+**Administrator snapshot and backup removal:** a separate inline card follows
+backup cleanup on the plans page, including when no plans are assigned. The
+actual administrator role and both complete authenticated API capabilities are
+required. Recursion starts off and removing selected plan memberships starts on;
+URL recursion hints do not select the destructive scope. Preview is a read-only
+request and acquires no local mutation lock.
+
+One table lists each logical snapshot's dataset, creation time and label under
+Dataset, Snapshot and Label. Dataset and snapshot IDs are available in mouseover
+tooltips. The table omits raw snapshot names and uses ordinary horizontal overflow
+on mobile. The scope summary says whether only this dataset or its subdatasets
+are included. Empty datasets and individual plan assignments are not listed.
+An empty snapshot list may still have plan assignments to remove. Review and
+final summaries show the number of snapshots and backup-plan
+assignments to remove. Datasets and files are preserved. Internal storage topology
+is not part of this public review.
+
+Reviewing the list and checking its initially unchecked acknowledgement enables
+Continue beside Change options; Continue opens a separate final ConfirmDialog
+and never submits removal. Its footer groups Change options, Back to review and
+removal. Back, Escape and backdrop dismissal return to the same list with
+acknowledgement cleared. Change options clears both stages and retains options.
+Pending submission blocks these exits. Only final confirmation
+sends one request with the reviewed options and digest. A new preview, changed
+options, dataset, principal or capability clears both stages. A stale-review
+rejection clears the list, preserves the chosen options and requires a fresh
+explicit preview. It never retries removal.
+
+Final submission reuses ordinary Dataset preflight, durable local locks,
+trackActionState and MutationUncertaintyPanel. Acceptance means queued work;
+a failed task can leave some snapshots already removed. Unknown acceptance or
+a missing receipt blocks both preview and replay until ordinary reconciliation.
+Live datasets and existing downloadable files are preserved. Retained plans can create new
+snapshots/backups after removal, and the next backup may take longer. The default
+removes the selected dataset assignments, preserving shared plan definitions.
+The [API boundary](API_CONTRACTS.md#dataset-snapshot-removal) and
+[implementation record](../work-log/2026-12-09-snapshot-removal-list.md) describe validation
+and verification limits.
+
 
 Export detail presents its summary, allowed hosts and mount instructions as
 full-width sections in that order. Hosts remain a compact table on desktop;

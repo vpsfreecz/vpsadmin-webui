@@ -13,6 +13,31 @@ vi.mock('../../app/i18n', () => ({
 }));
 
 describe('ConfirmDialog', () => {
+  it('keeps the ordinary two-button footer when no secondary action is supplied', () => {
+    render(<ConfirmDialog open title="Confirm" onConfirm={() => undefined} testId="confirm" />);
+    expect(screen.getAllByRole('button')).toHaveLength(2);
+    expect(screen.queryByTestId('confirm.secondary')).not.toBeInTheDocument();
+  });
+
+  it('guards the optional secondary action with the same pending and cancellation state', () => {
+    const onSecondary = vi.fn();
+    const dialog = (confirmLoading: boolean, cancelDisabled = false) => (
+      <ConfirmDialog open title="Confirm" onConfirm={() => undefined}
+        confirmLoading={confirmLoading} cancelDisabled={cancelDisabled}
+        secondaryAction={{ label: 'Change options', onClick: onSecondary }} testId="confirm" />
+    );
+    const { rerender } = render(dialog(false));
+    expect(screen.getAllByRole('button')).toHaveLength(3);
+    fireEvent.click(screen.getByTestId('confirm.secondary'));
+    expect(onSecondary).toHaveBeenCalledTimes(1);
+    rerender(dialog(true));
+    expect(screen.getByTestId('confirm.secondary')).toBeDisabled();
+    fireEvent.click(screen.getByTestId('confirm.secondary'));
+    rerender(dialog(false, true));
+    expect(screen.getByTestId('confirm.secondary')).toBeDisabled();
+    fireEvent.click(screen.getByTestId('confirm.secondary'));
+    expect(onSecondary).toHaveBeenCalledTimes(1);
+  });
   it('keeps every cancellation path inert while confirmation is pending', () => {
     const onCancel = vi.fn();
     const renderDialog = (confirmLoading: boolean) => (

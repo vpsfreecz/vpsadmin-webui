@@ -1,0 +1,20 @@
+{
+  "status": true,
+  "response": {
+    "snapshots": [
+      {
+        "id": 2,
+        "dataset_id": 25,
+        "dataset_name": "storage-root-2c903fb4",
+        "created_at": "2026-12-10T21:34:39Z",
+        "label": "<review & retain>"
+      }
+    ],
+    "_meta": {
+      "manifest_digest": "v3:133b26038633f310c2d17ab311732f8d1fcf2b54ba9727e80ca2f19dfdef098a",
+      "plans_to_disable": 0
+    }
+  },
+  "message": null,
+  "errors": null
+}

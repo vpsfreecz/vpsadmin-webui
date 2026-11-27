@@ -2,6 +2,10 @@ import { installHaveApiXhr } from '../../test/haveapiXhr';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 
 import {
+  datasetSnapshotRemovalAvailable,
+  isStaleSnapshotRemovalPreview,
+  previewDatasetSnapshotRemoval,
+  removeDatasetSnapshots,
   datasetBackupCleanupAvailable,
   disableDatasetBackups,
   createDataset,
@@ -17,6 +21,11 @@ import {
   rollbackDatasetSnapshot,
   updateDataset,
 } from './datasets';
+import { HaveApiError } from './apiErrors';
+import { snapshotRemovalDescription, snapshotRemovalFixture, snapshotRemovalWireFixture } from '../../test/snapshotRemoval';
+import serializedStale from '../../test/fixtures/snapshot-removal-stale.json';
+import serializedPreview from '../../test/fixtures/snapshot-removal-preview-v3.json';
+import serializedEmptyPlans from '../../test/fixtures/snapshot-removal-empty-plans-v3.json';
 
 function setMockRuntime() {
   window.vpsAdmin = {
@@ -41,6 +50,128 @@ function firstFetchCall(fetchMock: ReturnType<typeof mockFetchOk>): Parameters<t
 afterEach(() => {
   vi.unstubAllGlobals();
   window.vpsAdmin = undefined;
+});
+
+describe('snapshot removal capability and stale-review boundary', () => {
+  test('requires both methods, blocking semantics, all inputs and all preview outputs', () => {
+    expect(datasetSnapshotRemovalAvailable(snapshotRemovalDescription())).toBe(true);
+    expect(datasetSnapshotRemovalAvailable({})).toBe(false);
+    for (const name of ['preview_snapshot_removal', 'remove_snapshots'] as const) {
+      const missing = snapshotRemovalDescription();
+      delete (missing.resources.dataset.actions as Partial<typeof missing.resources.dataset.actions>)[name];
+      expect(datasetSnapshotRemovalAvailable(missing)).toBe(false);
+      const wrongMethod = snapshotRemovalDescription();
+      wrongMethod.resources.dataset.actions[name].method = 'GET';
+      expect(datasetSnapshotRemovalAvailable(wrongMethod)).toBe(false);
+      const wrongBlocking = snapshotRemovalDescription();
+      wrongBlocking.resources.dataset.actions[name].blocking = !wrongBlocking.resources.dataset.actions[name].blocking;
+      expect(datasetSnapshotRemovalAvailable(wrongBlocking)).toBe(false);
+      for (const key of Object.keys(snapshotRemovalDescription().resources.dataset.actions[name].input.parameters)) {
+        const partial = snapshotRemovalDescription();
+        delete (partial.resources.dataset.actions[name].input.parameters as Record<string, unknown>)[key];
+        expect(datasetSnapshotRemovalAvailable(partial)).toBe(false);
+      }
+    }
+    for (const key of ['id', 'dataset_id', 'dataset_name', 'created_at', 'label']) {
+      const partial = snapshotRemovalDescription();
+      delete (partial.resources.dataset.actions.preview_snapshot_removal.output.parameters as Record<string, unknown>)[key];
+      expect(datasetSnapshotRemovalAvailable(partial)).toBe(false);
+    }
+    for (const key of ['manifest_digest', 'plans_to_disable']) {
+      const partial = snapshotRemovalDescription();
+      delete (partial.resources.dataset.actions.preview_snapshot_removal.meta.global.output.parameters as Record<string, unknown>)[key];
+      expect(datasetSnapshotRemovalAvailable(partial)).toBe(false);
+    }
+    const oldLayout = snapshotRemovalDescription(); Object.assign(oldLayout.resources.dataset.actions.preview_snapshot_removal.output, { layout: 'hash', namespace: 'dataset' });
+    expect(datasetSnapshotRemovalAvailable(oldLayout)).toBe(false);
+    for (const key of ['created_at', 'label'] as const) {
+      const notNullable = snapshotRemovalDescription(); notNullable.resources.dataset.actions.preview_snapshot_removal.output.parameters[key].nullable = false;
+      expect(datasetSnapshotRemovalAvailable(notNullable)).toBe(false);
+    }
+    const wrongType = snapshotRemovalDescription();
+    wrongType.resources.dataset.actions.remove_snapshots.input.parameters.recursive.type = 'String';
+    expect(datasetSnapshotRemovalAvailable(wrongType)).toBe(false);
+    const optionalDigest = snapshotRemovalDescription();
+    optionalDigest.resources.dataset.actions.remove_snapshots.input.parameters.manifest_digest.required = false;
+    expect(datasetSnapshotRemovalAvailable(optionalDigest)).toBe(false);
+  });
+  test('reads the stable marker only from a known rejection, never translated text or uncertainty', () => {
+    const rejection = new HaveApiError({ status: false, message: 'Localized', errors: { manifest_digest: ['stale_preview'] } });
+    expect(isStaleSnapshotRemovalPreview(rejection)).toBe(true);
+    expect(isStaleSnapshotRemovalPreview(new Error('stale_preview'))).toBe(false);
+    expect(isStaleSnapshotRemovalPreview(new HaveApiError({ status: false, message: 'stale_preview' }))).toBe(false);
+    expect(isStaleSnapshotRemovalPreview(new HaveApiError(rejection.envelope, undefined, 503))).toBe(false);
+    expect(isStaleSnapshotRemovalPreview(new HaveApiError({ ...rejection.envelope, status: true }))).toBe(false);
+  });
+});
+
+describe('generated snapshot removal wire contract', () => {
+  test.each([[25, serializedPreview], [1, serializedEmptyPlans]] as const)('preserves actual Rack list metadata and envelope through the generated response mechanism (root %i)', async (datasetId, captured) => {
+    setMockRuntime();
+    installHaveApiXhr(vi.fn(async () => new Response(JSON.stringify(captured), {
+      status: 200, headers: { 'Content-Type': 'application/json' },
+    })));
+    const result = await previewDatasetSnapshotRemoval(datasetId, { recursive: false, disable_plans: true });
+    expect(result.data).toMatchObject({ dataset_id: datasetId, snapshots: captured.response.snapshots,
+      manifest_digest: captured.response._meta.manifest_digest, plans_to_disable: captured.response._meta.plans_to_disable });
+    expect(result.meta).toEqual(captured.response._meta);
+    expect(result.envelope).toEqual(captured);
+    expect(result.httpStatus).toBe(200);
+  });
+  test.each([false, true])('uses generated preview without an async receipt and binds explicit options (%s)', async disable_plans => {
+    setMockRuntime();
+    const options = { recursive: true, disable_plans };
+    const output = snapshotRemovalFixture(options);
+    const response = { ...snapshotRemovalWireFixture(options), _meta: { ...snapshotRemovalWireFixture(options)._meta, future: false } };
+    const wire = mockFetchOk(response);
+    installHaveApiXhr(wire);
+    const result = await previewDatasetSnapshotRemoval(42, options);
+    const [url, init] = firstFetchCall(wire);
+    expect(new URL(String(url)).pathname).toBe('/v7.0/datasets/42/preview_snapshot_removal');
+    expect(init?.method).toBe('POST');
+    expect(JSON.parse(String(init?.body))).toEqual({ dataset: options });
+    expect(result.data).toEqual(output);
+    expect(result.meta).toEqual(response._meta); expect(result.httpStatus).toBe(200);
+    expect(result.envelope).toEqual({ status: true, response });
+  });
+  test.each(['missing-meta', 'old-digest', 'missing-field', 'nonrecursive-child'])('rejects unusable typed preview (%s) while retaining the original receipt', async corrupt => {
+    setMockRuntime(); const output = snapshotRemovalWireFixture();
+    if (corrupt === 'missing-meta') Object.assign(output, { _meta: {} });
+    if (corrupt === 'old-digest') output._meta.manifest_digest = `v2:${'a'.repeat(64)}`;
+    if (corrupt === 'missing-field') delete (output.snapshots[0] as Partial<typeof output.snapshots[number]>).dataset_name;
+    if (corrupt === 'nonrecursive-child') output.snapshots[0]!.dataset_id = 1000;
+    installHaveApiXhr(mockFetchOk(output));
+    await expect(previewDatasetSnapshotRemoval(42, { recursive: false, disable_plans: true })).rejects.toMatchObject({ code: 'INVALID_API_OUTPUT', result: { httpStatus: 200, data: output.snapshots, meta: output._meta } });
+  });
+  test('captures input options before asynchronous dispatch without a server echo', async () => {
+    setMockRuntime(); const params = { recursive: false, disable_plans: true };
+    const wire = mockFetchOk(snapshotRemovalWireFixture()); installHaveApiXhr(wire);
+    const pending = previewDatasetSnapshotRemoval(42, params); params.recursive = true; params.disable_plans = false;
+    const result = await pending;
+    expect(result.data.options).toEqual({ recursive: false, disable_plans: true });
+    expect(JSON.parse(String(firstFetchCall(wire)[1]?.body))).toEqual({ dataset: { recursive: false, disable_plans: true } });
+  });
+  test.each([false, true])('submits one generated mutation with the exact digest and explicit options (%s)', async disable_plans => {
+    setMockRuntime(); const params = { recursive: false, disable_plans, manifest_digest: `v3:${'a'.repeat(64)}` };
+    const wire = mockFetchOk({ dataset: {}, _meta: { action_state_id: 71 } }); installHaveApiXhr(wire);
+    const result = await removeDatasetSnapshots(42, params);
+    const [url, init] = firstFetchCall(wire);
+    expect(new URL(String(url)).pathname).toBe('/v7.0/datasets/42/remove_snapshots');
+    expect(init?.method).toBe('POST'); expect(JSON.parse(String(init?.body))).toEqual({ dataset: params });
+    expect(wire).toHaveBeenCalledTimes(1); expect(result.meta.action_state_id).toBe(71);
+  });
+  test('retains missing removal receipt as uncertain acceptance', async () => {
+    setMockRuntime(); installHaveApiXhr(mockFetchOk({ dataset: {} }));
+    await expect(removeDatasetSnapshots(42, { manifest_digest: `v3:${'a'.repeat(64)}` })).rejects.toMatchObject({ code: 'MISSING_ACTION_STATE', result: { data: {} } });
+  });
+  test('classifies the actual stale endpoint envelope through the ordinary HaveAPI client', async () => {
+    setMockRuntime();
+    const wire = vi.fn(async () => new Response(JSON.stringify(serializedStale), { status: 200, headers: { 'Content-Type': 'application/json' } }));
+    installHaveApiXhr(wire);
+    const error = await removeDatasetSnapshots(42, { manifest_digest: `v3:${'a'.repeat(64)}` }).catch(cause => cause);
+    expect(error).toBeInstanceOf(HaveApiError); expect(isStaleSnapshotRemovalPreview(error)).toBe(true);
+    expect(wire).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('datasets API wrappers', () => {

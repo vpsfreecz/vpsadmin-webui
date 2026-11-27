@@ -378,8 +378,8 @@ is `Record<string, never>`; the adapter requires the ordinary
 `result.meta.action_state_id`. It submits once and uses existing task handling.
 
 The published `0.7.0` release contains these cleanup members; the earlier
-registry `0.6.0` input lacks them. The current removal-feature manifest and lock
-select the development archive documented above, which also retains these cleanup
+registry `0.6.0` input lacks them. The current manifest and lock select
+published `vpsadmin-typescript-client@0.8.0`, which retains these cleanup
 members. The optional no-save
 [packed-client workflow](#optional-local-generated-client-development) remains
 available for local development, with its own input identity. SDK publication

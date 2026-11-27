@@ -1,4 +1,5 @@
 // Storage / datasets / exports / NAS
+import { csStorageSnapshotRemoval } from './storage/snapshotRemoval';
 import { csStorageExports } from "./storage/exports";
 import { csDatasetExpansion } from './storage/dataset_expansion';
 import { csBackups } from './storage/backups';
@@ -374,4 +375,5 @@ export const csStorage = {
   "dataset.plans.remove.not_allowed": "Tento plán může odebrat jen administrátor.",
   ...csDatasetExpansion,
   'dataset.header.path': 'Cesta datasetu',
+  ...csStorageSnapshotRemoval,
 } as const;

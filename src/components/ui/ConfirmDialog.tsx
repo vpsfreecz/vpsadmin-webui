@@ -18,6 +18,8 @@ export function ConfirmDialog(props: {
   /** Optional presentation override for the confirmation action. */
   confirmClassName?: string;
   cancelLabel?: string;
+  /** Optional secondary exit alongside Back/Cancel and confirmation. */
+  secondaryAction?: { label: string; onClick: () => void };
   confirmLoading?: boolean;
   /** Backward-compatible alias. */
   loading?: boolean;
@@ -80,9 +82,27 @@ export function ConfirmDialog(props: {
       testId={props.testId}
       title={props.title}
       onClose={requestCancel}
-      size="sm"
+      size={props.secondaryAction ? 'lg' : 'sm'}
       footer={
-        <div className="flex items-center justify-end gap-2">
+        <div
+          className={
+            props.secondaryAction
+              ? 'flex flex-wrap items-center justify-end gap-2'
+              : 'flex items-center justify-end gap-2'
+          }
+        >
+          {props.secondaryAction ? (
+            <Button
+              testId={props.testId ? `${props.testId}.secondary` : undefined}
+              variant="secondary"
+              onClick={() => {
+                if (!cancelBlocked) props.secondaryAction?.onClick();
+              }}
+              disabled={cancelBlocked}
+            >
+              {props.secondaryAction.label}
+            </Button>
+          ) : null}
           <Button
             testId={props.testId ? `${props.testId}.cancel` : undefined}
             variant="secondary"

@@ -711,3 +711,53 @@ receipt uses the frozen submitted maintenance_window/finish_weekday/finish_minut
 values (maintenance defaults true; custom Sunday0/midnight0 are valid). Initial
 preparation and data transfer can precede the backend window wait. Leaving the
 page does not cancel the operation or release duplicate/uncertainty locks.
+
+## Dataset snapshot removal
+
+REQ-048 uses generated Dataset `preview_snapshot_removal` and `remove_snapshots`
+operations through the existing SDK policy. The authoritative
+[backend contract](https://github.com/vpsfreecz/vpsadmin/blob/2026-11-26-snapshot-removal-plan/docs/storage/remove-snapshots.md)
+defines the typed snapshot list and deletion/failure guarantees. Both actions
+take explicit `recursive` and `disable_plans` booleans; removal also requires
+`manifest_digest`. Preview is a nonblocking POST returning one complete
+`response.snapshots` list. Each row declares Integer `id` and `dataset_id`, String
+`dataset_name`, nullable Datetime `created_at` and nullable String `label`. Ordinary
+global `response._meta` declares `manifest_digest` (`v3:<64 lowercase hex>`) and
+nonnegative `plans_to_disable`. The generated client exposes these as `result.data`
+and `result.meta`; the adapter preserves the original metadata, envelope and HTTP
+receipt. Ordinary extra metadata remains available. Removal is an ordinary
+blocking Dataset mutation whose empty result requires `meta.action_state_id`.
+
+The [application boundary](../../src/lib/api/datasetSnapshotRemovalManifest.ts)
+validates all five row fields, unique positive snapshot IDs, ordering by dataset
+ID then snapshot ID, consistent dataset names, nullable UTC creation times and
+nullable labels. It rejects missing or extra row fields, old wrappers, malformed metadata and unknown
+digest prefixes without filtering or deduplicating rows. Nonrecursive rows must
+belong to the requested root; recursive ancestry remains the API's authority.
+Root/options are captured from the exact request, not echoed or reconstructed.
+Late responses cannot replace a review after its options/context change. Snapshot
+count is the complete list length; no pagination, limit or separate count is used.
+
+An empty list is valid even when plan assignments will be removed. The UI shows
+whether the scope is limited to this dataset or includes its subdatasets, and
+the total plan effect. It does not list empty datasets or individual assignments.
+When plans are retained, `plans_to_disable` is zero. Plan effects refer to
+assignments to the selected scope, not shared plan definitions. Empty datasets and all private inventory
+remain bound by the server's opaque digest and locked recheck. The client never
+calculates the digest or supplies snapshot IDs as deletion authority. Version 2
+previews and digests cannot be reused after the coordinated v3 API/UI update; there
+is no dual parser or persisted-data migration.
+
+Authenticated capability discovery requires both POST actions and their blocking
+semantics, Boolean options, required removal digest, `hash_list`/`snapshots`
+layout, five typed row declarations and both global output metadata declarations.
+The two nullable row fields must be described as nullable. Old, incomplete or
+failed discovery hides the administrator card; backend authorization still applies.
+A known HaveAPI rejection with `errors.manifest_digest` containing `stale_preview`
+invalidates the review and both confirmations. Translated text is not a classifier.
+Transport loss, contradictory receipts and missing action state preserve ordinary
+mutation uncertainty.
+
+Generated SDK support for both actions is required for development checks;
+a published registry release is required before merge. SDK publication and compatible backend
+activation remain separate; see the [SDK contract](HAVEAPI_CLIENT.md#generated-vpsadmin-typescript-sdk).
