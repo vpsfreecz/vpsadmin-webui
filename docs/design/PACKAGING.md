@@ -34,14 +34,15 @@ hash to work around a fetch failure.
 
 ### Generated client input
 
-The root manifest and npm-generated lock select published
-`vpsadmin-typescript-client@0.7.0`. The registry archive contains the generated
-`dataset.disable_backups` operation and declarations. Its exact registry URL,
-SHA-512 integrity and source are recorded in the
-[client contract](HAVEAPI_CLIENT.md#generated-vpsadmin-typescript-sdk).
-Installation needs no sibling checkout, local archive or source override.
+The root manifest and npm-generated lock select
+`vpsadmin-typescript-client@0.8.0` for typed-list snapshot preview, global metadata
+and removal operations. The exact registry URL, integrity and source identities
+are recorded in the [client contract](HAVEAPI_CLIENT.md#generated-vpsadmin-typescript-sdk)
+and [registry provenance](../../packages/vpsadmin-typescript-client-provenance.json).
+The frontend uses the registry package directly, without a local archive or
+package-source override.
 
-The frontend uses `importNpmLock { npmRoot = source; }` and its matching config
+The frontend uses `importNpmLock` with `npmRoot = source` and the matching config
 hook. Registry dependencies retain their individual locked integrity; no aggregate
 frontend `npmDepsHash` is required. The HaveAPI peer and BFF dependency graph and
 cache hash remain unchanged. Frontend and BFF derive from one source revision

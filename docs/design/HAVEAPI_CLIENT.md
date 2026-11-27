@@ -59,7 +59,35 @@ does not itself verify registry signatures or perform network requests.
 
 ## Selected generated TypeScript SDK
 
-The exact root dependency is published `vpsadmin-typescript-client@0.7.0`,
+The root manifest and npm-generated lock select
+`vpsadmin-typescript-client@0.8.0` from npm. Its archive SHA-256 is
+`a674189913ec78b3e638be54b2c86269bee6d3de09b3813519b304f220d6e533`.
+The [registry provenance](../../packages/vpsadmin-typescript-client-provenance.json)
+records the exact resolved URL and integrity, client source
+`957b5992a077823f3ae3f6b4315e25f26a9d49e9` at tag `v0.8.0`, API
+`dcdc325d1b6b11aa2f3b90eee6fbc2866bf147b9` and HaveAPI generator
+`3e16fdb3166ebf2b95c4a4acd91fa7752e874c5d`. Registry metadata omits `gitHead`;
+source identity comes from a byte-for-byte match with the checked artifact from
+the tag workflow.
+The runtime peer remains exact `haveapi-client@0.32.0`.
+
+This release supplies generated `dataset.preview_snapshot_removal`,
+`dataset.remove_snapshots`, their `Dataset__PreviewSnapshotRemovalInput/Output`
+and `Dataset__RemoveSnapshotsInput/Output` declarations, and
+`Dataset__PreviewSnapshotRemovalGlobalOutput`. Preview output is a typed list;
+global metadata carries the digest and plan effect. The application validates
+required fields and binds the result to its captured request while preserving
+ordinary extra metadata, envelope and HTTP receipt. Preview has no task receipt;
+removal requires the ordinary action-state receipt.
+
+The frontend uses the registry package directly, without a development archive or
+package-source override, satisfying the published-SDK prerequisite. Compatible
+backend activation and capability checks remain separate requirements; consuming
+the registry package does not establish a new deployment.
+
+### Published 0.7.0 baseline
+
+The preceding root dependency was published `vpsadmin-typescript-client@0.7.0`,
 selected from SDK source
 [`0f1cde21a6e3b64a06389d21a5a5124093520724`](https://github.com/vpsfreecz/vpsadmin-typescript-client/tree/v0.7.0).
 It supplies `dataset.disable_backups` and its input/output declarations, as well
@@ -67,16 +95,18 @@ as the existing administrator Exposure and History operations. The
 [registry archive](https://registry.npmjs.org/vpsadmin-typescript-client/-/vpsadmin-typescript-client-0.7.0.tgz)
 has SHA-256
 `19fedf46dc72f902fedb055595d1b4de18af58d121bc9dd2ff6bc0234abdafdd`.
-The npm-generated [lock](../../package-lock.json) pins that URL and integrity:
+The published baseline used that URL and this integrity in its npm-generated
+lock:
 
 ```text
 sha512-dZ1ZfGkrnd0V7jZgLnkaMOIlTYTjz8p16IJjKieHIIUzWLQ3FYsq50i+U2q3PPxCunJNRnmjbhDj+kCPE6mVCw==
 ```
 
-The selected registry artifact satisfies this feature's published-SDK prerequisite.
-It uses the unchanged exact `haveapi-client@0.32.0` peer. The frontend consumes
-it through the standard Nix lock importer and matching config hook, without a
-local archive or package source override. See the
+That registry artifact satisfies backup cleanup's published-SDK prerequisite; it
+does not contain snapshot-history removal.
+It uses the unchanged exact `haveapi-client@0.32.0` peer. The published baseline
+used the standard Nix lock importer and matching config hook, without a local
+archive or package source override. See the
 [packaging procedure](PACKAGING.md#temporary-unpublished-sdk-input).
 Earlier development-archive checks retain their original input identities;
 registry installation and package-consumption evidence are separate.
@@ -347,9 +377,10 @@ optional `recursive`/`backup_first` booleans. The inherited empty dataset result
 is `Record<string, never>`; the adapter requires the ordinary
 `result.meta.action_state_id`. It submits once and uses existing task handling.
 
-The selected published `0.7.0` release contains these members; the earlier
-registry `0.6.0` input lacks them. The manifest and npm-generated lock select the
-registry artifact above without temporary overrides. The optional no-save
+The published `0.7.0` release contains these cleanup members; the earlier
+registry `0.6.0` input lacks them. The current removal-feature manifest and lock
+select the development archive documented above, which also retains these cleanup
+members. The optional no-save
 [packed-client workflow](#optional-local-generated-client-development) remains
 available for local development, with its own input identity. SDK publication
 and package checks do not prove that a cluster has activated the UI.

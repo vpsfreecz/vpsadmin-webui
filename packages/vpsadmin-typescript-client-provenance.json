@@ -1,0 +1,39 @@
+{
+  "name": "vpsadmin-typescript-client",
+  "version": "0.8.0",
+  "status": "published-registry-release",
+  "sha256": "a674189913ec78b3e638be54b2c86269bee6d3de09b3813519b304f220d6e533",
+  "integrity": "sha512-XZ2z5soAwolqnPc7OHVxVe/5svXbjE8FtdKPf3Nf7Auih562mLl1BTC1FfkOQRrZhihZ5NUsOKJrcpv1hrUbhw==",
+  "apiRevision": "dcdc325d1b6b11aa2f3b90eee6fbc2866bf147b9",
+  "schemaSha256": "b393e7da94ded6de77ae5e7fa17a5229c322950de4f36098cf14a04e5f478309",
+  "provenanceSha256": "e9d86823719505eb2a4d4d1bdb502ce656932280b68b3be4362a0dde89da875d",
+  "exporterLockSha256": "dd5db5ca44bb69ca2ae0244515103146f17b7621f12ca34c3dec6950f4455aaf",
+  "generatorRevision": "3e16fdb3166ebf2b95c4a4acd91fa7752e874c5d",
+  "clientBaseRevision": "c4e0b85b9f12656500b3acf9b9786cecc3c3c5c1",
+  "runtimePeer": "haveapi-client@0.32.0",
+  "requiredMembers": [
+    "dataset.preview_snapshot_removal",
+    "dataset.remove_snapshots",
+    "Dataset__PreviewSnapshotRemovalInput",
+    "Dataset__PreviewSnapshotRemovalOutput",
+    "Dataset__PreviewSnapshotRemovalGlobalOutput",
+    "Dataset__RemoveSnapshotsInput",
+    "Dataset__RemoveSnapshotsOutput"
+  ],
+  "clientRevision": "957b5992a077823f3ae3f6b4315e25f26a9d49e9",
+  "sourceComparison": {
+    "revision": "957b5992a077823f3ae3f6b4315e25f26a9d49e9",
+    "archiveMembersCompared": 1396,
+    "generatedSourceDigestsMatched": 693,
+    "result": "registry archive byte-equals checked source-bound release-workflow artifact; all member contents verified"
+  },
+  "resolved": "https://registry.npmjs.org/vpsadmin-typescript-client/-/vpsadmin-typescript-client-0.8.0.tgz",
+  "sourceTag": "v0.8.0",
+  "registryGitHead": null,
+  "deployedComparison": {
+    "revision": "89004bf07eec32a1fb604801bbc5eef9ddef199f",
+    "archiveSha256": "7313c161a82887af20fd975e78214b57315ea41d6b30428a179752edbfef19d5",
+    "runtimeAndDeclarationMembersMatched": 1388,
+    "result": "all runtime JavaScript and declarations match the accepted development archive; package identity and generator lock-hash metadata differ"
+  }
+}
