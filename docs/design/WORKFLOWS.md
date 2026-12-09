@@ -1022,6 +1022,15 @@ history. Manual credits without an incoming source do not get a fabricated link.
 The overview retains its administrator-only finance gate. Browser Back returns
 to the member overview; the detail's own Back link retains its finance destination.
 
+Each complete payment period in the administrator member overview and the member's
+Payments tab has a small copy icon. It copies only `DD.MM.YYYY až DD.MM.YYYY` in
+Czech (`to` in English), using the signed-in account time zone used to display the
+period. Missing or invalid endpoints have no copy control. The shared clipboard
+button provides keyboard access and success/failure feedback, including its
+existing browser fallback. Copying neither changes a payment nor sends an API
+mutation. Existing administrator finance gates remain in force.
+
+
 After an administrator changes the paid-until date, refresh the account payment
 history and show the previous and new dates and the administrator on a row
 without an amount. The account history requests these changes only when the
