@@ -1,5 +1,10 @@
 // VPS create flow copy
 export const csVps_create = {
+  'vps.create.review.resource.cpu': '{value} CPU',
+  'vps.create.review.resource.memory': '{value} paměť',
+  'vps.create.review.resource.diskspace': '{value} disk',
+  'vps.create.review.resource.swap': '{value} swap',
+
   'vps.initialization.title': 'Inicializace při prvním spuštění',
   'vps.initialization.enable': 'Použít User data',
   'vps.initialization.help': 'Volitelný skript, cloud-init nebo NixOS konfigurace pro první spuštění VPS.',
@@ -53,7 +58,7 @@ export const csVps_create = {
   'vps.create.section.system': 'Obraz systému',
   'vps.create.section.system_help': 'Vyber šablonu operačního systému, která se nainstaluje do VPS.',
   'vps.create.section.resources': 'Prostředky',
-  'vps.create.section.resources_help': 'Začni presetem nebo ručně dolaď CPU, paměť, disk a swap před kontrolou.',
+  'vps.create.section.resources_help': 'Začni presetem nebo ručně dolaď prostředky před kontrolou.',
   'vps.create.section.confirm': 'Kontrola a vytvoření',
   'vps.create.field.environment': 'Prostředí',
   'vps.create.field.location': 'Lokace',
@@ -105,7 +110,7 @@ export const csVps_create = {
   'vps.create.steps.system': 'Systém',
   'vps.create.steps.system_help': 'Šablona operačního systému.',
   'vps.create.steps.resources': 'Prostředky',
-  'vps.create.steps.resources_help': 'CPU, paměť, disk a swap.',
+  'vps.create.steps.resources_help': 'CPU, paměť a disk.',
   'vps.create.steps.network': 'Síť',
   'vps.create.steps.network_help': 'Počty veřejných a privátních IP adres.',
   'vps.create.steps.review': 'Kontrola',

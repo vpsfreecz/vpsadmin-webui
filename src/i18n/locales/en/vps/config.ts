@@ -1,5 +1,7 @@
 // VPS configuration copy
 export const enVps_config = {
+  'vps.config.section.resources_help_no_swap': 'CPU and memory changes are applied while the VPS is running, without a restart.',
+  'vps.config.resources_unavailable': 'Resource limits could not be verified. Reload them before changing VPS resources.',
   "vps.config.autostart.disabled": "Autostart inactive",
   "vps.config.autostart.enabled": "Autostart active",
   "vps.config.confirm.description": "Only the {n} changed field(s) below will be sent.",

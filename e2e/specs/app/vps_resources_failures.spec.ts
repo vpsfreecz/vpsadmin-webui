@@ -16,13 +16,14 @@ const vps = {
   diskspace: 20480,
   cgroup_version: 'cgroup_any',
   allow_admin_modifications: true,
-  node: { id: 1, domain_name: 'node1.example', location: { id: 2, label: 'Praha' } },
+  node: { id: 1, domain_name: 'node1.example', location: { id: 2, label: 'Praha', environment: { id: 1 } } },
   user: { id: 42, login: 'owner' },
   os_template: { id: 6, label: 'Debian 12' },
 };
 
 async function installResourcesMock(page: Page, putHandler: () => unknown, actionHandler?: () => unknown) {
   const handlers: Record<string, () => unknown> = {
+      'GET users/42/cluster_resources': () => ({ cluster_resources: ['cpu', 'memory', 'diskspace', 'swap'].map((name, i) => ({ id: i + 1, cluster_resource: { id: i + 1, name }, environment: { id: 1 }, value: 1048576, free: 1048576 })) }),
     'GET vpses/123': () => ({ vps }),
     'GET ip_addresses': () => ({ ip_addresses: [] }),
     'GET transaction_chains': () => ({ transaction_chains: [] }),

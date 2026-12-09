@@ -84,8 +84,8 @@ export function buildSwapAfterPreview(props: {
   return {
     sourceHostnameAfter: isAdminMode && !form.hostname ? vpsLabel(source, sourceId) : targetLabel,
     targetHostnameAfter: isAdminMode && !form.hostname ? targetLabel : vpsLabel(source, sourceId),
-    sourceResourcesAfter: isAdminMode && !form.resources ? resourceSummary(source) : resourceSummary(target),
-    targetResourcesAfter: isAdminMode && !form.resources ? resourceSummary(target) : resourceSummary(source),
+    sourceResourcesAfter: isAdminMode && !form.resources ? resourceSummary(source, true) : resourceSummary(target, isAdminMode),
+    targetResourcesAfter: isAdminMode && !form.resources ? resourceSummary(target, true) : resourceSummary(source, isAdminMode),
     sourceDatasetAfter: target ? datasetLabel(target) : '—',
     targetDatasetAfter: datasetLabel(source),
     sourceExpirationAfter: isAdminMode && !form.expirations ? formatDateTime(source.expiration_date) : formatDateTime(target?.expiration_date),

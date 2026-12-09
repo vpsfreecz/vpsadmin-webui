@@ -146,7 +146,7 @@ export function VpsSwapCard(props: {
             <div><dt className="inline text-faint">{t('vps.lifecycle.swap.preview.owner')}</dt><dd className="inline"> {ownerLabel(props.vps)}</dd></div>
             <div><dt className="inline text-faint">{t('vps.lifecycle.swap.preview.node')}</dt><dd className="inline"> {nodeLabel(props.vps)}</dd></div>
             <div><dt className="inline text-faint">{t('vps.lifecycle.swap.preview.location')}</dt><dd className="inline"> {vpsLocationLabel(props.vps)}</dd></div>
-            <div><dt className="inline text-faint">{t('vps.lifecycle.swap.preview.resources')}</dt><dd className="inline"> {resourceSummary(props.vps)}</dd></div>
+            <div><dt className="inline text-faint">{t('vps.lifecycle.swap.preview.resources')}</dt><dd className="inline"> {resourceSummary(props.vps, props.isAdminMode)}</dd></div>
             <div><dt className="inline text-faint">{t('vps.lifecycle.swap.preview.dataset')}</dt><dd className="inline"> {datasetLabel(props.vps)}</dd></div>
             <div><dt className="inline text-faint">{t('vps.lifecycle.swap.preview.expiration')}</dt><dd className="inline"> {formatDateTime(props.vps.expiration_date)}</dd></div>
             <div><dt className="inline text-faint">{t('vps.lifecycle.swap.preview.state')}</dt><dd className="inline"> {stateLabel(props.vps)}</dd></div>
@@ -161,7 +161,7 @@ export function VpsSwapCard(props: {
             <div><dt className="inline text-faint">{t('vps.lifecycle.swap.preview.owner')}</dt><dd className="inline"> {ownerLabel(selectedTarget)}</dd></div>
             <div><dt className="inline text-faint">{t('vps.lifecycle.swap.preview.node')}</dt><dd className="inline"> {nodeLabel(selectedTarget)}</dd></div>
             <div><dt className="inline text-faint">{t('vps.lifecycle.swap.preview.location')}</dt><dd className="inline"> {vpsLocationLabel(selectedTarget)}</dd></div>
-            <div><dt className="inline text-faint">{t('vps.lifecycle.swap.preview.resources')}</dt><dd className="inline"> {resourceSummary(selectedTarget)}</dd></div>
+            <div><dt className="inline text-faint">{t('vps.lifecycle.swap.preview.resources')}</dt><dd className="inline"> {resourceSummary(selectedTarget, props.isAdminMode)}</dd></div>
             <div><dt className="inline text-faint">{t('vps.lifecycle.swap.preview.dataset')}</dt><dd className="inline"> {datasetLabel(selectedTarget)}</dd></div>
             <div><dt className="inline text-faint">{t('vps.lifecycle.swap.preview.expiration')}</dt><dd className="inline"> {formatDateTime(selectedTarget?.expiration_date)}</dd></div>
             <div><dt className="inline text-faint">{t('vps.lifecycle.swap.preview.state')}</dt><dd className="inline"> {stateLabel(selectedTarget)}</dd></div>
@@ -326,7 +326,7 @@ export function VpsSwapCard(props: {
                     <div className="mt-1 text-xs text-faint">
                       {nodeLabel(candidate)} / {vpsLocationLabel(candidate)}
                     </div>
-                    <div className="mt-1 text-xs text-faint">{resourceSummary(candidate)}</div>
+                    <div className="mt-1 text-xs text-faint">{resourceSummary(candidate, props.isAdminMode)}</div>
                     <div className="mt-1 text-xs text-faint">
                       {t('vps.lifecycle.swap.preview.dataset')} {datasetLabel(candidate)}
                     </div>

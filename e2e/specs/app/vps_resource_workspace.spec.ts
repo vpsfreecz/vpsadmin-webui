@@ -9,7 +9,7 @@ async function setup(page: Page, options: { level?: number; language?: 'cs' | 'e
   const state = {
     vps: { id: 123, hostname: 'example.test', object_state: 'active', is_running: true, manage_hostname: true,
       cpu: 2, memory: 2048, swap: 0, cpu_limit: 100, diskspace: 20480, allow_admin_modifications: true,
-      dataset: { id: 10, name: 'root' }, user: { id: 42, login: 'member' }, node: { id: 1, domain_name: 'node.test' } },
+      dataset: { id: 10, name: 'root' }, user: { id: 42, login: 'member' }, node: { id: 1, domain_name: 'node.test', location: { id: 2, environment: { id: 1 } } } },
     dataset: { id: 10, name: 'root', full_name: 'tank/root', refquota: 20480, used: 5120, object_state: 'active', user: { id: 42 } },
     diskWrites: [] as unknown[], vpsWrites: [] as unknown[],
     failDisk: false, missingTask: false, busyDataset: false,
@@ -17,6 +17,7 @@ async function setup(page: Page, options: { level?: number; language?: 'cs' | 'e
   const mock = await installHaveApiMock(page, {
     user: { id: 42, login: 'admin', level: options.level ?? 99 },
     handlers: {
+      'GET users/42/cluster_resources': () => ({ cluster_resources: ['cpu', 'memory', 'diskspace', 'swap'].map((name, i) => ({ id: i + 1, cluster_resource: { id: i + 1, name }, environment: { id: 1 }, value: 1048576, free: 1048576 })) }),
       'GET vpses/123': () => ({ vps: state.vps }),
       'GET datasets/10': () => ({ dataset: state.dataset }),
       'GET ip_addresses': () => ({ ip_addresses: [] }),
