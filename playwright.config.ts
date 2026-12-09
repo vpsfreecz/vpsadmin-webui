@@ -57,6 +57,7 @@ export default defineConfig({
     {
       name: 'mobile-webkit',
       testMatch: [
+        '**/payment_period_date_only.spec.ts',
         '**/vps_resource_visibility.spec.ts',
         '**/registration_failure_reason.spec.ts',
         '**/network_chart_orientation.spec.ts',

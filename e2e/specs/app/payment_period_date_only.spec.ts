@@ -16,6 +16,7 @@ type PaymentPeriodScenario = {
   toDate: string;
   createdAt: string;
   expectedPeriod: string;
+  expectedCopiedPeriod: string;
   expectedCreatedTime: string;
   expectedAdminHistoryCreatedDate: string;
   viewport: { width: number; height: number };
@@ -32,6 +33,13 @@ async function assertDateOnlyPaymentPeriods(page: Page, scenario: PaymentPeriodS
   });
   await setUiSettingsLocalStorage(page, { language: scenario.language });
 
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: async (value: string) => { Reflect.set(window, '__paymentPeriodClipboard', value); } },
+    });
+  });
+
   const mutations: string[] = [];
   page.on('request', (request) => {
     const url = new URL(request.url());
@@ -44,11 +52,13 @@ async function assertDateOnlyPaymentPeriods(page: Page, scenario: PaymentPeriodS
       id: 1,
       login: 'admin',
       level: 100,
-      monthly_payment: 300,
-      paid_until: '2099-01-01T00:00:00Z',
       time_zone: scenario.accountTimeZone,
     },
     handlers: {
+      'GET users/current': () => ({ user: {
+        id: 1, login: 'admin', level: 100, monthly_payment: 300,
+        paid_until: '2099-01-01T00:00:00Z', time_zone: scenario.accountTimeZone,
+      } }),
       'GET users/1/get_payment_instructions': () => ({ instructions: 'Payment instructions' }),
       'GET users/42': () => ({
         user: {
@@ -72,6 +82,7 @@ async function assertDateOnlyPaymentPeriods(page: Page, scenario: PaymentPeriodS
             from_date: scenario.fromDate,
             to_date: scenario.toDate,
           },
+          { id: 8999, amount: 0, created_at: scenario.createdAt, from_date: scenario.fromDate, to_date: null },
         ],
       }),
     },
@@ -97,19 +108,36 @@ async function assertDateOnlyPaymentPeriods(page: Page, scenario: PaymentPeriodS
   expect(await adminPeriod.innerText()).not.toMatch(/\d{1,2}:\d{2}|\b(?:AM|PM)\b/i);
   await expect(adminCreatedAt).toContainText(scenario.expectedCreatedTime);
   if (scenario.viewport.width <= 390) await expectNoDocumentHorizontalOverflow(page);
+  const overviewCopy = page.getByTestId('admin.user.overview.payments.row.9001.copy_period');
+  await expect(overviewCopy).toHaveAccessibleName(new RegExp(scenario.language === 'cs' ? 'Zkopírovat období platby' : 'Copy payment period'));
+  await expect(page.getByTestId('admin.user.overview.payments.row.8999.copy_period')).toHaveCount(0);
+  await overview.screenshot({ path: test.info().outputPath('member-overview-period-copy.png') });
+  await overviewCopy.focus();
+  await page.keyboard.press('Enter');
+  await expect.poll(() => page.evaluate(() => Reflect.get(window, '__paymentPeriodClipboard'))).toBe(scenario.expectedCopiedPeriod);
+  await expect(overviewCopy).toHaveAttribute('title', scenario.language === 'cs' ? 'Zkopírováno' : 'Copied');
 
   await page.goto('/admin/users/42/payments');
 
   const adminHistoryRow = page.getByTestId('admin.user.payments.history.row.9001');
   const adminHistoryCreatedAt = page.getByTestId('admin.user.payments.history.row.9001.accepted_at');
   const adminHistoryPeriod = adminHistoryRow.locator('td').nth(2);
-  const [expectedFromDate, expectedToDate] = scenario.expectedPeriod.split(' → ');
+  const expectedDates = scenario.expectedPeriod.split(' → ');
+  expect(expectedDates).toHaveLength(2);
+  const [expectedFromDate, expectedToDate] = expectedDates;
   await expect(adminHistoryCreatedAt).toContainText(scenario.expectedAdminHistoryCreatedDate);
   await expect(adminHistoryCreatedAt).toContainText(scenario.expectedCreatedTime);
-  await expect(adminHistoryPeriod.locator('span').nth(0)).toHaveText(expectedFromDate);
-  await expect(adminHistoryPeriod.locator('span').nth(2)).toHaveText(expectedToDate);
+  await expect(adminHistoryPeriod.locator('span').nth(0)).toHaveText(expectedFromDate!);
+  await expect(adminHistoryPeriod.locator('span').nth(2)).toHaveText(expectedToDate!);
   expect(await adminHistoryPeriod.innerText()).not.toMatch(/\d{1,2}:\d{2}|\b(?:AM|PM)\b/i);
   if (scenario.viewport.width <= 390) await expectNoDocumentHorizontalOverflow(page);
+
+  const historyCopy = page.getByTestId('admin.user.payments.history.row.9001.copy_period');
+  await expect(page.getByTestId('admin.user.payments.history.row.8999.copy_period')).toHaveCount(0);
+  await adminHistoryRow.screenshot({ path: test.info().outputPath('member-history-period-copy.png') });
+  await historyCopy.click();
+  await expect.poll(() => page.evaluate(() => Reflect.get(window, '__paymentPeriodClipboard'))).toBe(scenario.expectedCopiedPeriod);
+  await expect(historyCopy).toHaveAttribute('title', scenario.language === 'cs' ? 'Zkopírováno' : 'Copied');
 
   expect(mutations).toEqual([]);
 }
@@ -128,6 +156,7 @@ test.describe('payment period account time-zone parity', () => {
         toDate: '2026-07-01T00:00:00Z',
         createdAt: '2026-06-15T10:30:00Z',
         expectedPeriod: '6/1/2026 → 7/1/2026',
+        expectedCopiedPeriod: '01.06.2026 to 01.07.2026',
         expectedCreatedTime: '12:30',
         expectedAdminHistoryCreatedDate: '6/15/2026',
         viewport: { width: 1440, height: 1000 },
@@ -144,6 +173,7 @@ test.describe('payment period account time-zone parity', () => {
         toDate: '2026-03-01T00:00:00Z',
         createdAt: '2026-02-14T17:30:00Z',
         expectedPeriod: '2/1/2026 → 3/1/2026',
+        expectedCopiedPeriod: '01.02.2026 to 01.03.2026',
         expectedCreatedTime: '6:30',
         expectedAdminHistoryCreatedDate: '2/14/2026',
         viewport: { width: 1440, height: 1000 },
@@ -164,6 +194,7 @@ test.describe('payment period account time-zone parity', () => {
         toDate: '2026-07-01T00:00:00Z',
         createdAt: '2026-06-15T10:30:00Z',
         expectedPeriod: '1. 6. 2026 → 1. 7. 2026',
+        expectedCopiedPeriod: '01.06.2026 až 01.07.2026',
         expectedCreatedTime: '12:30',
         expectedAdminHistoryCreatedDate: '15. 6. 2026',
         viewport: { width: 390, height: 844 },
@@ -185,9 +216,23 @@ test.describe('payment period signed-in account override', () => {
       toDate: '2026-03-01T00:00:00Z',
       createdAt: '2026-02-14T17:30:00Z',
       expectedPeriod: '1/31/2026 → 2/28/2026',
+      expectedCopiedPeriod: '31.01.2026 to 28.02.2026',
       expectedCreatedTime: '9:30',
       expectedAdminHistoryCreatedDate: '2/14/2026',
       viewport: { width: 1440, height: 1000 },
+    });
+  });
+});
+
+test.describe('requested Czech payment-period clipboard text', () => {
+  test.use({ locale: 'cs-CZ', timezoneId: 'Europe/Prague' });
+  test('@pr-smoke @pr-smoke-mobile copies the exact requested yearly period from both member views', async ({ page }) => {
+    const viewport = page.viewportSize()!;
+    await assertDateOnlyPaymentPeriods(page, {
+      language: 'cs', accountTimeZone: 'Europe/Prague', serverTimeZone: 'UTC', targetUserTimeZone: 'Pacific/Auckland',
+      fromDate: '2026-12-20T00:00:00Z', toDate: '2027-12-20T00:00:00Z', createdAt: '2026-12-01T10:30:00Z',
+      expectedPeriod: '20. 12. 2026 → 20. 12. 2027', expectedCopiedPeriod: '20.12.2026 až 20.12.2027',
+      expectedCreatedTime: '11:30', expectedAdminHistoryCreatedDate: '1. 12. 2026', viewport,
     });
   });
 });

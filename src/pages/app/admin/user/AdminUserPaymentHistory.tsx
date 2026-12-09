@@ -18,6 +18,8 @@ import { formatMoneyLike, safeInt } from '../../../../lib/paymentsFormat';
 import { useKeysetPagination } from '../../../../lib/hooks/useKeysetPagination';
 import { resourceRefLabel } from '../../payments/PaymentsModel';
 
+import { AdminUserPaymentPeriodCopy } from './AdminUserPaymentPeriodCopy';
+
 export function AdminUserPaymentHistory({ userId }: { userId: number }) {
   const accountTimeZone = useAccountTimeZone();
   const { basePath } = useAppMode();
@@ -100,13 +102,22 @@ export function AdminUserPaymentHistory({ userId }: { userId: number }) {
                         </td>
                         <td className="px-3 py-2 text-right tabular-nums">{formatMoneyLike(safeInt(p.amount))}</td>
                         <td className="px-3 py-2">
-                          <span className="text-sm font-medium tabular-nums text-fg">
-                            {formatDateInTimeZone(p.from_date, accountTimeZone)}
-                          </span>
-                          <span className="mx-2 text-muted">→</span>
-                          <span className="text-sm font-medium tabular-nums text-fg">
-                            {formatDateInTimeZone(p.to_date, accountTimeZone)}
-                          </span>
+                          <div className="flex items-center gap-2 whitespace-nowrap">
+                            <div>
+                              <span className="text-sm font-medium tabular-nums text-fg">
+                                {formatDateInTimeZone(p.from_date, accountTimeZone)}
+                              </span>
+                              <span className="mx-2 text-muted">→</span>
+                              <span className="text-sm font-medium tabular-nums text-fg">
+                                {formatDateInTimeZone(p.to_date, accountTimeZone)}
+                              </span>
+                            </div>
+                            <AdminUserPaymentPeriodCopy
+                              from={p.from_date}
+                              to={p.to_date}
+                              testId={`admin.user.payments.history.row.${p.id}.copy_period`}
+                            />
+                          </div>
                         </td>
                         <td className="px-3 py-2 text-xs text-muted">
                           {p.incoming_payment?.id ? (

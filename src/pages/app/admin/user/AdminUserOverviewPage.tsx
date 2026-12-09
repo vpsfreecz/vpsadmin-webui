@@ -5,7 +5,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { useAppMode } from '../../../../app/appMode';
 import { useAuth } from '../../../../app/auth';
 import { useI18n } from '../../../../app/i18n';
-import { resolveAccountTimeZone, useAccountTimeZone, useServerTimeZone } from '../../../../app/accountTimeZone';
+import { resolveAccountTimeZone, useServerTimeZone } from '../../../../app/accountTimeZone';
 import { useToasts } from '../../../../app/toasts';
 import { Alert } from '../../../../components/ui/Alert';
 import { Badge } from '../../../../components/ui/Badge';
@@ -22,7 +22,7 @@ import { updateUser } from '../../../../lib/api/users';
 import { getMetaActionStateId } from '../../../../lib/api/apiErrors';
 import { fetchUserPayments } from '../../../../lib/api/payments';
 import { adminDateTimeInputToIso, dateToAdminDateTimeInput } from '../../../../lib/datetimeLocal';
-import { formatDateInTimeZone, formatDateTime, formatDateTimeInTimeZone } from '../../../../lib/format';
+import { formatDateTime } from '../../../../lib/format';
 import { getPaidUntilStatus, paidUntilBadgeVariant, paidUntilStatusLabelKey } from '../../../../lib/paymentsBadges';
 import { formatMoneyLike } from '../../../../lib/paymentsFormat';
 import { roleFromLevel } from '../../../../lib/roles';
@@ -30,6 +30,7 @@ import { objectStateBadge } from '../../../../lib/taskStatus';
 import { timeZoneOptions } from '../../../../lib/timeZones';
 
 import { useAdminUserContext } from './AdminUserLayout';
+import { AdminUserRecentPayment } from './AdminUserRecentPayment';
 import {
   AdminUserMutationGuardAlert,
   useAdminUserLifetimeMutationGuard,
@@ -101,7 +102,6 @@ export function AdminUserOverviewPage() {
   const auth = useAuth();
   const { basePath } = useAppMode();
   const { t } = useI18n();
-  const accountTimeZone = useAccountTimeZone();
   const serverTimeZone = useServerTimeZone();
   const toasts = useToasts();
   const { user: u, refetch } = useAdminUserContext();
@@ -370,36 +370,7 @@ export function AdminUserOverviewPage() {
               ) : (
                 <div className="divide-y divide-border overflow-hidden rounded-md border border-border">
                   {(paymentHistoryQ.data ?? []).slice(0, 5).map((payment) => (
-                    <div key={payment.id} className="grid gap-2 px-3 py-2 text-sm sm:grid-cols-[auto_1fr]">
-                      <div className="font-semibold text-fg">{formatMoneyLike(payment.amount ?? undefined)}</div>
-                      <div className="min-w-0 text-muted">
-                        <div className="truncate">
-                          {payment.from_date && payment.to_date
-                            ? `${formatDateInTimeZone(payment.from_date, accountTimeZone)} → ${formatDateInTimeZone(
-                                payment.to_date,
-                                accountTimeZone
-                              )}`
-                            : t('common.na')}
-                        </div>
-                        <div
-                          className="text-xs text-faint"
-                          data-testid={`admin.user.overview.payments.row.${payment.id}.accepted_at`}
-                        >
-                          {payment.created_at ? formatDateTimeInTimeZone(payment.created_at, accountTimeZone) : t('common.na')}
-                          {payment.incoming_payment?.id ? (
-                            <>
-                              {' · '}
-                              <Link
-                                to={`${basePath}/payments/incoming/${payment.incoming_payment.id}`}
-                                className="inline-flex min-h-11 items-center px-2 text-accent hover:underline sm:min-h-0 sm:px-0"
-                              >
-                                #{payment.incoming_payment.id}
-                              </Link>
-                            </>
-                          ) : null}
-                        </div>
-                      </div>
-                    </div>
+                    <AdminUserRecentPayment key={payment.id} payment={payment} />
                   ))}
                 </div>
               )}

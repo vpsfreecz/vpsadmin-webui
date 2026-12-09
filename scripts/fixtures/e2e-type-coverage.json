@@ -191,6 +191,7 @@
     "e2e/specs/app/oom_report_tasks_pagination.spec.ts",
     "e2e/specs/app/oom_reports_smart_filter.spec.ts",
     "e2e/specs/app/pagination_control_rhythm.spec.ts",
+    "e2e/specs/app/payment_period_date_only.spec.ts",
     "e2e/specs/app/payment_qr_images.spec.ts",
     "e2e/specs/app/payments_page.spec.ts",
     "e2e/specs/app/preference_description.spec.ts",
@@ -722,13 +723,6 @@
     {
       "path": "e2e/specs/app/opaque_overlays_all.spec.ts",
       "sha256": "39c289956b61f71229f50a5e6bd80eedb5af352efa87baae4c832cb64b68dd6a",
-      "owner": "WebUI maintainers",
-      "reason": "Existing browser spec awaits reviewed strict TypeScript adoption; this is not a compiler-error allowance.",
-      "removalCondition": "Adopt this complete spec with zero TypeScript diagnostics and focused fixture review."
-    },
-    {
-      "path": "e2e/specs/app/payment_period_date_only.spec.ts",
-      "sha256": "aefad7e1ca0d81f7ca5ac1477382dc4e603b97380c99bb1cd56e6a03328bca84",
       "owner": "WebUI maintainers",
       "reason": "Existing browser spec awaits reviewed strict TypeScript adoption; this is not a compiler-error allowance.",
       "removalCondition": "Adopt this complete spec with zero TypeScript diagnostics and focused fixture review."

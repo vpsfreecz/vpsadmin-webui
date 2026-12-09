@@ -1,3 +1,7 @@
+## 2026-12-09 — Copy individual paid periods in administrator member detail
+
+[Per-payment copy icons, date semantics and verification boundaries](docs/work-log/2026-12-09-payment-period-copy.md).
+
 ## 2026-12-09 — Match PHP resource visibility, including swap
 
 [Owner/environment quota rules, role audit and verification](docs/work-log/2026-12-09-resource-visibility-parity.md).
