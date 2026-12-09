@@ -229,7 +229,7 @@ export function OverviewResourceUsageCard(props: {
             />
             <FieldRow label={t('vps.overview.config.cpu')} value={typeof props.vps.cpu === 'number' ? `${props.vps.cpu} vCPU` : '—'} />
             <FieldRow label={t('vps.overview.config.memory')} value={formatMiB(props.vps.memory)} />
-            <FieldRow label={t('vps.overview.config.swap')} value={formatMiB(props.vps.swap)} />
+            {typeof props.vps.swap === 'number' && props.vps.swap > 0 ? <FieldRow label={t('vps.overview.config.swap')} value={formatMiB(props.vps.swap)} /> : null}
             <FieldRow label={t('vps.overview.config.diskspace')} value={formatMiB(props.vps.diskspace)} />
             <FieldRow label={t('vps.overview.config.created')} value={formatDateTime(props.vps.created_at)} />
           </section>
@@ -256,12 +256,12 @@ export function OverviewResourceUsageCard(props: {
                   used={props.vps.used_memory}
                   max={props.vps.memory}
                 />
-                <UsageMetric
+                {typeof props.vps.used_swap === 'number' && props.vps.used_swap > 0 ? <UsageMetric
                   testId="vps.overview.usage.swap"
                   label={t('vps.overview.usage.swap_used')}
                   used={props.vps.used_swap}
                   max={props.vps.swap}
-                />
+                /> : null}
                 <UsageMetric
                   testId="vps.overview.usage.disk"
                   label={t('vps.overview.usage.disk_used')}

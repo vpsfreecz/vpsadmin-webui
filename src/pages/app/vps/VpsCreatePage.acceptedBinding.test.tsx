@@ -62,6 +62,7 @@ vi.mock('../../../lib/api/osTemplates', async importOriginal => ({
 
 vi.mock('../../../lib/api/clusterResources', () => ({
   fetchDefaultObjectClusterResources: vi.fn().mockResolvedValue({ data: [], meta: {} }),
+  fetchUserClusterResources: vi.fn().mockResolvedValue({ data: ['cpu', 'memory', 'diskspace', 'swap'].map((name, i) => ({ id: i + 1, cluster_resource: { id: i + 1, name }, environment: { id: 1 }, value: 1000000, free: 1000000 })), meta: {} }),
 }));
 
 vi.mock('../../../lib/api/vps', async (importOriginal) => {

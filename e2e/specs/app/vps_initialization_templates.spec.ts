@@ -33,6 +33,7 @@ const vps = {
   diskspace: 10240,
 };
 const handlers = {
+      'GET users/7/cluster_resources': () => ({ cluster_resources: ['cpu', 'memory', 'diskspace', 'swap'].map((name, i) => ({ id: i + 1, cluster_resource: { id: i + 1, name }, environment: { id: 1 }, value: 1048576, free: 1048576 })) }),
   'GET users/7': () => ({ user: { id: 7, login: 'member', level: 1 } }),
   'GET users/8': () => ({ user: { id: 8, login: 'other-member', level: 1 } }),
   'GET locations': () => ({ locations: [{ id: 2, label: 'Praha', environment: { id: 1, label: 'Test' } }] }),

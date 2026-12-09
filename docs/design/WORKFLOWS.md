@@ -328,7 +328,19 @@ query and its 250-record limit are unchanged by this presentation change.
 **Intent:** edit compute and root disk in a coherent workspace, configure hostname,
 access, features, interfaces and supported maintenance actions. Compute and dataset
 changes have separate backend boundaries: do not promise an atomic combined save.
-Admin allocation overrides are explicit and never silently enabled for members.
+Admin allocation overrides are explicit and never silently enabled for members. Resource form visibility follows PHP's
+owner/environment quota rule: a non-administrator sees CPU, memory, swap and
+creation disk capacity only after a positive total allocation is verified.
+Remaining free capacity of zero does not hide an allocated resource. Administrator
+accounts retain these controls even without a member quota. A failed quota read
+shows recovery and never treats unknown capacity as permission. Creation presets,
+late defaults and retained edit drafts cannot submit hidden resource fields;
+creation review reflects the fields actually sent. Swap usage/summary rows omit
+zero values; the two-VPS swap preview retains its separate administrator-only
+swap-memory disclosure. The Swap VPS lifecycle action is unrelated to swap memory
+and stays available under its existing ownership/state rules. See the
+[PHP parity audit](../work-log/2026-12-09-resource-visibility-parity.md).
+
 
 **Failure contract:** retain reviewed values and identify which operation failed.
 Refresh affected facts after known acceptance, but do not reset unrelated input.

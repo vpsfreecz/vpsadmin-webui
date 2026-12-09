@@ -133,7 +133,7 @@ export function vpsLocationLabel(vps: unknown): string {
   return String(locationRecord['label'] ?? locationRecord['description'] ?? locationRecord['domain'] ?? `#${resourceId(locationRecord) ?? ''}`).trim() || '—';
 }
 
-export function resourceSummary(vps: unknown): string {
+export function resourceSummary(vps: unknown, showSwap = true): string {
   const row = asRecord(vps);
   if (!row) return '—';
   const cpu = row['cpu'] ?? row['cpus'];
@@ -143,7 +143,7 @@ export function resourceSummary(vps: unknown): string {
   const parts = [
     typeof cpu === 'number' ? `${cpu} vCPU` : null,
     typeof memory === 'number' ? formatMiB(memory) : null,
-    typeof swap === 'number' ? `${formatMiB(swap)} swap` : null,
+    showSwap && typeof swap === 'number' && swap > 0 ? `${formatMiB(swap)} swap` : null,
     typeof diskspace === 'number' ? `${formatMiB(diskspace)} disk` : null,
   ].filter((part): part is string => Boolean(part));
   return parts.length ? parts.join(' / ') : '—';

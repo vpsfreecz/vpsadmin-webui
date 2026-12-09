@@ -59,6 +59,8 @@ import { VpsInitializationFields } from './VpsInitializationFields';
 import { focusFirstInvalidField } from './VpsCreateValidation';
 import { useVpsCreateOutcomeState } from './useVpsCreateOutcomeState';
 import { useVpsCreateResourceDefaults } from './useVpsCreateResourceDefaults';
+import { useVpsResourceAvailability } from './useVpsResourceAvailability';
+import { omitUnavailableResources, VPS_RESOURCE_FIELDS } from './VpsResourceAvailability';
 export { buildVpsCreatePayload, defaultForm, validateForm, type FormState } from './VpsCreateModel';
 
 export function VpsCreatePage() {
@@ -116,6 +118,7 @@ export function VpsCreatePage() {
     [locations, selectedLocationId]
   );
   const selectedEnvironmentId = locationEnvironmentId(selectedLocation);
+  const resources = useVpsResourceAvailability(isAdminMode ? selectedOwnerId : auth.user?.id, selectedEnvironmentId);
 
   const ownerQ = useQuery({
     queryKey: ['user', selectedOwnerId ?? null],
@@ -177,13 +180,14 @@ export function VpsCreatePage() {
   const markResourceEdited = useVpsCreateResourceDefaults(defaultResourcesQ.data, setForm);
 
   const validationKeys = useMemo(() => {
-    const keys = validateForm(form, isAdminMode, hiddenAdminTarget, auth.user?.id);
+    const keys = validateForm(form, isAdminMode, hiddenAdminTarget, auth.user?.id)
+      .filter(key => !VPS_RESOURCE_FIELDS.some(name => !resources.available(name) && key === `vps.create.validation.${name}`));
     if (!isAdminMode || selectedOwnerId === undefined) return keys;
     if (ownerLookupPending) return [...keys, 'vps.create.validation.user_verifying'];
     if (!selectedOwner) return [...keys, 'vps.create.validation.user_not_found'];
     return keys;
-  }, [form, hiddenAdminTarget, isAdminMode, ownerLookupPending, selectedOwner, selectedOwnerId, auth.user?.id]);
-  const canSubmit = validationKeys.length === 0;
+  }, [form, hiddenAdminTarget, isAdminMode, ownerLookupPending, selectedOwner, selectedOwnerId, auth.user?.id, resources.available]);
+  const canSubmit = validationKeys.length === 0 && resources.ready;
   // audit:ignore missing-local-lock missing-local-lock-release -- create uses its own durable receipt before a VPS id exists.
   const createM = useMutation({
     mutationFn: async (variables: CreateMutationVariables) => {
@@ -296,7 +300,7 @@ export function VpsCreatePage() {
       return;
     }
     const formSnapshot = Object.freeze({ ...form });
-    const payload = Object.freeze(buildVpsCreatePayload(formSnapshot, { isAdminMode, needsAdminPayload, hiddenAdminTarget, memberId: auth.user?.id }));
+    const payload = Object.freeze(omitUnavailableResources(buildVpsCreatePayload(formSnapshot, { isAdminMode, needsAdminPayload, hiddenAdminTarget, memberId: auth.user?.id }), resources.available));
     const hostname = payload.hostname;
     createM.mutate(Object.freeze({
       payload,
@@ -410,7 +414,9 @@ export function VpsCreatePage() {
               </CardBody>
             </Card>
             <CreateIdentityCard form={form} isAdminMode={isAdminMode} onUpdate={update} />
-            <CreateResourcesCard form={form} onApplyPreset={applyResourcePreset} onUpdate={update} />
+            {resources.loading ? <p>{t('common.loading')}</p> : null}
+            {resources.error ? <ErrorState error={new Error(t('vps.config.resources_unavailable'))} onRetry={resources.retry} showBack={false} showStatusLink={false} /> : null}
+            <CreateResourcesCard form={form} available={resources.available} onApplyPreset={applyResourcePreset} onUpdate={update} />
             <CreateNetworkCard form={form} onUpdate={update} />
             <CreateAccessHintCard />
             <CreateAdvancedHintCard />
@@ -426,6 +432,7 @@ export function VpsCreatePage() {
               validationKeys={validationKeys}
             />
             <CreateReviewCard
+              available={resources.available}
               form={{ ...form, hostname: resolveCreateHostname(form.hostname) }}
               isAdminMode={isAdminMode}
               selectedLocation={selectedLocation}
@@ -447,7 +454,7 @@ export function VpsCreatePage() {
               outcomeReviewError={outcomeReviewError}
               outcomeCandidateVpsId={outcomeCandidateVpsId}
               isPending={createM.isPending}
-              submitDisabled={Boolean(scopedCreateOutcomeMarker)}
+              submitDisabled={Boolean(scopedCreateOutcomeMarker) || (selectedEnvironmentId !== undefined && !resources.ready)}
               onReviewUncertain={() => void reviewUncertainCreateOutcome()}
               onAcknowledgeUncertain={async () => {
                 if (!scopedCreateOutcomeMarker || reviewedOutcomeId !== scopedCreateOutcomeMarker.id || !outcomeCandidateVpsId) return;

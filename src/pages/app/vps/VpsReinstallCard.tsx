@@ -48,7 +48,7 @@ function resourceSummary(vps: Vps): string {
   const parts = [
     typeof cpuRaw === 'number' ? `${cpuRaw} vCPU` : null,
     typeof vps.memory === 'number' ? formatMiB(vps.memory) : null,
-    typeof vps.swap === 'number' ? `${formatMiB(vps.swap)} swap` : null,
+    typeof vps.swap === 'number' && vps.swap > 0 ? `${formatMiB(vps.swap)} swap` : null,
     typeof vps.diskspace === 'number' ? `${formatMiB(vps.diskspace)} disk` : null,
   ].filter((part): part is string => Boolean(part));
 

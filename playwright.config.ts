@@ -57,6 +57,7 @@ export default defineConfig({
     {
       name: 'mobile-webkit',
       testMatch: [
+        '**/vps_resource_visibility.spec.ts',
         '**/registration_failure_reason.spec.ts',
         '**/network_chart_orientation.spec.ts',
         '**/oom_reading_recovery.spec.ts',

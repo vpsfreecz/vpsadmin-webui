@@ -1,5 +1,10 @@
 // VPS create flow copy
 export const enVps_create = {
+  'vps.create.review.resource.cpu': '{value} CPU',
+  'vps.create.review.resource.memory': '{value} memory',
+  'vps.create.review.resource.diskspace': '{value} disk',
+  'vps.create.review.resource.swap': '{value} swap',
+
   'vps.initialization.title': 'Initialization on first boot',
   'vps.initialization.enable': 'Use User data',
   'vps.initialization.help': 'Optionally run a script, cloud-init or NixOS configuration on first boot.',
@@ -53,7 +58,7 @@ export const enVps_create = {
   'vps.create.section.system': 'System image',
   'vps.create.section.system_help': 'Choose the operating system template that will be installed on the VPS.',
   'vps.create.section.resources': 'Resources',
-  'vps.create.section.resources_help': 'Start from a preset or fine-tune CPU, memory, disk and swap before review.',
+  'vps.create.section.resources_help': 'Start from a preset or fine-tune resources before review.',
   'vps.create.section.confirm': 'Review and create',
   'vps.create.field.environment': 'Environment',
   'vps.create.field.location': 'Location',
@@ -105,7 +110,7 @@ export const enVps_create = {
   'vps.create.steps.system': 'System',
   'vps.create.steps.system_help': 'Operating system template.',
   'vps.create.steps.resources': 'Resources',
-  'vps.create.steps.resources_help': 'CPU, memory, disk and swap.',
+  'vps.create.steps.resources_help': 'CPU, memory and disk.',
   'vps.create.steps.network': 'Network',
   'vps.create.steps.network_help': 'Public and private IP counts.',
   'vps.create.steps.review': 'Review',
