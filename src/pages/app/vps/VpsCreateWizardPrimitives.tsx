@@ -19,9 +19,7 @@ import { formatErrorMessage } from '../../../lib/errors';
 import {
   formatMib,
   labelOf,
-  matchingResourcePreset,
   nodeLabel,
-  RESOURCE_PRESETS,
   templateLabel,
   type FormState,
   type HiddenAdminTarget,
@@ -42,29 +40,6 @@ function SummaryRow(props: { label: string; value: React.ReactNode; testId?: str
   );
 }
 
-function NumberField(props: {
-  label: string;
-  value: string;
-  min: string;
-  max: string;
-  testId: string;
-  onChange: (value: string) => void;
-}) {
-  return (
-    <div>
-      {fieldLabel(props.label)}
-      <Input
-        type="number"
-        min={props.min}
-        max={props.max}
-        step="1"
-        value={props.value}
-        onChange={(e) => props.onChange(e.target.value)}
-        testId={props.testId}
-      />
-    </div>
-  );
-}
 
 function stepIsDone(done: boolean, active: boolean) {
   if (done) return <CheckCircle2 className="h-4 w-4 text-ok" />;
@@ -282,63 +257,7 @@ export function CreateIdentityCard(props: { form: FormState; isAdminMode: boolea
   );
 }
 
-export function CreateResourcesCard(props: { form: FormState; onApplyPreset: (presetId: string) => void; onUpdate: UpdateForm }) {
-  const { t } = useI18n();
-  const activePreset = matchingResourcePreset(props.form);
-
-  return (
-    <Card testId="vps.create.resources">
-      <CardHeader title={t('vps.create.section.resources')} subtitle={t('vps.create.section.resources_help')} />
-      <CardBody className="space-y-4">
-        <div className="grid gap-3 md:grid-cols-3" data-testid="vps.create.resource_presets">
-          {RESOURCE_PRESETS.map((preset) => (
-            <button
-              key={preset.id}
-              type="button"
-              onClick={() => props.onApplyPreset(preset.id)}
-              className="rounded-lg border border-border bg-surface-2 p-3 text-left transition hover:border-accent/60 focus:outline-none focus:ring-2 focus:ring-focus/35"
-              data-testid={`vps.create.preset.${preset.id}`}
-            >
-              <div className="mb-2 flex items-center justify-between gap-2">
-                <span className="text-sm font-semibold text-fg">{t(`vps.create.preset.${preset.id}`)}</span>
-                {activePreset === preset.id ? <Badge variant="ok">{t('vps.create.preset.selected')}</Badge> : null}
-              </div>
-              <div className="text-xs text-muted">{t(`vps.create.preset.${preset.id}_help`)}</div>
-              <div className="mt-2 text-xs text-muted">
-                {t('vps.create.preset.resources', {
-                  cpu: preset.cpu,
-                  memory: formatMib(preset.memory),
-                  disk: formatMib(preset.diskspace),
-                })}
-              </div>
-            </button>
-          ))}
-        </div>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <NumberField label={t('vps.create.field.cpu')} value={props.form.cpu} min="1" max="32" testId="vps.create.cpu" onChange={(v) => props.onUpdate('cpu', v)} />
-          <NumberField label={t('vps.create.field.memory')} value={props.form.memory} min="1024" max="131072" testId="vps.create.memory" onChange={(v) => props.onUpdate('memory', v)} />
-          <NumberField label={t('vps.create.field.diskspace')} value={props.form.diskspace} min="1024" max="10485760" testId="vps.create.diskspace" onChange={(v) => props.onUpdate('diskspace', v)} />
-          <NumberField label={t('vps.create.field.swap')} value={props.form.swap} min="0" max="12288" testId="vps.create.swap" onChange={(v) => props.onUpdate('swap', v)} />
-        </div>
-      </CardBody>
-    </Card>
-  );
-}
-
-export function CreateNetworkCard(props: { form: FormState; onUpdate: UpdateForm }) {
-  const { t } = useI18n();
-
-  return (
-    <Card testId="vps.create.network">
-      <CardHeader title={t('vps.create.section.network')} subtitle={t('vps.create.section.network_help')} />
-      <CardBody className="grid gap-4 sm:grid-cols-3">
-        <NumberField label={t('vps.create.field.ipv4')} value={props.form.ipv4} min="0" max="64" testId="vps.create.ipv4" onChange={(v) => props.onUpdate('ipv4', v)} />
-        <NumberField label={t('vps.create.field.ipv6')} value={props.form.ipv6} min="0" max="64" testId="vps.create.ipv6" onChange={(v) => props.onUpdate('ipv6', v)} />
-        <NumberField label={t('vps.create.field.ipv4_private')} value={props.form.ipv4Private} min="0" max="64" testId="vps.create.ipv4_private" onChange={(v) => props.onUpdate('ipv4Private', v)} />
-      </CardBody>
-    </Card>
-  );
-}
+export { CreateResourcesCard, CreateNetworkCard } from './VpsCreateResourceCards';
 
 export function CreateAccessHintCard() {
   const { t } = useI18n();
@@ -374,6 +293,7 @@ export function CreateAccessHintCard() {
 }
 
 export function CreateReviewCard(props: {
+  available?: (name: 'cpu' | 'memory' | 'diskspace' | 'swap') => boolean;
   form: FormState;
   isAdminMode: boolean;
   selectedOwner?: User;
@@ -400,12 +320,10 @@ export function CreateReviewCard(props: {
 }) {
   const { t } = useI18n();
   const missing = <span className="text-muted">{t('vps.create.review.missing')}</span>;
-  const resourceLine = t('vps.create.review.resources_line', {
-    cpu: props.form.cpu || '0',
-    memory: formatMib(props.form.memory),
-    disk: formatMib(props.form.diskspace),
-    swap: formatMib(props.form.swap),
-  });
+  const resourceLine = (['cpu', 'memory', 'diskspace', 'swap'] as const)
+    .filter(name => props.available?.(name) !== false)
+    .map(name => t(`vps.create.review.resource.${name}`, { value: name === 'cpu' ? props.form.cpu || '0' : formatMib(props.form[name]) }))
+    .join(' · ');
   const networkLine = t('vps.create.review.network_line', {
     ipv4: props.form.ipv4 || '0',
     ipv6: props.form.ipv6 || '0',

@@ -13,6 +13,8 @@ function choicesHandlers() {
     os_family: { id: 1, label: 'Linux' },
   };
   return {
+      'GET users/2/cluster_resources': () => ({ cluster_resources: ['cpu', 'memory', 'diskspace', 'swap'].map((name, i) => ({ id: i + 1, cluster_resource: { id: i + 1, name }, environment: { id: 1 }, value: 1048576, free: 1048576 })) }),
+      'GET users/1/cluster_resources': () => ({ cluster_resources: ['cpu', 'memory', 'diskspace', 'swap'].map((name, i) => ({ id: i + 1, cluster_resource: { id: i + 1, name }, environment: { id: 1 }, value: 1048576, free: 1048576 })) }),
     'GET users/1': () => ({ user: { id: 1, login: 'admin', full_name: 'Admin Example', level: 99 } }),
     'GET locations': () => ({
       locations: [

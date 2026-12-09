@@ -23,6 +23,8 @@ import { preflightVpsNotBusy } from './vpsPreflight';
 import { VpsAdditionalConfiguration } from './VpsAdditionalConfiguration';
 import { useVps } from './VpsContext';
 import { VpsResourceDiskCard } from './VpsResourceDiskCard';
+import { useVpsResourceAvailability } from './useVpsResourceAvailability';
+import { locationEnvironmentId } from './VpsLifecycleModel';
 import { datasetId } from './VpsStorageModel';
 import { freezeVpsMutationSnapshot, type VpsMutationSnapshot } from './VpsMutationSnapshot';
 import {
@@ -87,6 +89,7 @@ export function VpsConfigurationPage() {
   const { vps, busyTransaction, busyLocalLock } = useVps();
   const vpsId = Number(vps.id);
   const objectLabel = String(vps.hostname ?? '') || `#${vpsId}`;
+  const resources = useVpsResourceAvailability(resourceId(vps.user) ?? undefined, locationEnvironmentId(vps.node?.location));
 
   const baseline = useMemo(() => normalizeDraft(vps), [vps]);
   const [draft, setDraft] = useState<VpsConfigDraft | null>(null);
@@ -108,11 +111,15 @@ export function VpsConfigurationPage() {
 
   const result = useMemo(() => {
     try {
-      return buildPayload({ baseline, draft: effective, isAdminMode: canEditAdminConfig, t });
+      const editable = { ...effective };
+      for (const name of ['cpu', 'memory', 'swap'] as const) {
+        if (!resources.available(name)) editable[name] = baseline[name];
+      }
+      return buildPayload({ baseline, draft: editable, isAdminMode: canEditAdminConfig, t });
     } catch (error) {
       return createBuildErrorResult(error);
     }
-  }, [baseline, canEditAdminConfig, effective, t]);
+  }, [baseline, canEditAdminConfig, effective, t, resources.ready, resources.available]);
 
   const saveM = useMutation({
     mutationFn: async (variables: VpsMutationSnapshot & { payload: Record<string, unknown> }) => {
@@ -279,18 +286,20 @@ export function VpsConfigurationPage() {
       <div className={canEditAdminConfig ? "grid items-start gap-4 xl:grid-cols-2" : "grid gap-4"} data-testid="vps.resources.workspace">
         <VpsConfigSectionCard
           title={t('vps.resources.performance')}
-          subtitle={t(canEditAdminConfig ? 'vps.config.section.resources_help_admin' : 'vps.config.section.resources_help')}
+          subtitle={t(canEditAdminConfig ? 'vps.config.section.resources_help_admin' : resources.available('swap') ? 'vps.config.section.resources_help' : 'vps.config.section.resources_help_no_swap')}
           bodyClassName="grid gap-4 sm:grid-cols-2"
         >
-          <Field label={t('vps.config.field.cpu')} errors={fieldMessages('cpu')}>
+          {resources.loading ? <p>{t('common.loading')}</p> : null}
+          {resources.error || (!resources.ready && !resources.loading) ? <Alert variant="warn">{t('vps.config.resources_unavailable')} <Button variant="secondary" disabled={!resources.canRetry} onClick={resources.retry}>{t('common.retry')}</Button></Alert> : null}
+          {resources.available('cpu') ? <Field label={t('vps.config.field.cpu')} errors={fieldMessages('cpu')}>
             <Input value={effective.cpu} type="number" min={1} step={1} onChange={(e) => patchDraft({ cpu: e.target.value })} disabled={saveM.isPending} />
-          </Field>
-          <Field label={t('vps.config.field.memory')} help={t('vps.config.help.mib')} errors={fieldMessages('memory')}>
+          </Field> : null}
+          {resources.available('memory') ? <Field label={t('vps.config.field.memory')} help={t('vps.config.help.mib')} errors={fieldMessages('memory')}>
             <Input value={effective.memory} type="number" min={1} step={1} onChange={(e) => patchDraft({ memory: e.target.value })} disabled={saveM.isPending} />
-          </Field>
-          <Field label={t('vps.config.field.swap')} help={t('vps.config.help.mib')} errors={fieldMessages('swap')}>
+          </Field> : null}
+          {resources.available('swap') ? <Field label={t('vps.config.field.swap')} help={t('vps.config.help.mib')} errors={fieldMessages('swap')}>
             <Input value={effective.swap} type="number" min={0} step={1} onChange={(e) => patchDraft({ swap: e.target.value })} disabled={saveM.isPending} />
-          </Field>
+          </Field> : null}
           {canEditAdminConfig ? (
             <Field label={t('vps.config.field.cpu_limit')} help={t('vps.config.help.cpu_limit_nullable')} errors={fieldMessages('cpu_limit')}>
               <Input value={effective.cpuLimit} type="number" min={0} step={1} onChange={(e) => patchDraft({ cpuLimit: e.target.value })} disabled={saveM.isPending} />

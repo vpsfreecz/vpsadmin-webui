@@ -23,6 +23,7 @@ async function installCreateMock(
   await installHaveApiMock(page, {
     user: { id: 2, login: 'member', level: 1 },
     handlers: {
+      'GET users/2/cluster_resources': () => ({ cluster_resources: ['cpu', 'memory', 'diskspace', 'swap'].map((name, i) => ({ id: i + 1, cluster_resource: { id: i + 1, name }, environment: { id: 1 }, value: 1048576, free: 1048576 })) }),
       'GET locations': () => ({
         locations: [{ id: 2, label: 'Praha', environment: { id: 1, label: 'Test' } }],
       }),

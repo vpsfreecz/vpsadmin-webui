@@ -57,6 +57,7 @@ async function installLifecycleMock(page: Page, options?: {
   await installHaveApiMock(page, {
     user: options?.user ?? { id: 1, login: 'admin', level: 99 },
     handlers: {
+      'GET users/7/cluster_resources': () => ({ cluster_resources: ['cpu', 'memory', 'diskspace', 'swap'].map((name, i) => ({ id: i + 1, cluster_resource: { id: i + 1, name }, environment: { id: 1 }, value: 1048576, free: 1048576 })) }),
       'GET vpses': () => ({
         vpses: [
           {

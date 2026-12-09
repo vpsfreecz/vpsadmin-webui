@@ -18,7 +18,7 @@ for (const language of ['cs', 'en'] as const)
         swap: 0,
         diskspace: 20480,
         user: owner,
-        node: { id: 1 },
+        node: { id: 1, location: { id: 1, environment: { id: 1 } } },
         dataset: { id: 10 },
         allow_admin_modifications: true,
       };
@@ -30,6 +30,7 @@ for (const language of ['cs', 'en'] as const)
       await installHaveApiMock(page, {
         user: { ...owner, level },
         handlers: {
+      'GET users/42/cluster_resources': () => ({ cluster_resources: ['cpu', 'memory', 'diskspace', 'swap'].map((name, i) => ({ id: i + 1, cluster_resource: { id: i + 1, name }, environment: { id: 1 }, value: 1048576, free: 1048576 })) }),
           'GET help_boxes': () => ({ help_boxes: [] }),
           'GET webui_user_settings': () => ({
             webui_user_settings: [
