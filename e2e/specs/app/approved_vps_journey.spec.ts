@@ -15,12 +15,13 @@ for (const language of ['cs', 'en'] as const) {
       id: 123, hostname: 'journey.example', object_state: 'active', is_running: true,
       cpu: 2, memory: 2048, swap: 0, cpu_limit: 100, diskspace: 20480,
       manage_hostname: true, user: { id: 42, login: 'member' },
-      node: { id: 1, domain_name: 'node.example', location: { id: 1, label: 'Praha' } },
+      node: { id: 1, domain_name: 'node.example', location: { id: 1, label: 'Praha', environment: { id: 1 } } },
     };
     const state = { rejectResources: true, resourcesDone: false, keyDone: false, resourceWrites: [] as unknown[], keyWrites: [] as unknown[] };
     await installHaveApiMock(page, {
       user: { id: 42, login: 'member', level: 1 },
       handlers: {
+      'GET users/42/cluster_resources': () => ({ cluster_resources: ['cpu', 'memory', 'diskspace', 'swap'].map((name, i) => ({ id: i + 1, cluster_resource: { id: i + 1, name }, environment: { id: 1 }, value: 1048576, free: 1048576 })) }),
         'GET vpses': () => ({ vpses: [vps], _meta: { total_count: 1 } }),
         'GET vpses/123': () => ({ vps }),
         'GET ip_addresses': () => ({ ip_addresses: [] }),
