@@ -438,6 +438,10 @@ WebUI scales a stable document rather than resizing its terminal or recreating a
 session. The fit is verified against the pinned renderer, not arbitrary future
 router markup. See [viewport evidence and limitations](../work-log/2026-09-30-console-viewport.md).
 
+The terminal and on-screen keyboard follow the WebUI's effective theme while
+the session stays open. Older console routers keep their original appearance.
+See the [console router embedding contract](https://github.com/vpsfreecz/vpsadmin/tree/master/console_router).
+
 Deletion separates standard member removal from admin soft/hard options and
 optional custom retention. Review target and mode; show a durable accepted-request
 receipt and Tasks link. An accepted request may still fail later. Hard mode cannot

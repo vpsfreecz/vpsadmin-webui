@@ -1,3 +1,7 @@
+## 2026-12-12: Match the remote console to the WebUI theme
+
+[Console theme behavior and verification scope](docs/work-log/2026-12-12-console-theme.md).
+
 ## 2026-12-11: Refresh OAuth appearance integration
 
 [Current sign-in behavior, theme continuity and verification scope](docs/work-log/2026-11-26-oauth-theme.md#2026-12-11-refresh).
