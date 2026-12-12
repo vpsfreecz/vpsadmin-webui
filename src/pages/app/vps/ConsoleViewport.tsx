@@ -45,7 +45,7 @@ export function ConsoleViewport({ children, nativeSize, overlay }: {
   return (
     <div
       ref={host}
-      className={nativeSize ? 'relative overflow-auto bg-black' : 'relative overflow-hidden bg-black'}
+      className={nativeSize ? 'relative overflow-auto bg-code' : 'relative overflow-hidden bg-code'}
       style={overlay ? { minHeight: ROUTER_HEIGHT * scale } : { height: ROUTER_HEIGHT * scale }}
       data-testid="vps.console.viewport"
     >

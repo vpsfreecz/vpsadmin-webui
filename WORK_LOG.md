@@ -1,3 +1,11 @@
+## 2026-12-12: Match the remote console to the WebUI theme
+
+[Console theme behavior and verification scope](docs/work-log/2026-12-12-console-theme.md).
+
+## 2026-12-11: Refresh OAuth appearance integration
+
+[Current sign-in behavior, theme continuity and verification scope](docs/work-log/2026-11-26-oauth-theme.md#2026-12-11-refresh).
+
 ## 2026-12-09 — Simplify administrator snapshot removal
 
 [Typed snapshot list, global metadata and preserved confirmation flow](docs/work-log/2026-12-09-snapshot-removal-list.md).
@@ -37,6 +45,10 @@ Ignore detached portal containers in the focus-trap stack, preserving connected 
 ## 2026-11-26 — Repair full browser contract coverage before release integration
 
 [Original failures, wire contracts, filter defect and verification](docs/work-log/2026-11-26-nightly-browser-contracts.md).
+
+## 2026-11-26 — Preserve theme through OAuth login
+
+[Scope, persistence and verification](docs/work-log/2026-11-26-oauth-theme.md).
 
 ## 2026-11-24 — Reconcile the accepted dashboard fix with current main
 

@@ -2,10 +2,11 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { expect, test } from '@playwright/test';
 import { bootstrapVpsAdminWindow, installHaveApiMock, setUiSettingsLocalStorage } from '../../fixtures';
+import { clickShellControl } from '../../helpers/shellNavigation';
 
 // Default CI fixture mirrors the pinned router's 600px terminal + 280px keyboard.
-// Operators can also exercise the unmodified pinned renderer with synthetic feed
-// responses by pointing E2E_CONSOLE_ROUTER_SOURCE at its console_router directory.
+// Set E2E_CONSOLE_ROUTER_SOURCE to the theme-aware console_router source to
+// exercise its actual renderer with synthetic feed responses.
 const geometryFixture = `<!doctype html><html><body>
 <div id="terminal" style="height:600px;background:black;color:white;font:16px monospace">Synthetic console: login:</div>
 <div class="keyboardContainer" style="height:280px;background:#ddd">Synthetic keyboard <button>Enter</button></div>
@@ -30,15 +31,29 @@ for (const language of ['cs', 'en'] as const) {
     await setUiSettingsLocalStorage(page, { language, theme: 'dark' });
     let creations = 0;
     let validations = 0;
+    let deletions = 0;
+    let frameLoads = 0;
+    let feedCalls = 0;
     const source = process.env['E2E_CONSOLE_ROUTER_SOURCE'];
+    if (source) await page.emulateMedia({ colorScheme: 'light' });
     await page.route('https://console.example.test/**', async (route) => {
       const url = new URL(route.request().url());
       if (url.pathname.startsWith('/console/feed/')) {
+        const request = route.request();
+        const body = new URLSearchParams(request.postData() ?? '');
+        expect(request.method()).toBe('POST');
+        expect([...body.keys()].sort()).toEqual(['height', 'keys', 'session', 'width']);
+        expect(body.get('session')).toBe('FIXTURE');
+        expect(body.get('keys')).toBe('');
+        const output = feedCalls++ === 0 ? 'Synthetic console: login: ' : '';
         return route.fulfill({
-          json: { data: Buffer.from('Synthetic console: login: ').toString('base64'), session: false },
+          json: { data: Buffer.from(output).toString('base64'), session: Boolean(source) },
         });
       }
       if (url.pathname === '/console/123') {
+        frameLoads++;
+        expect(url.searchParams.getAll('parent_origin')).toEqual([new URL(page.url()).origin]);
+        expect(url.searchParams.getAll('session')).toEqual(['FIXTURE']);
         const body = source
           ? (await readFile(path.join(source, 'views/console.erb'), 'utf8'))
               .replace(/<%= Time.now.to_i %>/g, 'fixture')
@@ -70,6 +85,10 @@ for (const language of ['cs', 'en'] as const) {
         }),
         'GET ip_addresses': () => ({ ip_addresses: [] }),
         'GET transaction_chains': () => ({ transaction_chains: [] }),
+        'GET webui_user_settings': () => ({ webui_user_settings: [] }),
+        'PUT webui_user_settings/ui/settings': ({ reqJson }) => ({
+          webui_user_setting: { namespace: 'ui', key: 'settings', ...(reqJson as { webui_user_setting: { value: string } }).webui_user_setting },
+        }),
         'GET vpses/123/console_token': () => {
           validations++;
           return { console_token: { token: 'FIXTURE', expiration: '2027-12-31T00:00:00Z' } };
@@ -77,6 +96,10 @@ for (const language of ['cs', 'en'] as const) {
         'POST vpses/123/console_token': () => {
           creations++;
           return { console_token: { token: 'FIXTURE', expiration: '2027-12-31T00:00:00Z' } };
+        },
+        'DELETE vpses/123/console_token': () => {
+          deletions++;
+          return { console_token: {} };
         },
       },
     });
@@ -121,6 +144,38 @@ for (const language of ['cs', 'en'] as const) {
       expect(await page.evaluate(() => window.scrollY)).toBe(0);
     };
     await assertFits();
+    if (source) {
+      const child = iframe.contentFrame();
+      const body = child.locator('body');
+      const keys = child.locator('.simple-keyboard-main .hg-button');
+      const terminal = await body.evaluateHandle(() => Reflect.get(window, 'remoteConsole').term);
+      const originalSrc = await iframe.getAttribute('src');
+      const expectTheme = async (theme: 'light' | 'dark') => {
+        const dark = theme === 'dark';
+        await expect(child.locator('html')).toHaveAttribute('data-theme', theme);
+        await expect(body).toHaveCSS('background-color', dark ? 'rgb(17, 31, 51)' : 'rgb(255, 255, 255)');
+        await expect(keys.first()).toHaveCSS('background-color', dark ? 'rgb(31, 57, 89)' : 'rgb(255, 255, 255)');
+        await expect.poll(() => terminal.evaluate(term => term.options.theme.background)).toBe(dark ? '#111f33' : '#ffffff');
+        expect(await body.evaluate((_, original) => Reflect.get(window, 'remoteConsole').term === original, terminal)).toBe(true);
+        await expect(child.locator('.xterm-rows')).toContainText('Synthetic console: login:');
+        await expect(iframe).toHaveAttribute('src', originalSrc!);
+      };
+      // The explicit host preference wins over the opposite system appearance.
+      await expectTheme('dark');
+      await clickShellControl(page, 'shell.user-menu-button', mobile);
+      await page.getByTestId('shell.interface-preferences.theme.light').click();
+      await page.emulateMedia({ colorScheme: 'dark' });
+      await expectTheme('light');
+      await page.getByTestId('shell.interface-preferences.theme.system').click();
+      await expectTheme('dark');
+      await page.emulateMedia({ colorScheme: 'light' });
+      await expectTheme('light');
+      await clickShellControl(page, 'shell.user-menu-button', mobile);
+      if (mobile) await page.getByTestId('nav.drawer.close').tap();
+      const lastFeed = feedCalls;
+      await expect.poll(() => feedCalls).toBeGreaterThan(lastFeed);
+      await terminal.dispose();
+    }
     await page.screenshot({ path: testInfo.outputPath(`console-${language}-${mobile ? 'mobile' : 'laptop'}.png`) });
     if (!mobile) {
       await page.setViewportSize({ width: 1280, height: 640 });
@@ -133,6 +188,8 @@ for (const language of ['cs', 'en'] as const) {
     await page.getByTestId('vps.console.exit_focus').click();
     await assertFits();
     expect(creations).toBe(1);
+    expect(deletions).toBe(0);
+    expect(frameLoads).toBe(1);
   });
 }
 
