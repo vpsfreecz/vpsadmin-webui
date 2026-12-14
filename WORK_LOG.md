@@ -3326,3 +3326,11 @@ Direct maintainer request, REQ-028. Distinguish accepted scheduling from complet
 migration using the frozen submitted request, with Tasks tracking and permission
 to leave the page. Preserve backend timing, mutation/duplicate/uncertainty gates.
 [Scope and verification](docs/work-log/2026-11-14-migration-scheduled-receipt.md).
+
+### 2026-12-14 — Respect subnet family and filter free, unowned IPs
+
+REQ-050 / REQ-046: scope both subnet lookups to IPv4/IPv6 and add an admin
+shortcut combining no owner with no assignment. Preserve environment/family,
+clear conflicting relations, and retain URL semantics. See
+[scope and verification](docs/work-log/2026-12-14-network-ip-filters.md).
+Prepared; qualification and preview activation remain pending.
