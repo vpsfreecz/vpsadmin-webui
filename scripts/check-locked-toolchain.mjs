@@ -2,7 +2,7 @@ import fs from 'node:fs';
 
 const nodeVersion = fs.readFileSync('.node-version', 'utf8').trim();
 const nvmVersion = fs.readFileSync('.nvmrc', 'utf8').trim();
-const expectedNpm = '11.19.0'; // Bundled with upstream Node 24.21.0 and locked Nixpkgs.
+const expectedNpm = '11.19.1'; // Bundled with upstream Node 24.22.3 and locked Nixpkgs.
 const npmVersion = process.env.npm_config_user_agent?.match(/(?:^|\s)npm\/(\d+\.\d+\.\d+)/)?.[1];
 
 if (nodeVersion !== nvmVersion || process.versions.node !== nodeVersion || npmVersion !== expectedNpm) {

@@ -21,7 +21,7 @@ status and acceptance. The [work log](WORK_LOG.md) records what changed and why.
 
 ## Development
 
-Use the locked flake for Node 24.21.0 with bundled npm 11.19.0. The flake also
+Use the locked flake for Node 24.22.3 with bundled npm 11.19.1. The flake also
 pins the vpsAdmin source used for API and Czech terminology review. Separate
 frontend and BFF packages use pinned dependency locks and shared provenance.
 The frontend imports each dependency using its locked integrity; the BFF retains

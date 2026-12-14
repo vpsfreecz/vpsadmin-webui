@@ -47,9 +47,9 @@ scrolling or every application screen.
 ## Repeatable checks
 
 The application supports the Node range in [package.json](../../package.json).
-Required checks select the exact `.node-version`/`.nvmrc` value, Node 24.21.0,
+Required checks select the exact `.node-version`/`.nvmrc` value, Node 24.22.3,
 which is also supplied by the locked Nix development shell. Its bundled npm is
-11.19.0. `env:locked` checks both values; CI no longer installs a different npm.
+11.19.1. `env:locked` checks both values; CI no longer installs a different npm.
 Before claiming a Nix-based result, record the effective versions and pinned
 vpsAdmin source revision; site configuration can override that input at build
 time.

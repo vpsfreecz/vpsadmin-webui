@@ -2,6 +2,10 @@
 
 [Scope, terminology and verification](docs/work-log/2026-12-15-account-theme.md).
 
+## 2026-12-14: WebUI NixOS build and test inputs
+
+[Selected inputs and local verification](docs/work-log/2026-12-14-nixos-release-inputs.md).
+
 ## 2026-12-12: Match the remote console to the WebUI theme
 
 [Console theme behavior and verification scope](docs/work-log/2026-12-12-console-theme.md).

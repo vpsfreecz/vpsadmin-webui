@@ -2,12 +2,12 @@
   description = "vpsAdmin WebUI development and packaging";
 
   inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
 
     # The API and localization reference. Site configuration may replace this
     # whole input with its vpsadminServices input.
     vpsadmin = {
-      url = "github:vpsfreecz/vpsadmin/a65a4dfeb92a59df4a80a737a20bcbf8558793ff";
+      url = "github:vpsfreecz/vpsadmin/528dba356fce31ff2ecb0a0b2ea9383e1f2d7e38";
       inputs.nixpkgs.follows = "nixpkgs";
     };
   };

@@ -6,7 +6,7 @@ for the important difference between fixture, standalone and BFF deployments.
 
 ## Install and run checks
 
-Use a clean clone/worktree at the revision being reviewed. Enter `nix develop` for locked Node 24.21.0 and npm 11.19.0.
+Use a clean clone/worktree at the revision being reviewed. Enter `nix develop` for locked Node 24.22.3 and npm 11.19.1.
 Do not select an arbitrary host Node version. Both lockfiles matter:
 the repository root and bff are separate npm packages, not a workspace install.
 
