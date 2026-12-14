@@ -35,6 +35,9 @@ export interface IpAddressesFiltersProps {
   environmentLocations: InfraLocation[];
   versionNum: 4 | 6 | undefined;
   assignedToInterface: boolean | undefined;
+  unowned: boolean;
+  canFilterOwner: boolean;
+  setFreeUnownedFilter: () => void;
   order: 'asc' | 'desc' | 'interface';
   setTextParam: SetTextParam;
   setIntParam: SetIntParam;
