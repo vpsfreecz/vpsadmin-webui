@@ -26,7 +26,13 @@ English and Czech labels use the existing React catalogs. This admin inventory
 utility changes no member/PHP KB navigation or capture concept; no external KB
 pin or backend/SDK update is required.
 
-Verification in progress: family-before-cap and late/cache scope unit tests,
+Initial verification: full quick audits/typechecks passed; 392 unit-test files
+(2,884 assertions) and script/BFF suites passed on the working candidate. Six
+Playwright cases passed without retries across Chromium, mobile Chrome and
+mobile WebKit in English/Czech. A first browser draft needed to wait for the
+rendered filter chip after native selectOption, before reopening the remounted
+lookup; original failures are retained. The final exact-head qualification, CI
+and paired previews remain pending. Coverage includes family-before-cap and late/cache scope unit tests,
 nullable-owner AND assignment page tests, and browser fixtures exercising both
 families, Any, location changes, quick/advanced lookup, selection reset, both
 languages and persisted free/unowned conditions. Fixture evidence does not
