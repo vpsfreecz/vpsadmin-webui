@@ -160,6 +160,7 @@ export default defineConfig({
         '**/failed_chain_step_initial.spec.ts',
         '**/transactions_table_followup.spec.ts',
         '**/ip_addresses_filters_pagination.spec.ts',
+        '**/ip_addresses_subnet_family.spec.ts',
         '**/ip_addresses_primary_location.spec.ts',
         '**/ip_assignment_vps_first.spec.ts',
         '**/ip_addresses_suggested_request_budget.spec.ts',

@@ -4190,3 +4190,11 @@ normalization could publish old filters ahead of the applied draft. Defer that
 opt-in write to the caller while resetting local cursor state immediately.
 A second old-fail/new-pass regression preserves Next and all original browser
 assertions; qualification and paired promotion remain pending.
+
+### 2026-12-14 — Respect subnet family and filter free, unowned IPs
+
+REQ-050 / REQ-046: scope both subnet lookups to IPv4/IPv6 and add an admin
+shortcut combining no owner with no assignment. Preserve environment/family,
+clear conflicting relations, and retain URL semantics. See
+[scope and verification](docs/work-log/2026-12-14-network-ip-filters.md).
+Prepared; qualification and preview activation remain pending.
