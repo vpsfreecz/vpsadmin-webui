@@ -3330,3 +3330,10 @@ Direct maintainer request, REQ-028. Distinguish accepted scheduling from complet
 migration using the frozen submitted request, with Tasks tracking and permission
 to leave the page. Preserve backend timing, mutation/duplicate/uncertainty gates.
 [Scope and verification](docs/work-log/2026-11-14-migration-scheduled-receipt.md).
+
+### 2026-12-15 — Pair overview Activity with Storage for members
+
+REQ-016: restore the reference desktop card pairing in My/member view and keep
+usage history below it in both views. Preserve data, guards and graph loading.
+[Scope and verification](docs/work-log/2026-12-15-vps-overview-activity.md).
+Prepared; qualification and preview activation remain pending.

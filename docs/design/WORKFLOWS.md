@@ -2084,3 +2084,10 @@ Migration acceptance receipts distinguish immediate work from maintenance-window
 custom scheduled completion using the captured submitted payload. Acceptance is
 not completion; preparation can begin before the window. The user may leave and
 track Tasks, while duplicate-operation and uncertain-request locks remain intact.
+
+## VPS overview activity placement
+
+REQ-016: pair visible recent Activity with Storage on desktop in both workspaces.
+Place on-demand usage history after that pair; mobile uses the same reading
+order in one column. Retain the existing member empty-activity visibility,
+loading/error states, transaction links, permissions and lazy graph requests.
