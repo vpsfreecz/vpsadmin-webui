@@ -19,8 +19,10 @@ configuration, credentials and API endpoints are unchanged.
 All 22 visible Discourse372 posts were read and matched to the read-only TODO
 revision544 (165 existing points); accepted, rejected and deferred human choices
 remain authoritative. BAK-07's Czech API error is an external backend dependency.
-One image-only detail in post7 could not be opened by the remote image viewer;
-that detail is not marked verified. A detailed evidence ledger is retained in
+Post7 image-only item4 was recovered from the pre-existing TODO archive and
+checked against its recorded SHA-256 (88f3ed1715fa6483a581f0acf9b119ac5601e9b0622fab0829fa1e79e90bd37e).
+It shows administrator modifications (RES-06), already approved/accepted and
+present in the current shared form; include its regression in browser review. A detailed evidence ledger is retained in
 the local verification directory, separate from public source and private comments.
 
 KB impact was assessed at 80dcb9796fe94d11136646cc951420aba860178b.
