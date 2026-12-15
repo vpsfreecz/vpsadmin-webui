@@ -142,3 +142,12 @@ export function saveUiSettingsToLocalStorage(storage: Storage | undefined, setti
   if (!storage) return;
   storage.setItem(STORAGE_KEY, toUiSettingsJson(settings));
 }
+
+/** Guard access for the account-history and workspace-preference additions. */
+export function browserLocalStorage(): Storage | undefined {
+  try {
+    return typeof window === 'undefined' ? undefined : window.localStorage;
+  } catch {
+    return undefined;
+  }
+}

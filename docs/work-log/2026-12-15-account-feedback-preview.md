@@ -33,3 +33,8 @@ the new paths; no KB pin change or wiki publication is included.
 Prepared state only: exact-head local checks, CI, compiled browser acceptance
 and paired activation are recorded separately after completion. No merge,
 newadmin/production activation, backend change or prohibited builder access.
+
+Integration also provides the small guarded browserLocalStorage accessor used by
+both new account preferences. Main already exports it; the older preview did not.
+Only that storage guard is transplanted, without the account-theme feature.
+The initial combined typecheck caught this missing dependency before publication.
