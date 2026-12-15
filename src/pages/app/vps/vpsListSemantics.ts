@@ -1,5 +1,4 @@
 import type { OomReport } from '../../../lib/api/oom';
-import type { TransactionChain } from '../../../lib/api/transactions';
 import type { Vps } from '../../../lib/api/vps';
 import { formatUptimeSeconds } from '../../../lib/format';
 import type { TransactionLockIndex } from '../../../lib/lockIndex';
@@ -8,7 +7,6 @@ import { gateVpsAction, gateVpsMutation } from '../../../lib/gates/vps';
 import type { GateDecision } from '../../../lib/gates/types';
 import { objectStateBadge, runtimeStateBadge, type BadgeSpec } from '../../../lib/taskStatus';
 import { dotVariantFromBadgeVariant, dotVariantFromRowVariant } from '../../../lib/variantMap';
-import { recentVpsFailureChains, type RecentVpsFailures } from './recentVpsFailures';
 import type { TableRowVariant } from '../../../components/ui/TableRowLink';
 import type { StatusDotVariant } from '../../../components/ui/StatusDot';
 
@@ -50,8 +48,6 @@ export interface VpsListRecord {
   restartGate: GateDecision;
   deleteGate: GateDecision;
   inFlightKind?: 'start' | 'stop' | 'restart' | 'delete';
-  recentFailureChainIds: number[];
-  latestRecentFailure: TransactionChain | undefined;
   latestRecentOom: OomReport | undefined;
   memUsed: number | undefined;
   memMax: number | undefined;
@@ -122,13 +118,11 @@ export function vpsRowVariant(args: {
   objectVariant: BadgeSpec['variant'];
   busyTx: boolean;
   busyLocal: boolean;
-  recentFailure: boolean;
   recentOom?: boolean;
   diskRisk: RiskVariant;
 }): TableRowVariant | undefined {
   if (
     args.objectVariant === 'danger' ||
-    args.recentFailure ||
     args.diskRisk === 'danger'
   ) {
     return 'danger';
@@ -237,7 +231,6 @@ export function loadValue(vps: Vps, t: VpsListTranslator): string | undefined {
 export function buildVpsListRecord(args: {
   vps: Vps;
   lockIndex: TransactionLockIndex;
-  recentFailures?: RecentVpsFailures;
   recentOoms?: ReadonlyMap<number, OomReport>;
   isLocallyLocked: (id: number) => boolean;
   inFlightKind?: 'start' | 'stop' | 'restart' | 'delete';
@@ -252,8 +245,6 @@ export function buildVpsListRecord(args: {
   const busyTx = busyChains.length > 0;
   const busyLocalLock = isLocallyLocked(vps.id);
   const busyLocal = inFlightKind !== undefined || busyLocalLock;
-  const recentFailureChains = recentVpsFailureChains(args.recentFailures, vps.id);
-  const recentFailureChainIds = recentFailureChains.map((chain) => chain.id);
 
   const startGate = gateVpsAction('start', { vps, busyLocal, busyTransaction: busyTx });
   const stopGate = gateVpsAction('stop', { vps, busyLocal, busyTransaction: busyTx });
@@ -264,17 +255,18 @@ export function buildVpsListRecord(args: {
   const memUsed = vps.is_running === true ? measuredMemory : undefined;
   const diskRisk = usageRiskVariant(diskUsed, diskMax);
 
-  const rowVariant = vpsRowVariant({
+  const attentionVariant = vpsRowVariant({
     objectVariant: objectBadge.variant,
     busyTx,
     busyLocal,
-    recentFailure: recentFailureChainIds.length > 0,
     recentOom: args.recentOoms?.has(vps.id),
     diskRisk,
   });
 
+  // Current danger remains explicit in the dot and badges, without a full red row.
+  const rowVariant = attentionVariant === 'danger' ? undefined : attentionVariant;
   const dotVariant = vpsDotVariant({
-    rowVariant,
+    rowVariant: attentionVariant,
     runtimeVariant: runtimeBadge.variant,
     objectVariant: objectBadge.variant,
   });
@@ -292,8 +284,6 @@ export function buildVpsListRecord(args: {
     restartGate,
     deleteGate,
     inFlightKind,
-    recentFailureChainIds,
-    latestRecentFailure: recentFailureChains[0],
     latestRecentOom: args.recentOoms?.get(vps.id),
     memUsed,
     memMax,
@@ -330,7 +320,7 @@ export function recordMatchesStateFilter(row: VpsListRecord, filter: VpsListStat
     case 'busy':
       return row.busyTx || row.busyLocal;
     case 'failed':
-      return row.recentFailureChainIds.length > 0 || row.objectBadge.variant === 'danger';
+      return row.objectBadge.variant === 'danger';
     case 'all':
     default:
       return true;
