@@ -205,7 +205,7 @@ export const csAuth = {
   'security.impersonation.oauth_required.title': 'Vyžadováno OAuth2',
   'security.impersonation.oauth_required.body': 'Impersonace je dostupná pouze pokud jsi přihlášen(a) přes OAuth2.',
   'security.impersonation.body': 'Vytvoří krátkodobou tokenovou relaci pro tohoto uživatele a přepne UI do uživatelského režimu.',
-  'security.impersonation.open': 'Impersonovat uživatele',
+  'security.impersonation.open': 'Přihlásit za uživatele',
   'security.impersonation.validation.reason_required': 'Zadej důvod.',
   'security.impersonation.validation.bad_token': 'Neočekávaná odpověď při vytváření tokenu relace.',
   'security.impersonation.toast.failed.title': 'Impersonace se nezdařila',
