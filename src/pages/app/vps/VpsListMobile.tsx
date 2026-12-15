@@ -14,7 +14,6 @@ import { VpsListResources } from './VpsListResources';
 import { VpsListRowActions } from './VpsListRowActions';
 import { VpsUsageRiskBadges } from './VpsUsageRiskBadges';
 import { VpsIncidentIndicator } from './VpsIncidentIndicator';
-import { VpsRecentFailureBadge } from './VpsRecentFailureBadge';
 import { VpsRecentOomBadge } from './VpsRecentOomBadge';
 import type { VpsListRecord, VpsListTranslator } from './vpsListSemantics';
 
@@ -80,14 +79,6 @@ export function VpsListMobile({
                     <Badge variant={row.objectBadge.variant}>{row.objectBadge.label}</Badge>
                     <VpsIncidentIndicator vps={vps} basePath={basePath} contextSearch={detailSearch} />
                     <VpsUsageRiskBadges diskRisk={row.diskRisk} t={t} testIdPrefix={`vps.card.${vps.id}`} />
-                    {row.latestRecentFailure ? (
-                      <VpsRecentFailureBadge
-                        chain={row.latestRecentFailure}
-                        basePath={basePath}
-                        t={t}
-                        testId={`vps.card.${vps.id}.recent_failure`}
-                      />
-                    ) : null}
                     {row.busyTx ? (
                       <LockBadge kind="transaction" t={t} chainIds={row.busyChains} showDetails />
                     ) : row.busyLocalLock ? (

@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 
-import type { TransactionChain } from '../../../lib/api/transactions';
 import type { Vps } from '../../../lib/api/vps';
 import { buildTransactionLockIndex } from '../../../lib/lockIndex';
 import {
@@ -11,7 +10,6 @@ import {
   recordMatchesStateFilter,
   vpsUsageRisks,
 } from './vpsListSemantics';
-import { buildRecentVpsFailures } from './recentVpsFailures';
 
 function t(key: string, vars?: Record<string, unknown>): string {
   if (!vars) return key;
@@ -28,13 +26,10 @@ const baseVps: Vps = {
   primary_ip_address: '198.51.100.10',
 };
 
-const NOW = Date.parse('2026-10-16T12:00:00Z');
-
-function recordFor(vps: Vps, failedChains: TransactionChain[] = []) {
+function recordFor(vps: Vps) {
   return buildVpsListRecord({
     vps,
     lockIndex: buildTransactionLockIndex([], { onlyActive: true }),
-    recentFailures: buildRecentVpsFailures(failedChains, NOW),
     isLocallyLocked: () => false,
     t,
   });
@@ -79,24 +74,19 @@ describe('vpsListSemantics', () => {
     expect(recordMatchesStateFilter(row, 'stopped')).toBe(false);
   });
 
-  it('moves stopped rows toward Start and failed rows into the failed filter', () => {
-    const failedChains: TransactionChain[] = [
-      { id: 9001, state: 'failed', created_at: '2026-10-15T08:00:00Z', concerns: [['Vps', 101]] },
-    ];
+  it('keeps stopped VPS neutral and filters only current object failures', () => {
     const stopped = recordFor({ ...baseVps, is_running: false });
+    expect(stopped.primaryAction).toBe('start');
     expect(stopped.runtimeBadge.variant).toBe('neutral');
     expect(stopped.dotVariant).toBe('neutral');
     expect(stopped.rowVariant).toBeUndefined();
+    expect(recordMatchesStateFilter(stopped, 'stopped')).toBe(true);
     expect(recordMatchesStateFilter(stopped, 'failed')).toBe(false);
 
-    const row = recordFor({ ...baseVps, is_running: false }, failedChains);
-
-    expect(row.primaryAction).toBe('start');
-    expect(row.recentFailureChainIds).toEqual([9001]);
-    expect(row.latestRecentFailure?.id).toBe(9001);
-    expect(row.rowVariant).toBe('danger');
+    const row = recordFor({ ...baseVps, object_state: 'hard_delete' });
+    expect(row.objectBadge.variant).toBe('danger');
     expect(row.dotVariant).toBe('danger');
-    expect(recordMatchesStateFilter(row, 'stopped')).toBe(true);
+    expect(row.rowVariant).toBeUndefined();
     expect(recordMatchesStateFilter(row, 'failed')).toBe(true);
   });
 
@@ -117,18 +107,6 @@ describe('vpsListSemantics', () => {
     const row = recordFor({ ...baseVps, memory: 1000, used_memory: 950 });
     expect(row.rowVariant).toBeUndefined();
     expect(row.dotVariant).toBe('ok');
-  });
-
-  it('ignores failures older than the recent window', () => {
-    const failedChains: TransactionChain[] = [
-      { id: 6536759, state: 'failed', created_at: '2022-05-08T09:09:00Z', concerns: [['Vps', 101]] },
-    ];
-    const row = recordFor(baseVps, failedChains);
-
-    expect(row.recentFailureChainIds).toEqual([]);
-    expect(row.latestRecentFailure).toBeUndefined();
-    expect(row.rowVariant).toBeUndefined();
-    expect(recordMatchesStateFilter(row, 'failed')).toBe(false);
   });
 
   it('normalizes state aliases and extracts nested IP candidates', () => {
