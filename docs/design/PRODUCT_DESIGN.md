@@ -23,8 +23,10 @@ sidebar navigation. Tasks and session duration share a row when space permits.
 The nickname aligns with the Tasks label and opens the account popover.
 Administrators with scope access see a small neutral badge next to the nickname.
 The nickname truncates first so the badge and disclosure arrow stay visible.
-The popover contains appearance, language, Account and logout, plus view
-choices for administrators. It scrolls on short screens. Branding sits directly above About and uses the existing favicon beside the visible vpsAdmin name in both the sidebar and mobile drawer. The image is decorative because the adjacent name identifies the product.
+The popover contains browser theme, language, Account and logout, plus view
+choices for administrators. The theme control reuses the public Auto, Light
+and Dark icons and adds Use account theme. Icons have localized names and mark
+the selected source when it is available. It scrolls on short screens. Branding sits directly above About and uses the existing favicon beside the visible vpsAdmin name in both the sidebar and mobile drawer. The image is decorative because the adjacent name identifies the product.
 Mobile has one navigation trigger, with the same controls inside its drawer.
 Only one controls instance mounts at a time, so search and outside-click refs
 never point at a hidden duplicate. Tasks/search close mobile navigation before
@@ -262,9 +264,11 @@ closes appropriately and restores focus. Long labels must fit in cs/en.
 
 Date/time displays use the effective account zone, not a vague server-default
 label; `Europe/Prague` is an example, not a universal replacement. Use consistent
-units for MiB/GiB, duration and CPU percentage. Explicit theme/language preferences
-persist through the keyed settings API; local bootstrap avoids the wrong theme
-flash and supports public pages without requesting private settings.
+units for MiB/GiB, duration and CPU percentage. The personal profile uses a
+named native selector for the saved default theme, with help below the field.
+An active browser override has its own indicator and reset action. Language and
+the account default persist through the keyed settings API. Local bootstrap
+keeps appearance continuity and supports public pages without private requests.
 
 English and Czech catalog wording follows the vpsAdmin guide selected by this
 repository's locked `vpsadmin` flake input. Account `Login` is distinct from a

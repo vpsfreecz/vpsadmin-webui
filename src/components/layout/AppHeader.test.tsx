@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -50,9 +50,10 @@ function t(key: any, vars?: Record<string, unknown>): string {
     'settings.scope.mine': 'Mine',
     'settings.scope.all': 'All',
     'settings.theme.dark': 'Dark',
-    'settings.theme.label': 'Theme',
+    'settings.theme.browser': 'Browser theme',
     'settings.theme.light': 'Light',
-    'settings.theme.system': 'System',
+    'settings.theme.system': 'Auto',
+    'settings.theme.use_account': 'Use account theme',
     'tasks.title': 'Tasks',
     'user_menu.account': 'Account',
     'user_menu.logout': 'Logout',
@@ -65,12 +66,14 @@ function t(key: any, vars?: Record<string, unknown>): string {
 function HeaderHarness(props: {
   onGoToProfile?: () => void;
   role?: 'admin' | 'support' | 'user';
+  accountThemeAvailable?: boolean;
   mode?: 'user' | 'admin';
 } = {}) {
   const syncRef = useRef<HTMLDivElement | null>(null);
   const userMenuRef = useRef<HTMLDivElement | null>(null);
   const [syncOpen, setSyncOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const [themeOverride, setThemeOverride] = useState<'system' | 'light' | 'dark' | null>(null);
 
   const [queryClient] = useState(() => new QueryClient());
   return (
@@ -98,9 +101,11 @@ function HeaderHarness(props: {
           authLogin="KerryCZE"
           authRole={props.role ?? 'user'}
           sessionExpiresAt={Date.now() + 40 * 60_000}
-          theme="light"
+          themeOverride={themeOverride}
+          accountThemeAvailable={props.accountThemeAvailable ?? true}
+          onUseAccountTheme={() => setThemeOverride(null)}
           language="cs"
-          onSetTheme={() => undefined}
+          onSetTheme={setThemeOverride}
           onSetLanguage={() => undefined}
           onGoToOtherMode={() => undefined}
           onGoToProfile={props.onGoToProfile ?? (() => undefined)}
@@ -162,6 +167,48 @@ describe('AppHeader', () => {
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(screen.queryByTestId('shell.interface-preferences')).not.toBeInTheDocument();
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    expect(trigger).toHaveFocus();
+  });
+
+  it('distinguishes browser Auto from following the account', () => {
+    render(<HeaderHarness />);
+    fireEvent.click(screen.getByTestId('shell.user-menu-button'));
+
+    const auto = screen.getByRole('button', { name: 'Auto' });
+    const account = screen.getByRole('button', { name: 'Use account theme' });
+    expect(account).toHaveAttribute('aria-pressed', 'true');
+    expect(auto).toHaveAttribute('aria-pressed', 'false');
+
+    fireEvent.click(auto);
+    expect(auto).toHaveAttribute('aria-pressed', 'true');
+    expect(account).toHaveAttribute('aria-pressed', 'false');
+
+    account.focus();
+    fireEvent.click(account);
+    expect(account).toHaveFocus();
+    expect(account).toHaveAttribute('aria-pressed', 'true');
+    expect(auto).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('keeps the browser override reset available during an account theme load failure', () => {
+    render(<HeaderHarness accountThemeAvailable={false} />);
+    const trigger = screen.getByTestId('shell.user-menu-button');
+    fireEvent.click(trigger);
+    const group = screen.getByRole('group', { name: 'Browser theme' });
+    const themeChoices = within(group);
+
+    expect(themeChoices.getAllByRole('button')).toHaveLength(3);
+    const dark = themeChoices.getByRole('button', { name: 'Dark' });
+    fireEvent.click(dark);
+    expect(dark).toHaveAttribute('aria-pressed', 'true');
+    const reset = themeChoices.getByRole('button', { name: 'Use account theme' });
+    expect(reset).toHaveAttribute('title', 'Use account theme');
+    expect(reset).toHaveAttribute('aria-pressed', 'false');
+
+    reset.focus();
+    fireEvent.click(reset);
+    expect(dark).toHaveAttribute('aria-pressed', 'false');
+    expect(reset).not.toBeInTheDocument();
     expect(trigger).toHaveFocus();
   });
 

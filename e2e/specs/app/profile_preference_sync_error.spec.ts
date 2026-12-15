@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import { writeFile } from 'node:fs/promises';
 import { bootstrapVpsAdminWindow, installHaveApiMock, setUiSettingsLocalStorage } from '../../fixtures';
 import { expectNoDocumentHorizontalOverflow } from '../../helpers/horizontalOverflow';
+import { clickShellControl } from '../../helpers/shellNavigation';
 
 const message = 'Isolated preference synchronization failure; no real operation.';
 const variants = [
@@ -12,7 +13,7 @@ const variants = [
 ] as const;
 for (const { language, theme, level } of variants) {
   test(`@pr-smoke @pr-smoke-mobile preference sync errors remain readable ${language} ${theme} role${level}`, async ({
-    page,
+    page, hasTouch,
   }, info) => {
     const errors: string[] = [],
       writes: string[] = [];
@@ -90,18 +91,51 @@ for (const { language, theme, level } of variants) {
     }
     await page.getByTestId('profile.prefs.diagnostics').locator('summary').click();
     await expect(page.getByTestId('profile.prefs.retry_load')).toBeEnabled();
-    const themeControl = page.getByTestId('prefs.theme');
+    const themeControl = page.getByRole('combobox', {
+      name: language === 'cs' ? 'Vzhled v prohlížeči' : 'Browser theme',
+    });
+    await expect(themeControl).toHaveAccessibleDescription(
+      language === 'cs' ? 'Nastavení vzhledu účtu není dostupné.' : 'The account theme is unavailable.',
+    );
     await themeControl.focus();
     await page.keyboard.press('Shift+Tab');
     await page.keyboard.press('Tab');
     await expect(themeControl).toBeFocused();
     await expect(themeControl).toHaveValue(theme);
+    await page.keyboard.press(theme === 'dark' ? 'ArrowUp' : 'ArrowDown');
+    await expect(themeControl).toHaveValue(theme === 'dark' ? 'light' : 'dark');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', theme === 'dark' ? 'light' : 'dark');
     await expect(error).toHaveText(message);
-    expect(writes).toEqual([]);
-    expect(errors).toEqual([]);
     await writeFile(info.outputPath('contrast.json'), JSON.stringify(measurements, null, 2));
     await error
       .locator('xpath=ancestor::div[@data-testid="profile.prefs.sync"]')
       .screenshot({ path: info.outputPath('preference-sync-error.png'), scale: 'css' });
+
+    const html = page.locator('html');
+    const profileReset = page.getByTestId('prefs.theme.account');
+    const accountLabel = language === 'cs' ? 'Podle nastavení účtu' : 'Use account theme';
+    await expect(profileReset).toHaveAccessibleName(accountLabel);
+    await profileReset.focus();
+    await page.keyboard.press('Enter');
+    await expect(themeControl).toBeFocused();
+    await expect(themeControl).toHaveValue('system');
+    await expect(html).not.toHaveAttribute('data-theme');
+    await expect(profileReset).toHaveCount(0);
+
+    await themeControl.selectOption(theme);
+    await clickShellControl(page, 'shell.user-menu-button', hasTouch);
+    const menu = page.getByTestId('shell.interface-preferences');
+    const menuReset = menu.getByRole('button', { name: accountLabel });
+    await expect(menuReset).toHaveAttribute('aria-pressed', 'false');
+    await expect(menuReset).toHaveAttribute('title', accountLabel);
+    await menuReset.focus();
+    await page.keyboard.press('Enter');
+    await expect(menuReset).toHaveCount(0);
+    await expect(page.getByTestId('shell.user-menu-button')).toBeFocused();
+    await expect(html).not.toHaveAttribute('data-theme');
+    await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('vpsadmin.uiSettings.v1')!).themeOverride)).toBeUndefined();
+    await expect(error).toHaveText(message);
+    expect(writes).toEqual([]);
+    expect(errors).toEqual([]);
   });
 }

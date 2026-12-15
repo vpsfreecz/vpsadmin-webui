@@ -26,7 +26,7 @@ for (const actor of [
         };
         const writes: string[] = [];
         page.on('request', request => {
-          if (new URL(request.url()).pathname.startsWith('/api/') && !['GET', 'HEAD', 'OPTIONS'].includes(request.method()) && !request.url().includes('/webui_user_settings/')) writes.push(request.method());
+          if (new URL(request.url()).pathname.startsWith('/api/') && !['GET', 'HEAD', 'OPTIONS'].includes(request.method())) writes.push(request.method());
         });
         await installHaveApiMock(page, {
           user,
@@ -35,8 +35,9 @@ for (const actor of [
             'GET users/53': () => ({ user }),
             'GET vpses': () => ({ vpses: [], _meta: { total_count: 0 } }),
             'GET help_boxes': () => ({ help_boxes: [] }),
-            'GET webui_user_settings': () => ({ webui_user_settings: [] }),
-            'PUT webui_user_settings/ui/settings': () => ({ webui_user_setting: {} }),
+            'GET webui_user_settings': () => ({
+              webui_user_settings: [{ id: 1, namespace: 'ui', key: 'theme', value: theme === 'dark' ? 'light' : 'dark' }],
+            }),
           },
         });
         await page.goto(`/${actor.mode}/vps`);
@@ -65,6 +66,29 @@ for (const actor of [
         await expect(preferences.getByText(/Umístění nápovědy|Help placement/)).toHaveCount(0);
         await expect(preferences.getByTestId(`shell.interface-preferences.theme.${theme}`)).toHaveAttribute('aria-pressed', 'true');
         await expect(preferences.getByTestId(`shell.interface-preferences.language.${language}`)).toHaveAttribute('aria-pressed', 'true');
+        await expect(preferences.getByTestId('shell.interface-preferences.theme.account')).toHaveAttribute('aria-pressed', 'false');
+        const themes = language === 'cs'
+          ? ['Automaticky', 'Světlý', 'Tmavý', 'Podle nastavení účtu']
+          : ['Auto', 'Light', 'Dark', 'Use account theme'];
+        const themePicker = preferences.getByRole('group', {
+          name: language === 'cs' ? 'Vzhled v prohlížeči' : 'Browser theme',
+        });
+        const themeButtons = themePicker.getByRole('button');
+        const pickerBox = (await themePicker.boundingBox())!;
+        await expect(themeButtons).toHaveCount(4);
+        await expect(themePicker.locator('button svg')).toHaveCount(4);
+        for (const [index, label] of themes.entries()) {
+          const button = themeButtons.nth(index);
+          await expect(button).toHaveAccessibleName(label);
+          await expect(button).toHaveAttribute('title', label);
+          await expect(button).toHaveText('');
+          const box = (await button.boundingBox())!;
+          expect(box.y).toBe(pickerBox.y);
+          expect(box.x).toBeGreaterThanOrEqual(pickerBox.x);
+          expect(box.x + box.width).toBeLessThanOrEqual(pickerBox.x + pickerBox.width);
+          expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(isMobile ? 44 : 32);
+        }
+        await expectNoDocumentHorizontalOverflow(page);
         await preferences.screenshot({ path: info.outputPath('preferences.png') });
         await page.keyboard.press('Escape');
         await expect(preferences).toBeHidden();
@@ -74,6 +98,17 @@ for (const actor of [
         await expect(page).toHaveURL(new RegExp(`/${actor.mode}/profile$`));
         await expect(page.getByTestId('shell.user-menu')).toHaveCount(0);
         await expect(page.getByTestId('shell.user-menu.public-status')).toHaveCount(0);
+        const themeField = page.getByRole('combobox', {
+          name: language === 'cs' ? 'Výchozí vzhled' : 'Default theme',
+        });
+        await expect(themeField).toHaveValue(theme === 'dark' ? 'light' : 'dark');
+        await expect(themeField).toHaveAccessibleDescription(/.+/);
+        await expect(page.getByTestId('prefs.theme.override')).toBeVisible();
+        const themeRow = page.getByRole('group', {
+          name: language === 'cs' ? 'Výchozí vzhled' : 'Default theme', exact: true,
+        });
+        await themeRow.evaluate((element) => element.scrollIntoView({ block: 'center' }));
+        await themeRow.screenshot({ path: info.outputPath('profile-preferences.png') });
         await openShellNavigation(page);
         await expectNoDocumentHorizontalOverflow(page);
         await clickShellControl(page, 'shell.user-menu-button', isMobile);

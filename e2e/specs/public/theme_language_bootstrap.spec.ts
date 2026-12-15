@@ -5,12 +5,12 @@ import { bootstrapVpsAdminWindow, installHaveApiMock, jsonFulfill, failEnvelope 
 /**
  * Theme + language bootstrap.
  *
- * Validates that `index.html` applies explicit preferences BEFORE React mounts.
+ * Validates that `index.html` applies cached preferences before React mounts.
  *
  * Note: Playwright is not yet wired in CI (see `e2e/README.md`).
  */
 
-test('bootstrap applies explicit theme + language from localStorage', async ({ page }) => {
+test('public bootstrap applies an unmarked legacy theme and language cache', async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem(
       'vpsadmin.uiSettings.v1',

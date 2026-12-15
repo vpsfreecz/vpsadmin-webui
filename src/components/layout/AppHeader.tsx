@@ -111,7 +111,9 @@ export function AppHeader(props: AppHeaderProps) {
     authLogin,
     authRole,
     sessionExpiresAt,
-    theme,
+    themeOverride,
+    accountThemeAvailable,
+    onUseAccountTheme,
     language,
     onSetTheme,
     onSetLanguage,
@@ -442,7 +444,9 @@ export function AppHeader(props: AppHeaderProps) {
         setUserMenuOpen={setUserMenuOpen}
         authLogin={authLogin}
         authRole={authRole}
-        theme={theme}
+        themeOverride={themeOverride}
+        accountThemeAvailable={accountThemeAvailable}
+        onUseAccountTheme={onUseAccountTheme}
         language={language}
         onSetTheme={onSetTheme}
         onSetLanguage={onSetLanguage}

@@ -11,6 +11,7 @@ import { Button } from '../ui/Button';
 import { clsx } from '../ui/clsx';
 import { parseSessionMinutes } from '../user/UserSecurityModel';
 import { PreferenceSelector, segmentedButtonClass } from './HeaderPreferenceSelector';
+import { ThemeSwitcher } from './ThemeSwitcher';
 import type { AppHeaderProps } from './AppHeaderTypes';
 
 export function AppSyncPopover(props: Pick<AppHeaderProps,
@@ -222,11 +223,12 @@ export function AppSessionControl(props: Pick<AppHeaderProps, 't' | 'sessionExpi
 
 export function AppUserMenu(props: Pick<AppHeaderProps,
   't' | 'mode' | 'canSwitchMode' | 'userMenuRef' | 'userMenuOpen' | 'setUserMenuOpen' | 'authLogin' | 'authRole' |
-  'theme' | 'language' | 'onSetTheme' | 'onSetLanguage' | 'onGoToOtherMode' | 'onGoToProfile' | 'loginLogoutHref'
+  'themeOverride' | 'accountThemeAvailable' | 'onUseAccountTheme' |
+  'language' | 'onSetTheme' | 'onSetLanguage' | 'onGoToOtherMode' | 'onGoToProfile' | 'loginLogoutHref'
 >) {
   const {
     t, mode, canSwitchMode, userMenuRef, userMenuOpen, setUserMenuOpen, authLogin, authRole,
-    theme, language, onSetTheme, onSetLanguage,
+    themeOverride, accountThemeAvailable, onUseAccountTheme, language, onSetTheme, onSetLanguage,
     onGoToOtherMode, onGoToProfile, loginLogoutHref,
   } = props;
   const roleDescriptionId = useId();
@@ -325,17 +327,22 @@ export function AppUserMenu(props: Pick<AppHeaderProps,
               </div>
             </div>
           ) : null}
-          <PreferenceSelector
-            label={t('settings.theme.label')}
-            options={[
-              { id: 'system', label: t('settings.theme.system') },
-              { id: 'light', label: t('settings.theme.light') },
-              { id: 'dark', label: t('settings.theme.dark') },
-            ]}
-            selected={theme}
-            testIdPrefix="shell.interface-preferences.theme"
-            onSelect={(value) => onSetTheme(value as AppHeaderProps['theme'])}
-          />
+          <div className="px-2 py-2">
+            <div className="text-xs text-muted">{t('settings.theme.browser')}</div>
+            <ThemeSwitcher
+              t={t}
+              preference={themeOverride}
+              onSetTheme={onSetTheme}
+              testId="shell.interface-preferences.theme"
+              account={{
+                available: accountThemeAvailable,
+                onSelect: () => {
+                  if (!accountThemeAvailable) preferencesTriggerRef.current?.focus();
+                  onUseAccountTheme();
+                },
+              }}
+            />
+          </div>
           <PreferenceSelector
             label={t('settings.language.label')}
             options={[

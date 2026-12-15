@@ -34,6 +34,12 @@ for (const language of ['cs', 'en'] as const) {
     let deletions = 0;
     let frameLoads = 0;
     let feedCalls = 0;
+    const settingsWrites: string[] = [];
+    page.on('request', (request) => {
+      if (request.method() === 'PUT' && new URL(request.url()).pathname.includes('/webui_user_settings/')) {
+        settingsWrites.push(request.url());
+      }
+    });
     const source = process.env['E2E_CONSOLE_ROUTER_SOURCE'];
     if (source) await page.emulateMedia({ colorScheme: 'light' });
     await page.route('https://console.example.test/**', async (route) => {
@@ -85,10 +91,7 @@ for (const language of ['cs', 'en'] as const) {
         }),
         'GET ip_addresses': () => ({ ip_addresses: [] }),
         'GET transaction_chains': () => ({ transaction_chains: [] }),
-        'GET webui_user_settings': () => ({ webui_user_settings: [] }),
-        'PUT webui_user_settings/ui/settings': ({ reqJson }) => ({
-          webui_user_setting: { namespace: 'ui', key: 'settings', ...(reqJson as { webui_user_setting: { value: string } }).webui_user_setting },
-        }),
+        'GET webui_user_settings': () => ({ webui_user_settings: [{ id: 1, namespace: 'ui', key: 'theme', value: 'dark' }] }),
         'GET vpses/123/console_token': () => {
           validations++;
           return { console_token: { token: 'FIXTURE', expiration: '2027-12-31T00:00:00Z' } };
@@ -170,10 +173,13 @@ for (const language of ['cs', 'en'] as const) {
       await expectTheme('dark');
       await page.emulateMedia({ colorScheme: 'light' });
       await expectTheme('light');
+      await page.getByTestId('shell.interface-preferences.theme.account').click();
+      await expectTheme('dark');
       await clickShellControl(page, 'shell.user-menu-button', mobile);
       if (mobile) await page.getByTestId('nav.drawer.close').tap();
       const lastFeed = feedCalls;
       await expect.poll(() => feedCalls).toBeGreaterThan(lastFeed);
+      expect(settingsWrites).toEqual([]);
       await terminal.dispose();
     }
     await page.screenshot({ path: testInfo.outputPath(`console-${language}-${mobile ? 'mobile' : 'laptop'}.png`) });

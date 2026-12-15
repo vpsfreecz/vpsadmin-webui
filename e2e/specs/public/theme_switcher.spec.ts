@@ -26,9 +26,17 @@ for (const width of [320, 768, 1280]) {
     await page.goto('/news');
     await expect(page.getByRole('heading', { name: 'News', exact: true })).toBeVisible();
     await openMenu();
+    const theme = page.getByRole('group', { name: 'Theme', exact: true });
+    const choices = theme.getByRole('button');
+    await expect(choices).toHaveCount(3);
+    await expect(theme.locator('button svg')).toHaveCount(3);
+    for (const [index, name] of ['Auto', 'Light', 'Dark'].entries()) {
+      await expect(choices.nth(index)).toHaveAccessibleName(name);
+      await expect(choices.nth(index)).toHaveAttribute('title', name);
+      await expect(choices.nth(index)).toHaveText('');
+    }
     if (width < 640) {
       const language = page.getByTestId('public.language.mobile.switcher');
-      const theme = page.getByTestId(prefix);
       const languageBox = (await language.boundingBox())!;
       const themeBox = (await theme.boundingBox())!;
       const controlsCenter = (languageBox.x + themeBox.x + themeBox.width) / 2;
@@ -39,13 +47,12 @@ for (const width of [320, 768, 1280]) {
         const box = (await button.boundingBox())!;
         expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
       }
-      await expect(theme.locator('button svg')).toHaveCount(3);
-      for (const button of await theme.getByRole('button').all()) await expect(button).toHaveText('');
     }
     await activate(`${prefix}.light`);
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
     await expect(page.getByTestId(`${prefix}.light`)).toHaveAttribute('aria-pressed', 'true');
     await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('vpsadmin.uiSettings.v1')!).theme)).toBe('light');
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('vpsadmin.uiSettings.v1')!).themeOverride)).toBe(true);
     const light = await page.locator('body').evaluate((el) => getComputedStyle(el).backgroundColor);
     await expectNoDocumentHorizontalOverflow(page);
     await page.locator('header').screenshot({ path: testInfo.outputPath('anonymous-theme-light.png') });
@@ -56,6 +63,7 @@ for (const width of [320, 768, 1280]) {
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     await activate(`${prefix}.system`);
     await expect(page.locator('html')).not.toHaveAttribute('data-theme');
+    await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('vpsadmin.uiSettings.v1')!).themeOverride)).toBeUndefined();
     await page.emulateMedia({ colorScheme: 'light' });
     await expect.poll(() => page.locator('body').evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(light);
     expect(privateCalls).toEqual([]);
@@ -114,6 +122,13 @@ for (const width of [320, 1280]) {
       for (const choice of ['system', 'en', 'cs', 'system']) {
         await activate(`${languagePrefix}.${choice}`);
         await checkSelection(choice);
+        if (choice === 'en' || choice === 'cs') {
+          const groupLabel = choice === 'cs' ? 'Vzhled' : 'Theme';
+          const autoLabel = choice === 'cs' ? 'Automaticky' : 'Auto';
+          await expect(page.getByTestId(themePrefix)).toHaveAccessibleName(groupLabel);
+          await expect(page.getByTestId(`${themePrefix}.system`)).toHaveAttribute('title', autoLabel);
+          await page.locator('header').screenshot({ path: testInfo.outputPath(`public-theme-${choice}-${width}.png`) });
+        }
       }
       await page.reload();
       await openMenu();

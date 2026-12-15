@@ -665,7 +665,9 @@ export function AppLayout(props: { children: React.ReactNode }) {
               authLogin={auth.user?.login}
               authRole={auth.role ? String(auth.role) : undefined}
               sessionExpiresAt={auth.sessionExpiresAt}
-              theme={ui.settings.theme}
+              themeOverride={ui.themeOverride}
+              accountThemeAvailable={ui.accountTheme !== null}
+              onUseAccountTheme={ui.clearThemeOverride}
               language={ui.settings.language}
               onSetTheme={ui.setTheme}
               onSetLanguage={ui.setLanguage}

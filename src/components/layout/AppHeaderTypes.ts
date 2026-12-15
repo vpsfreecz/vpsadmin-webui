@@ -1,4 +1,5 @@
 import type React from 'react';
+import type { UiThemePreference } from '../../app/uiSettings';
 
 export interface AppHeaderProps {
   t: (key: any, vars?: Record<string, unknown>) => string;
@@ -23,9 +24,11 @@ export interface AppHeaderProps {
   authLogin?: string;
   authRole?: string;
   sessionExpiresAt?: number;
-  theme: 'system' | 'light' | 'dark';
+  themeOverride: UiThemePreference | null;
+  accountThemeAvailable: boolean;
+  onUseAccountTheme: () => void;
   language: 'system' | 'en' | 'cs';
-  onSetTheme: (next: 'system' | 'light' | 'dark') => void;
+  onSetTheme: (next: UiThemePreference) => void;
   onSetLanguage: (next: 'system' | 'en' | 'cs') => void;
   onGoToOtherMode: () => void;
   onGoToProfile: () => void;

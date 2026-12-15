@@ -16,11 +16,11 @@ import { queueScopeAllObjectsWarning } from '../../../lib/pendingToasts';
 import { formatDateTime } from '../../../lib/time';
 import {
   isUiLanguagePreference,
-  isUiThemePreference,
   profileSyncModeLabel,
   profileSyncStatusLabel,
 } from './ProfilePageHelpers';
 import { ProfilePreferenceRow } from './ProfilePreferenceRow';
+import { ProfileThemePreference } from './ProfileThemePreference';
 
 export function ProfilePreferencesCard() {
   const auth = useAuth();
@@ -41,6 +41,11 @@ export function ProfilePreferencesCard() {
   const canSwitchScope = auth.canUseAdminUi;
   const lastLoadedAtLabel = formatDateTime(ui.sync.lastLoadedAt);
   const lastSavedAtLabel = formatDateTime(ui.sync.lastSavedAt);
+  const resetDescription = [
+    t(includeTipsReset ? 'profile.prefs.reset.confirm_with_tips' : 'profile.prefs.reset.confirm'),
+    t('profile.prefs.reset.browser_theme'),
+    ui.sync.mode === 'server' ? t('profile.prefs.reset.account_theme') : null,
+  ].filter(Boolean).join(' ');
 
   const setScope = (target: 'user' | 'admin') => {
     if (!canSwitchScope || target === appMode.mode) return;
@@ -134,21 +139,7 @@ export function ProfilePreferencesCard() {
           ) : null}
 
 
-          <ProfilePreferenceRow label={t('settings.theme.label')}>
-            <Select
-              value={ui.settings.theme}
-              onChange={(e) => {
-                const value = e.target.value;
-                if (isUiThemePreference(value)) ui.setTheme(value);
-              }}
-              options={[
-                { value: 'system', label: t('settings.theme.system') },
-                { value: 'light', label: t('settings.theme.light') },
-                { value: 'dark', label: t('settings.theme.dark') },
-              ]}
-              testId="prefs.theme"
-            />
-          </ProfilePreferenceRow>
+          <ProfileThemePreference key={auth.user?.id} />
 
           <ProfilePreferenceRow
             label={t('settings.language.label')}
@@ -239,8 +230,8 @@ export function ProfilePreferencesCard() {
                 {t('profile.prefs.diagnostics.current')}
               </div>
               <div>
-                {t('settings.theme.label')}:{' '}
-                <span className="font-medium text-fg">{ui.settings.theme}</span>
+                {t('settings.theme.browser')}:{' '}
+                <span className="font-medium text-fg">{t(`settings.theme.${ui.settings.theme}`)}</span>
               </div>
               <div>
                 {t('settings.language.label')}:{' '}
@@ -301,9 +292,7 @@ export function ProfilePreferencesCard() {
       <ConfirmDialog
         open={resetDialogOpen}
         title={t('profile.prefs.reset.action')}
-        description={includeTipsReset
-          ? t('profile.prefs.reset.confirm_with_tips')
-          : t('profile.prefs.reset.confirm')}
+        description={resetDescription}
         danger
         confirmLabel={t('profile.prefs.reset.action')}
         confirmLoading={resettingPrefs}

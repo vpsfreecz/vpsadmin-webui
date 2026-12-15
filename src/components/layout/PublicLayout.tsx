@@ -3,7 +3,7 @@ import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { Menu, X } from 'lucide-react';
 import { BuildFooter } from './BuildFooter';
 import { PageHelpProvider } from '../../app/pageHelp';
-import { PublicThemeSwitcher } from './PublicThemeSwitcher';
+import { ThemeSwitcher } from './ThemeSwitcher';
 
 import { getRuntimeConfig } from '../../app/config';
 import { useAuth } from '../../app/auth';
@@ -190,7 +190,7 @@ function PublicLayoutInner() {
 
             <div className="hidden items-center gap-3 sm:flex">
               <PublicLanguageSwitcher language={ui.settings.language} onSetLanguage={ui.setLanguage} t={i18n.t} />
-              <PublicThemeSwitcher preference={ui.settings.theme} onSetTheme={ui.setTheme} t={i18n.t} testId="public.theme.desktop" />
+              <ThemeSwitcher preference={ui.settings.theme} onSetTheme={ui.setTheme} t={i18n.t} testId="public.theme.desktop" />
             </div>
 
             <a
@@ -218,7 +218,7 @@ function PublicLayoutInner() {
                 <NavItem to="/security-advisories">{i18n.t('public.nav.security_advisories')}</NavItem>
                 <div className="mt-2 flex flex-wrap items-center justify-center gap-1.5 sm:hidden">
                   <PublicLanguageSwitcher language={ui.settings.language} onSetLanguage={ui.setLanguage} t={i18n.t} mobile />
-                  <PublicThemeSwitcher preference={ui.settings.theme} onSetTheme={ui.setTheme} t={i18n.t} mobile testId="public.theme.mobile" />
+                  <ThemeSwitcher preference={ui.settings.theme} onSetTheme={ui.setTheme} t={i18n.t} mobile testId="public.theme.mobile" />
                 </div>
 
                 <a

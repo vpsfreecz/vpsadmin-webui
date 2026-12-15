@@ -170,13 +170,12 @@ correction exposes only the request allowed by that token.
 retry links carry the current preference. React maps system to the provider's
 auto value and independently requests the optional theme response. After state
 validation and a successful exchange, the selected preference returns through a
-short-lived appearance cookie. The head script applies it before paint; the settings
-provider consumes it into memory and merges only theme into loaded account
-settings. Unrelated account preferences remain intact. A missing record is
-created only for an actual OAuth preference change or an ordinary settings edit.
-An unchanged login does not migrate device settings. Settings-load failure keeps
-the pending choice for retry. Cancellation, bad state and failed exchange ignore
-response themes and retain the initiating appearance. See the
+short-lived appearance cookie. The head script applies the handoff before paint
+and the settings provider consumes it once. A returned choice that differs from
+the initiating preference sets a browser override, including Auto. An echo
+leaves the existing choice in place and the loaded account default can take
+effect. Cancellation, bad state and failed exchange retain the initiating
+appearance for continuity. OAuth never saves a theme to the account. See the
 [theme exchange contract](https://github.com/vpsfreecz/haveapi/blob/439beea801df3139b7154283a171f53c68295939/doc/en/oauth-theme.md)
 and [storage boundaries](CONFIGURATION.md#oauth-theme-handoff).
 
@@ -865,6 +864,21 @@ access and existing routing capabilities are unchanged.
 The popover fits the viewport and scrolls internally on short screens. Escape
 returns focus to the nickname. Session length remains separately accessible
 (REQ-004/009/010/012).
+
+**Default theme (REQ-005/009/040).** In the personal profile, select Auto, Light
+or Dark to save the account default. The profile keeps a rejected choice as a
+draft alongside the saved value and offers Retry. The account editor requires a
+supported signed-in account. When account settings are unavailable, the profile
+still offers a browser theme control.
+
+The nickname menu uses the same Auto, Light and Dark icons as the public
+header. The account icon clears the browser choice and follows the saved
+default. The profile also offers Use account theme when an override is active.
+Both controls can clear an active override while the account theme is unavailable.
+The browser then uses Auto until the account theme loads. Saving the account
+default leaves an active browser choice in effect. Reset WebUI preferences clears the
+browser choice on success and keeps the account default, including any legacy
+theme fallback. See [settings storage](CONFIGURATION.md).
 
 Administrator member editing uses a named Role select instead of a numeric
 privilege input. Choices match the legacy UI: User, Power User, Admin,

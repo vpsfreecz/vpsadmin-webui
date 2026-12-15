@@ -1,7 +1,9 @@
 import { clickShellControl, openShellNavigation } from '../../helpers/shellNavigation';
 import { expect, test } from '@playwright/test';
 
-import { bootstrapVpsAdminWindow, failEnvelope, installHaveApiMock, jsonFulfill } from '../../fixtures';
+import {
+  bootstrapVpsAdminWindow, failEnvelope, installHaveApiMock, jsonFulfill, setUiSettingsLocalStorage,
+} from '../../fixtures';
 
 interface MockSetting {
   id: number;
@@ -36,7 +38,7 @@ test('@pr-smoke @pr-smoke-mobile authenticated UI preferences load from and save
     webuiNext: serverUiSettingsConfig(),
   });
 
-  let storedSetting: MockSetting = {
+  const storedSetting: MockSetting = {
     id: 1,
     namespace: SETTINGS_NAMESPACE,
     key: SETTINGS_KEY,
@@ -50,49 +52,159 @@ test('@pr-smoke @pr-smoke-mobile authenticated UI preferences load from and save
     }),
   };
 
-  const writes: unknown[] = [];
+  let savedTheme: MockSetting | undefined;
+  const writes: Array<{ key: string; envelope: unknown }> = [];
+  const user = { id: 10, login: 'alice', level: 1 };
 
   await installHaveApiMock(page, {
-    user: { id: 10, login: 'alice', level: 1 },
+    user,
     handlers: {
-      'GET webui_user_settings': () => ({ webui_user_settings: [storedSetting] }),
+      'GET users/10': () => ({ user }),
+      'GET webui_user_settings': () => ({ webui_user_settings: savedTheme ? [storedSetting, savedTheme] : [storedSetting] }),
       'PUT webui_user_settings/ui/settings': ({ reqJson }) => {
-        writes.push(reqJson);
-        const payload = (reqJson as any).webui_user_setting;
-        storedSetting = {
-          id: storedSetting.id,
-          namespace: SETTINGS_NAMESPACE,
-          key: SETTINGS_KEY,
-          value: payload.value,
-        };
+        writes.push({ key: 'settings', envelope: reqJson });
+        storedSetting.value = (reqJson as { webui_user_setting: { value: string } }).webui_user_setting.value;
         return { webui_user_setting: storedSetting };
+      },
+      'PUT webui_user_settings/ui/theme': ({ reqJson }) => {
+        writes.push({ key: 'theme', envelope: reqJson });
+        savedTheme = { id: 2, namespace: 'ui', key: 'theme',
+          value: (reqJson as { webui_user_setting: { value: string } }).webui_user_setting.value };
+        return { webui_user_setting: savedTheme };
       },
       'GET vpses': () => ({ vpses: [], _meta: { total_count: 0 } }),
     },
   });
-
+  await page.emulateMedia({ colorScheme: 'light' });
   await page.goto('/app/vps');
 
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  const html = page.locator('html');
+  await expect(html).toHaveAttribute('data-theme', 'dark');
   const desktopSidebar = (page.viewportSize()?.width ?? 1280) >= 768;
   if (desktopSidebar) await expect(page.getByTestId('nav.sidebar.vps')).toHaveText('VPS');
   await expect(page.getByRole('button', { name: /collapse sidebar|expand sidebar|sbalit panel|rozbalit panel/i })).toHaveCount(0);
 
   await clickShellControl(page, 'shell.user-menu-button');
-  await page.getByTestId('shell.interface-preferences.theme.light').click();
+  const menu = page.getByTestId('shell.interface-preferences');
+  const useAccount = menu.getByRole('button', { name: 'Use account theme' });
+  const auto = menu.getByRole('button', { name: 'Auto', exact: true });
+  await expect(useAccount).toHaveAttribute('aria-pressed', 'true');
+  await auto.click();
+  await expect(auto).toHaveAttribute('aria-pressed', 'true');
+  await expect(useAccount).toHaveAttribute('aria-pressed', 'false');
+  await expect(html).not.toHaveAttribute('data-theme');
 
-  await expect.poll(() => writes.length).toBeGreaterThanOrEqual(1);
-
+  // The next aggregate save must carry only the backed-up legacy theme.
+  await menu.getByTestId('shell.interface-preferences.language.en').click();
+  await expect.poll(() => writes.map(({ key }) => key)).toEqual(['settings']);
   const savedPayload = JSON.parse(storedSetting.value);
-  expect(savedPayload.theme).toBe('light');
+  expect(savedPayload.theme).toBe('dark');
+  expect(savedPayload.language).toBe('en');
   expect(savedPayload.sidebarCollapsed).toBe(false);
-  expect(storedSetting.namespace).toBe(SETTINGS_NAMESPACE);
-  expect(storedSetting.key).toBe(SETTINGS_KEY);
+
+  await page.goto('/app/profile');
+  const field = page.getByRole('combobox', { name: 'Default theme' });
+  await expect(field).toHaveValue('dark');
+  await expect(page.getByTestId('prefs.theme.override')).toBeVisible();
+  await field.selectOption('light');
+  await expect(page.getByText('Default theme saved.', { exact: true })).toBeVisible();
+  await expect(field).toHaveValue('light');
+  await expect(html).not.toHaveAttribute('data-theme');
 
   await page.reload();
+  await expect(field).toHaveValue('light');
+  await expect(html).not.toHaveAttribute('data-theme');
+  await page.getByTestId('prefs.theme.account').click();
+  await expect(html).toHaveAttribute('data-theme', 'light');
+  await expect(page.getByTestId('prefs.theme.override')).toHaveCount(0);
 
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-  if (desktopSidebar) await expect(page.getByTestId('nav.sidebar.vps')).toHaveText('VPS');
+  await field.selectOption('system');
+  await expect(page.getByText('Default theme saved.', { exact: true })).toBeVisible();
+  await expect(html).not.toHaveAttribute('data-theme');
+  expect(writes.slice(1)).toEqual([
+    { key: 'theme', envelope: { webui_user_setting: { value: 'light' } } },
+    { key: 'theme', envelope: { webui_user_setting: { value: 'auto' } } },
+  ]);
+  expect(JSON.parse(storedSetting.value).theme).toBe('dark');
+
+  await page.evaluate(() => localStorage.removeItem('vpsadmin.uiSettings.v1'));
+  await page.reload();
+  await expect(field).toHaveValue('system');
+  await expect(html).not.toHaveAttribute('data-theme');
+});
+
+test('an unmarked browser cache yields to Auto after an empty account load', async ({ page }) => {
+  await bootstrapVpsAdminWindow(page, { sessionToken: 'TEST', webuiNext: serverUiSettingsConfig() });
+  await setUiSettingsLocalStorage(page, { language: 'en', theme: 'dark', themeOverride: false });
+  const user = { id: 10, login: 'alice', level: 1 };
+  await installHaveApiMock(page, { user, handlers: {
+    'GET users/10': () => ({ user }),
+    'GET webui_user_settings': () => ({ webui_user_settings: [] }),
+  } });
+  await page.goto('/app/profile');
+  await expect(page.getByRole('combobox', { name: 'Default theme' })).toHaveValue('system');
+  await expect(page.locator('html')).not.toHaveAttribute('data-theme');
+  await expect(page.getByTestId('prefs.theme.override')).toHaveCount(0);
+});
+
+test('a rejected account theme retains a distinguishable draft for deliberate retry', async ({ page }) => {
+  await bootstrapVpsAdminWindow(page, { sessionToken: 'TEST', webuiNext: serverUiSettingsConfig() });
+  await setUiSettingsLocalStorage(page, { language: 'en', theme: 'light', themeOverride: true });
+  const user = { id: 10, login: 'alice', level: 1 };
+  const stored = { id: 1, namespace: 'ui', key: 'theme', value: 'light' };
+  const attempts: unknown[] = [];
+  let rejectFirstSave!: () => void;
+  const firstSave = new Promise<void>((resolve) => { rejectFirstSave = resolve; });
+  await installHaveApiMock(page, { user, handlers: {
+    'GET users/10': () => ({ user }),
+    'GET webui_user_settings': () => ({ webui_user_settings: [stored] }),
+    'PUT webui_user_settings/ui/theme': async ({ reqJson }) => {
+      attempts.push(reqJson);
+      if (attempts.length === 1) {
+        await firstSave;
+        return jsonFulfill(failEnvelope('Theme update temporarily unavailable'), 503);
+      }
+      stored.value = 'dark';
+      return { webui_user_setting: stored };
+    },
+  } });
+  await page.goto('/app/profile');
+  const field = page.getByRole('combobox', { name: 'Default theme' });
+  const html = page.locator('html');
+  await expect(field).toHaveValue('light');
+  try {
+    await field.selectOption('dark');
+    await expect(field).toBeDisabled();
+    await expect(html).toHaveAttribute('data-theme', 'light');
+
+    const row = page.getByRole('group', { name: 'Default theme' });
+    const reset = row.getByRole('button', { name: 'Use account theme' });
+    await expect(reset).toBeEnabled();
+    await reset.press('Enter');
+    await expect(reset).toHaveCount(0);
+    await expect(row).toBeFocused();
+    await expect(field).toBeDisabled();
+    await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('vpsadmin.uiSettings.v1')!).themeOverride)).toBeUndefined();
+    await expect.poll(() => attempts).toEqual([{ webui_user_setting: { value: 'dark' } }]);
+  } finally {
+    rejectFirstSave();
+  }
+
+  const alert = page.getByRole('alert').filter({ hasText: 'Could not save the account theme.' });
+  await expect(alert).toContainText('Saved theme: Light');
+  await expect(field).toHaveValue('dark');
+  await expect(field).toHaveAttribute('aria-invalid', 'true');
+  await expect(html).toHaveAttribute('data-theme', 'light');
+  expect(attempts).toEqual([{ webui_user_setting: { value: 'dark' } }]);
+
+  await page.getByTestId('prefs.theme.retry').click();
+  await expect(alert).toHaveCount(0);
+  await expect(field).toBeEnabled();
+  await expect(html).toHaveAttribute('data-theme', 'dark');
+  expect(attempts).toEqual([
+    { webui_user_setting: { value: 'dark' } },
+    { webui_user_setting: { value: 'dark' } },
+  ]);
 });
 
 test('public pages do not call webui_user_settings', async ({ page }) => {
@@ -163,26 +275,41 @@ test('@pr-smoke @pr-smoke-mobile profile preferences: reset uses a retryable in-
   });
 
   await page.goto('/app/profile');
-  await expect(page.getByTestId('profile.prefs.card')).toBeVisible();
+  await expect(page.getByRole('combobox', { name: 'Default theme' })).toHaveValue('dark');
+  await clickShellControl(page, 'shell.user-menu-button');
+  await page.getByTestId('shell.interface-preferences.theme.light').click();
+  await page.keyboard.press('Escape');
+  const drawer = page.getByTestId('nav.drawer.close');
+  if (await drawer.isVisible()) await drawer.click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   await page.getByTestId('profile.prefs.diagnostics').locator('summary').click();
+  await page.getByTestId('profile.prefs.reset').click();
+  const confirmation = page.getByTestId('profile.prefs.reset.confirmation');
+  await expect(confirmation).toContainText('Your default theme stays saved.');
+  await page.keyboard.press('Escape');
+  await expect(confirmation).toHaveCount(0);
   await page.getByTestId('profile.prefs.reset.include_tips').check();
 
   await page.getByTestId('profile.prefs.reset').click();
   await expect(page.getByTestId('profile.prefs.reset.confirmation')).toBeVisible();
   await expect(page.getByTestId('profile.prefs.reset.confirmation')).toContainText('dismissed tips');
+  await expect(confirmation).toContainText('Your default theme stays saved.');
   expect(resetAttempts).toBe(0);
 
   await page.getByTestId('profile.prefs.reset.confirmation.confirm').click();
   await expect.poll(() => resetAttempts).toBe(1);
   await expect(page.getByTestId('profile.prefs.reset.confirmation')).toContainText('Reset temporarily unavailable');
   await expect(page.getByTestId('profile.prefs.reset.confirmation.confirm')).toBeEnabled();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
 
   await page.getByTestId('profile.prefs.reset.confirmation.confirm').click();
   await expect.poll(() => resetAttempts).toBe(2);
   await expect(page.getByTestId('profile.prefs.reset.confirmation')).toHaveCount(0);
 
   const saved = JSON.parse(storedSetting.value);
-  expect(saved.theme).toBe('system');
+  expect(saved.theme).toBe('dark');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(page.getByTestId('prefs.theme.override')).toHaveCount(0);
   expect(saved.sidebarCollapsed).toBe(false);
   expect(saved.tips.sidebarTimeZone).toBe('visible');
 });
@@ -198,16 +325,16 @@ test('@pr-smoke @pr-smoke-mobile dark theme survives session expiry and a fresh 
     user,
     handlers: {
       'GET users/current': () => authenticated ? { user } : jsonFulfill(failEnvelope('Session expired'), 401),
+      'GET users/10': () => ({ user }),
       'GET webui_user_settings': () => ({ webui_user_settings: [{
-        id: 1, namespace: 'ui', key: 'settings', value: encodeSettings({ theme: savedTheme }),
+        id: 1, namespace: 'ui', key: 'theme', value: savedTheme,
       }] }),
       'PUT webui_user_settings': () => jsonFulfill(failEnvelope('No such action'), 404),
       'POST webui_user_settings': () => jsonFulfill(failEnvelope('No such action'), 404),
-      'PUT webui_user_settings/ui/settings': ({ reqJson }) => {
-        const payload = reqJson as { webui_user_setting: { value: string } };
-        expect(Object.keys(payload.webui_user_setting)).toEqual(['value']);
-        savedTheme = JSON.parse(payload.webui_user_setting.value).theme;
-        return { webui_user_setting: { namespace: 'ui', key: 'settings', value: payload.webui_user_setting.value } };
+      'PUT webui_user_settings/ui/theme': ({ reqJson }) => {
+        expect(reqJson).toEqual({ webui_user_setting: { value: 'dark' } });
+        savedTheme = 'dark';
+        return { webui_user_setting: { id: 1, namespace: 'ui', key: 'theme', value: savedTheme } };
       },
       'GET vpses': () => ({ vpses: [] }),
       'GET cluster/public_stats': () => ({ cluster: {} }),
@@ -217,11 +344,12 @@ test('@pr-smoke @pr-smoke-mobile dark theme survives session expiry and a fresh 
       'GET help_boxes': () => ({ help_boxes: [] }),
     },
   });
-  await page.goto('/app/vps');
+  await page.goto('/app/profile');
+  const field = page.getByRole('combobox', { name: 'Default theme' });
+  await expect(field).toHaveValue('light');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-  await clickShellControl(page, 'shell.user-menu-button');
-  await page.getByTestId('shell.interface-preferences.theme.dark').click();
-  await expect.poll(() => savedTheme).toBe('dark');
+  await field.selectOption('dark');
+  await expect(page.getByText('Default theme saved.', { exact: true })).toBeVisible();
   authenticated = false;
   // A full navigation with an expired session recreates the public providers.
   await page.goto('/');
@@ -247,7 +375,7 @@ for (const preferenceSource of ['device', 'account'] as const) {
       sessionStorage.setItem('appearance-fixture-seeded', '1');
       localStorage.setItem(
         'vpsadmin.uiSettings.v1',
-        JSON.stringify(source === 'device' ? { theme: 'dark', language: 'cs' } : { theme: 'light', language: 'en' }),
+        JSON.stringify(source === 'device' ? { theme: 'dark', language: 'cs', themeOverride: true } : { theme: 'light', language: 'en' }),
       );
     }, preferenceSource);
 
