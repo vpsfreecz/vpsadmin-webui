@@ -2377,3 +2377,14 @@ Browser history stores only up to eight login names and last-use times per API,
 expires after seven days, and offers forgetting. Do not store credentials there
 or record the target identity during impersonation. The runtime package explicitly
 includes the new BFF module; no dependency or API/SDK change is needed.
+
+
+### Remember My and All objects for each browser account (2026-12-15)
+
+REQ-001. Remember explicit My/All choices in browser storage, separately for each API and
+authenticated account ID. On the neutral /app sign-in landing, restore All only
+when current capabilities permit administrator UI. Keep explicit deep links.
+Switching back to My, including the scope-toast action, updates that account choice.
+An impersonated context starts in My and never overwrites the operator preference;
+another login cannot inherit it. Blocked storage must not break manual navigation.
+This is a browser/account preference, not a new server-side setting or privilege.

@@ -28,7 +28,7 @@ wrappers; page-level action guards and API authorization still apply.
 | `/app/outages/:outageId` | page/redirect | `<CoreRoutes.OutageDetailPage />` | `<RouteProvidersLayout /> → <CoreRoutes.AppShell mode="user" />` | [source](../../src/routes/statusReadingRoutes.tsx) |
 | `/app/security-advisories` | page/redirect | `<CoreRoutes.SecurityAdvisoriesPage />` | `<RouteProvidersLayout /> → <CoreRoutes.AppShell mode="user" />` | [source](../../src/routes/statusReadingRoutes.tsx) |
 | `/app/security-advisories/:advisoryId` | page/redirect | `<CoreRoutes.SecurityAdvisoryDetailPage />` | `<RouteProvidersLayout /> → <CoreRoutes.AppShell mode="user" />` | [source](../../src/routes/statusReadingRoutes.tsx) |
-| `/app` | index | `<CoreRoutes.DashboardPage />` | `<RouteProvidersLayout /> → <CoreRoutes.AppShell mode="user" />` | [source](../../src/routes/router.tsx) |
+| `/app` | index | `<WorkspaceLandingPage />` | `<RouteProvidersLayout /> → <CoreRoutes.AppShell mode="user" />` | [source](../../src/routes/router.tsx) |
 | `/app/nodes` | page/redirect | `<ForbiddenPage appBasePath="/app" />` | `<RouteProvidersLayout /> → <CoreRoutes.AppShell mode="user" />` | [source](../../src/routes/router.tsx) |
 | `/app/nodes/:nodeId` | page/redirect | `<ForbiddenPage appBasePath="/app" />` | `<RouteProvidersLayout /> → <CoreRoutes.AppShell mode="user" />` | [source](../../src/routes/router.tsx) |
 | `/app/nodes/:nodeId/history` | page/redirect | `<ForbiddenPage appBasePath="/app" />` | `<RouteProvidersLayout /> → <CoreRoutes.AppShell mode="user" />` | [source](../../src/routes/router.tsx) |

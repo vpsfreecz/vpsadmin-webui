@@ -1,3 +1,4 @@
+import { rememberWorkspaceChoice } from '../../lib/workspacePreference';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -153,6 +154,7 @@ export function AppLayout(props: { children: React.ReactNode }) {
           label: i18n.t('user_menu.switch_to_my_view'),
           testId: 'toast.scope.all.back',
           onClick: () => {
+            rememberWorkspaceChoice(auth.user?.id, 'user');
             navigate(
               computeOtherModeUrl({
                 mode,
@@ -165,7 +167,7 @@ export function AppLayout(props: { children: React.ReactNode }) {
         },
       });
     }
-  }, [i18n, location.hash, location.pathname, location.search, mode, navigate, toasts]);
+  }, [auth.user?.id, i18n, location.hash, location.pathname, location.search, mode, navigate, toasts]);
 
   const taskStorageScope = taskStorageScopeForUser(auth.user?.id);
 
@@ -603,6 +605,7 @@ export function AppLayout(props: { children: React.ReactNode }) {
   });
 
   const goToOtherMode = () => {
+    rememberWorkspaceChoice(auth.user?.id, mode === 'user' ? 'admin' : 'user');
     const storage = typeof window !== 'undefined' ? window.sessionStorage : undefined;
     if (mode === 'user') {
       // Queue a one-time warning toast for when we land in the All objects view.

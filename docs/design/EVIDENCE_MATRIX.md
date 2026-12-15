@@ -20,7 +20,7 @@ Not every test file in this matrix necessarily ran in that PR-selected browser r
 
 | Requirement | Verification entry | Acceptance focus | Evidence / implementation limitation |
 | --- | --- | --- | --- |
-| REQ-001 | [Roles and direct routes](../../e2e/specs/app/vps_support_permissions.spec.ts) | Role gates; owner/admin My scope | Source/test coverage identified; live permission matrix pending |
+| REQ-001 | [Roles and direct routes](../../e2e/specs/app/vps_support_permissions.spec.ts); [Workspace isolation](../../src/lib/workspacePreference.test.ts), [role-aware landing](../../src/routes/WorkspaceLandingPage.test.tsx) | Role gates; owner/admin My scope | Source/test coverage identified; live permission matrix pending |
 | REQ-002 | [Tab identity](../../e2e/specs/app/document_title.spec.ts) | Public/app/admin titles in cs/en | Delivered per linked PR |
 | REQ-003 | [Legacy favicon asset](../../public/favicon.png) | Manual byte/build-asset comparison | Delivered per release receipt; no standalone favicon test |
 | REQ-004 | [Normal labeled sidebar](../../e2e/specs/app/sidebar_active_nav.spec.ts) | Destination icons, active routes, labels; manual width review | Current expanded-sidebar behavior: canonical PR1; historical PR522 is provenance |
