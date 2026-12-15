@@ -14,6 +14,7 @@ const state = vi.hoisted(() => ({
   kind: 'oauth2',
   mode: 'bff',
   apiUrl: 'https://api.example.test',
+  theme: 'light' as 'light' | 'dark' | 'system',
 }));
 vi.mock('../../app/config', () => ({
   getRuntimeConfig: () => ({
@@ -35,6 +36,7 @@ function Probe() {
   return (
     <AccountSwitcher
       model={model}
+      theme={state.theme}
       t={(key, values) => (labels[key] ?? key).replace('{login}', String(values?.['login'] ?? ''))}
     />
   );
@@ -42,6 +44,7 @@ function Probe() {
 beforeEach(() => {
   localStorage.clear();
   state.login = 'operator';
+  state.theme = 'light';
   state.kind = 'oauth2';
   state.mode = 'bff';
   state.apiUrl = 'https://api.example.test';
@@ -94,4 +97,18 @@ it('leaves generic account switching usable when browser storage is blocked', ()
   });
   render(<Probe />);
   expect(screen.getByRole('button', { name: 'Switch account' })).toBeVisible();
+});
+
+it('passes the selected UI appearance to account switching, including automatic mode', () => {
+  const view = render(<Probe />);
+  for (const [theme, expected] of [
+    ['light', 'light'],
+    ['dark', 'dark'],
+    ['system', 'auto'],
+  ] as const) {
+    state.theme = theme;
+    view.rerender(<Probe />);
+    const form = screen.getByRole('button', { name: 'Switch account' }).closest('form')!;
+    expect(new URL(form.action).searchParams.get('theme')).toBe(expected);
+  }
 });
