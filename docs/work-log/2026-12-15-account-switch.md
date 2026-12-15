@@ -22,3 +22,10 @@ Existing session.login/member.menu/VPS-list paths and captures target the
 unchanged PHP WebUI, not these React routes. This new React account workflow
 is documented here; the KB contract does not certify it. No PHP source or
 contract/pin change and no wiki publication are part of this preview.
+
+Browser review caught a cosmetic integration error before deployment: the WebUI
+uses data-theme rather than a dark class. Pass the selected theme preference from
+the existing header state, including system as auto, instead of reading a class.
+The regression covers light/dark/automatic handoff; the native browser assertion
+also waits for the real theme attribute rather than assuming a class or a loaded
+app immediately after the URL changes. Original failing evidence is retained.

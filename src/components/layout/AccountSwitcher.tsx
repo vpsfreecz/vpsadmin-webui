@@ -35,7 +35,11 @@ export function useAccountSwitcher(login?: string) {
   };
 }
 
-export function AccountSwitcher(props: { model: ReturnType<typeof useAccountSwitcher>; t: AppHeaderProps['t'] }) {
+export function AccountSwitcher(props: {
+  model: ReturnType<typeof useAccountSwitcher>;
+  t: AppHeaderProps['t'];
+  theme: AppHeaderProps['theme'];
+}) {
   const { model, t } = props;
   if (!model.enabled) return null;
   const cfg = getRuntimeConfig();
@@ -47,7 +51,7 @@ export function AccountSwitcher(props: { model: ReturnType<typeof useAccountSwit
     url.search = '';
     url.hash = '';
     url.searchParams.set('next', cfg.routerBasename + '/app');
-    url.searchParams.set('theme', document.documentElement.classList.contains('dark') ? 'dark' : 'light');
+    url.searchParams.set('theme', props.theme === 'system' ? 'auto' : props.theme);
     url.searchParams.set('theme_return', '1');
     if (login) url.searchParams.set('user', login);
     return url.pathname + url.search;
