@@ -4198,3 +4198,10 @@ shortcut combining no owner with no assignment. Preserve environment/family,
 clear conflicting relations, and retain URL semantics. See
 [scope and verification](docs/work-log/2026-12-14-network-ip-filters.md).
 Prepared; qualification and preview activation remain pending.
+
+### 2026-12-15 — Pair overview Activity with Storage for members
+
+REQ-016: restore the reference desktop card pairing in My/member view and keep
+usage history below it in both views. Preserve data, guards and graph loading.
+[Scope and verification](docs/work-log/2026-12-15-vps-overview-activity.md).
+Prepared; qualification and preview activation remain pending.

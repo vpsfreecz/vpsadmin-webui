@@ -2349,3 +2349,10 @@ cancelled departure only while the document is not hidden. Submitted writes reta
 locks; document retirement never aborts a shared caller signal or replays a
 mutation. In-page navigation and ordinary foreground reads retain existing
 filter, ownership and request behavior. See [scope and native evidence](../work-log/2026-11-22-document-read-lifetime.md).
+
+## VPS overview activity placement
+
+REQ-016: pair visible recent Activity with Storage on desktop in both workspaces.
+Place on-demand usage history after that pair; mobile uses the same reading
+order in one column. Retain the existing member empty-activity visibility,
+loading/error states, transaction links, permissions and lazy graph requests.
