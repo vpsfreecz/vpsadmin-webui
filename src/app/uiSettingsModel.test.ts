@@ -7,7 +7,30 @@ import {
   parseUiSettingsJson,
   resetUiSettingsPreferences,
   toUiSettingsJson,
+  loadUiSettingsFromLocalStorage,
+  saveUiSettingsToLocalStorage,
+  STORAGE_KEY,
 } from './uiSettingsModel';
+
+describe('browser theme cache', () => {
+  it.each([undefined, false, 'true', 1])('does not infer an override from marker %j', (themeOverride) => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ theme: 'dark', themeOverride }));
+    expect(loadUiSettingsFromLocalStorage(localStorage)).toMatchObject({
+      settings: { theme: 'dark' }, themeOverride: null,
+    });
+  });
+
+  it('requires an exact preference and round-trips an explicit Auto override', () => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ theme: 'auto', themeOverride: true }));
+    expect(loadUiSettingsFromLocalStorage(localStorage).themeOverride).toBeNull();
+    saveUiSettingsToLocalStorage(localStorage, { ...DEFAULT_SETTINGS, theme: 'dark' }, 'system');
+    expect(loadUiSettingsFromLocalStorage(localStorage)).toMatchObject({
+      settings: { theme: 'system' }, themeOverride: 'system',
+    });
+    saveUiSettingsToLocalStorage(localStorage, { ...DEFAULT_SETTINGS, theme: 'dark' }, null);
+    expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!)).not.toHaveProperty('themeOverride');
+  });
+});
 
 describe('uiSettingsModel', () => {
   it('hides technical DNS record IDs for old settings and persists an explicit opt-in', () => {

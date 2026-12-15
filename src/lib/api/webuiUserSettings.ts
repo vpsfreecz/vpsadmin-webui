@@ -1,8 +1,24 @@
 import { getRuntimeConfig } from '../../app/config';
+import { parseLegacyTheme, parseUiThemePreference, type UiThemePreference } from '../../app/uiSettingsModel';
 import { staticTForDocument } from '../staticI18n';
 import { HaveApiError, ClientInputError } from './apiErrors';
 import { narrowApiResult } from './apiOutput';
 import { getApi } from './sdk';
+
+const UI_NAMESPACE = 'ui';
+const UI_SETTINGS_KEY = 'settings';
+const ACCOUNT_THEME_KEY = 'theme';
+const USER_SETTINGS_LIMIT = 64;
+
+function invalidSettingsInput(): ClientInputError {
+  return new ClientInputError(
+    staticTForDocument(typeof document === 'undefined' ? undefined : document, 'common.validation_error')
+  );
+}
+
+function requireAggregateKey(namespace: string, key: string): void {
+  if (namespace === UI_NAMESPACE && key === ACCOUNT_THEME_KEY) throw invalidSettingsInput();
+}
 
 function requireCanonicalSettingsPath(): void {
   const configured = getRuntimeConfig().uiSettings.server.path;
@@ -22,53 +38,106 @@ function parseStoredValue(value: unknown): unknown {
   }
 }
 
-export async function fetchWebuiUserSetting(namespace: string, key: string, opts?: { signal?: AbortSignal }): Promise<unknown | undefined> {
+async function readSettings(params: { namespace: string; key?: string; limit?: number }, signal?: AbortSignal) {
   requireCanonicalSettingsPath();
+  signal?.throwIfAborted();
+  const api = await getApi();
+  signal?.throwIfAborted();
+  const result = await api.webui_user_setting.index({ params, ...(signal ? { signal } : {}) });
+  signal?.throwIfAborted();
+  return narrowApiResult(
+    result,
+    (data) => {
+      if (!Array.isArray(data)) throw new TypeError('Expected settings collection');
+      for (const row of data) {
+        if (
+          !row ||
+          typeof row !== 'object' ||
+          Array.isArray(row) ||
+          typeof row.namespace !== 'string' ||
+          typeof row.key !== 'string'
+        )
+          throw new TypeError('Expected setting identity');
+      }
+      return data;
+    },
+    'UI settings'
+  ).data;
+}
+
+export async function fetchWebuiUserSetting(namespace: string, key: string, opts?: { signal?: AbortSignal }): Promise<unknown | undefined> {
   try {
-    opts?.signal?.throwIfAborted();
-    const api = await getApi();
-    opts?.signal?.throwIfAborted();
-    const result = await api.webui_user_setting.index({ params: { namespace, key }, ...(opts?.signal ? { signal: opts.signal } : {}) });
-    opts?.signal?.throwIfAborted();
-    const settings = narrowApiResult(
-      result,
-      (data) => {
-        if (!Array.isArray(data)) throw new TypeError('Expected settings collection');
-        for (const row of data) {
-          if (
-            !row ||
-            typeof row !== 'object' ||
-            Array.isArray(row) ||
-            typeof row.namespace !== 'string' ||
-            typeof row.key !== 'string'
-          )
-            throw new TypeError('Expected setting identity');
-        }
-        return data;
-      },
-      'UI settings'
-    );
-    const setting = settings.data.find((row) => row.namespace === namespace && row.key === key);
-    return setting ? parseStoredValue(setting.value) : undefined;
+    const settings = await readSettings({ namespace, key }, opts?.signal);
+    return parseStoredValue(settings.find((row) => row.namespace === namespace && row.key === key)?.value);
   } catch (error) {
     if (error instanceof HaveApiError && error.httpStatus === 404) return undefined;
     throw error;
   }
 }
 
-export async function saveWebuiUserSetting(namespace: string, key: string, value: unknown): Promise<void> {
+async function writeSetting(namespace: string, key: string, value: string, signal?: AbortSignal) {
   requireCanonicalSettingsPath();
+  signal?.throwIfAborted();
+  const api = await getApi();
+  signal?.throwIfAborted();
+  const result = await api.webui_user_setting.set({ path: { namespace, key }, params: { value }, ...(signal ? { signal } : {}) });
+  signal?.throwIfAborted();
+  return result;
+}
+
+export async function saveWebuiUserSetting(namespace: string, key: string, value: unknown, opts?: { signal?: AbortSignal }): Promise<void> {
+  requireAggregateKey(namespace, key);
   let serialized: string | undefined;
   try {
     serialized = JSON.stringify(value);
   } catch {
-    throw new ClientInputError(
-      staticTForDocument(typeof document === 'undefined' ? undefined : document, 'common.validation_error')
-    );
+    throw invalidSettingsInput();
   }
-  if (serialized === undefined)
-    throw new ClientInputError(
-      staticTForDocument(typeof document === 'undefined' ? undefined : document, 'common.validation_error')
-    );
-  await (await getApi()).webui_user_setting.set({ path: { namespace, key }, params: { value: serialized } });
+  if (serialized === undefined) throw invalidSettingsInput();
+  await writeSetting(namespace, key, serialized, opts?.signal);
+}
+
+async function readUiPreferences(signal?: AbortSignal) {
+  // The account quota bounds the namespace to one page. An Index failure is
+  // distinct from a successful read in which the current user has no rows.
+  const rows = await readSettings({ namespace: UI_NAMESPACE, limit: USER_SETTINGS_LIMIT }, signal);
+  const legacy = parseStoredValue(rows.find((row) => row.namespace === UI_NAMESPACE && row.key === UI_SETTINGS_KEY)?.value);
+  const theme = rows.find((row) => row.namespace === UI_NAMESPACE && row.key === ACCOUNT_THEME_KEY);
+  const accountTheme: UiThemePreference = theme
+    ? (theme.value === 'light' || theme.value === 'dark' ? theme.value : 'system')
+    : (parseLegacyTheme(legacy) ?? 'system');
+  return { legacy, accountTheme };
+}
+
+export async function fetchWebuiPreferences(
+  namespace: string,
+  key: string,
+  opts: { signal: AbortSignal; includeAccountTheme: boolean },
+): Promise<{ value: unknown; accountTheme: UiThemePreference | null }> {
+  requireAggregateKey(namespace, key);
+  if (!opts.includeAccountTheme) {
+    return { value: await fetchWebuiUserSetting(namespace, key, opts), accountTheme: null };
+  }
+
+  const { legacy, accountTheme } = await readUiPreferences(opts.signal);
+  const value = namespace === UI_NAMESPACE && key === UI_SETTINGS_KEY
+    ? legacy
+    : await fetchWebuiUserSetting(namespace, key, opts);
+  return { value, accountTheme };
+}
+
+export async function fetchWebuiAccountTheme(signal: AbortSignal): Promise<UiThemePreference> {
+  return (await readUiPreferences(signal)).accountTheme;
+}
+
+export async function saveWebuiAccountTheme(theme: UiThemePreference, signal: AbortSignal): Promise<void> {
+  if (!parseUiThemePreference(theme)) throw invalidSettingsInput();
+  const value = theme === 'system' ? 'auto' : theme;
+  const result = await writeSetting(UI_NAMESPACE, ACCOUNT_THEME_KEY, value, signal);
+  narrowApiResult(result, (row) => {
+    if (row?.namespace !== UI_NAMESPACE || row.key !== ACCOUNT_THEME_KEY || row.value !== value) {
+      throw new TypeError('Unexpected account theme receipt');
+    }
+    return row;
+  }, 'account theme');
 }

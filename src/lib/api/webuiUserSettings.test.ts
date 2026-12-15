@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { apiWire, installHaveApiXhr } from '../../test/haveapiXhr';
-import { fetchWebuiUserSetting, saveWebuiUserSetting } from './webuiUserSettings';
+import { fetchWebuiPreferences, fetchWebuiUserSetting, saveWebuiAccountTheme, saveWebuiUserSetting } from './webuiUserSettings';
+
+const preferencesOptions = () => ({ signal: new AbortController().signal, includeAccountTheme: true });
 
 function fixture(path = '/webui_user_settings', response: unknown = { webui_user_setting: {} }) {
   window.vpsAdmin = {
@@ -85,5 +87,105 @@ describe('generated settings operations', () => {
       phase: 'post-dispatch',
       result: { httpStatus: 200 },
     });
+  });
+});
+
+describe('account appearance', () => {
+  it('uses one bounded namespace Index and reads the exact aggregate and canonical rows', async () => {
+    const respond = fixture('/webui_user_settings', {
+      webui_user_settings: [
+        { namespace: 'other', key: 'theme', value: 'light' },
+        { namespace: 'ui', key: 'other', value: 'dark' },
+        { namespace: 'ui', key: 'settings', value: '{"theme":"light","language":"cs"}' },
+        { namespace: 'ui', key: 'theme', value: 'auto' },
+      ],
+    });
+    await expect(fetchWebuiPreferences('ui', 'settings', preferencesOptions())).resolves.toEqual({
+      value: { theme: 'light', language: 'cs' }, accountTheme: 'system',
+    });
+    const url = new URL(String(respond.mock.calls[0]?.[0]));
+    expect(url.searchParams.get('webui_user_setting[namespace]')).toBe('ui');
+    expect(url.searchParams.get('webui_user_setting[limit]')).toBe('64');
+    expect(url.searchParams.has('webui_user_setting[key]')).toBe(false);
+    expect(respond).toHaveBeenCalledOnce();
+  });
+
+  it('keeps a custom aggregate lookup independent of the legacy theme fallback', async () => {
+    const respond = fixture();
+    respond.mockImplementationOnce(async () => new Response(JSON.stringify({ status: true, response: {
+      webui_user_settings: [{ namespace: 'ui', key: 'settings', value: '{"theme":"dark"}' }],
+    } }), { status: 200 }));
+    respond.mockImplementationOnce(async () => new Response(JSON.stringify({ status: true, response: {
+      webui_user_settings: [{ namespace: 'custom', key: 'prefs', value: { theme: 'light', language: 'cs' } }],
+    } }), { status: 200 }));
+    await expect(fetchWebuiPreferences('custom', 'prefs', preferencesOptions())).resolves.toEqual({
+      value: { theme: 'light', language: 'cs' }, accountTheme: 'dark',
+    });
+    expect(respond).toHaveBeenCalledTimes(2);
+    const custom = new URL(String(respond.mock.calls[1]?.[0]));
+    expect(custom.searchParams.get('webui_user_setting[namespace]')).toBe('custom');
+    expect(custom.searchParams.get('webui_user_setting[key]')).toBe('prefs');
+  });
+
+  it.each(['"dark"', 'system', 'dark ', 'Dark', undefined, null, [], { theme: 'dark' }])(
+    'does not use legacy theme when a malformed canonical row is present (%j)', async (value) => {
+      fixture('/webui_user_settings', { webui_user_settings: [
+        { namespace: 'ui', key: 'settings', value: { theme: 'light' } },
+        { namespace: 'ui', key: 'theme', value },
+      ] });
+      await expect(fetchWebuiPreferences('ui', 'settings', preferencesOptions())).resolves.toMatchObject({ accountTheme: 'system' });
+    },
+  );
+
+  it.each([403, 404])('does not interpret HTTP %s as an empty account', async (status) => {
+    const respond = fixture();
+    respond.mockImplementation(async () => new Response(JSON.stringify({ status: false, message: 'unavailable', response: {} }), { status }));
+    await expect(fetchWebuiPreferences('ui', 'settings', preferencesOptions())).rejects.toMatchObject({ httpStatus: status });
+    expect(respond).toHaveBeenCalledOnce();
+  });
+
+  it('rejects a configured aggregate collision before any read or write', async () => {
+    const respond = fixture();
+    await expect(fetchWebuiPreferences('ui', 'theme', preferencesOptions())).rejects.toMatchObject({ phase: 'pre-dispatch' });
+    await expect(saveWebuiUserSetting('ui', 'theme', {})).rejects.toMatchObject({ phase: 'pre-dispatch' });
+    expect(respond).not.toHaveBeenCalled();
+  });
+
+  it('rejects non-preferences before dispatch', async () => {
+    const respond = fixture();
+    const invalid = 'auto' as Parameters<typeof saveWebuiAccountTheme>[0];
+    await expect(saveWebuiAccountTheme(invalid, preferencesOptions().signal)).rejects.toMatchObject({ phase: 'pre-dispatch' });
+    expect(respond).not.toHaveBeenCalled();
+  });
+
+  it.each([['system', 'auto'], ['light', 'light'], ['dark', 'dark']] as const)(
+    'sends the raw scalar for %s and accepts the matching receipt', async (theme, value) => {
+      const respond = fixture('/webui_user_settings/', { webui_user_setting: { namespace: 'ui', key: 'theme', value } });
+      await saveWebuiAccountTheme(theme, preferencesOptions().signal);
+      const [url, init] = respond.mock.calls[0]!;
+      expect(new URL(String(url)).pathname).toBe('/mounted/v7.0/webui_user_settings/ui/theme');
+      expect(init?.method).toBe('PUT');
+      expect(JSON.parse(String(init?.body))).toEqual({ webui_user_setting: { value } });
+      expect(respond).toHaveBeenCalledOnce();
+    },
+  );
+
+  it.each([
+    { namespace: 'ui', key: 'settings', value: 'light' },
+    { namespace: 'ui', key: 'theme', value: 'dark' },
+    { namespace: 'ui', key: 'theme', value: '"light"' },
+  ])('rejects a mismatched account save receipt without replay (%j)', async (row) => {
+    const respond = fixture('/webui_user_settings', { webui_user_setting: row });
+    await expect(saveWebuiAccountTheme('light', preferencesOptions().signal)).rejects.toMatchObject({
+      phase: 'post-dispatch', result: { httpStatus: 200 },
+    });
+    expect(respond).toHaveBeenCalledOnce();
+  });
+
+  it('does not replay a rejected account save', async () => {
+    const respond = fixture();
+    respond.mockImplementation(async () => new Response(JSON.stringify({ status: false, message: 'denied', response: {} }), { status: 403 }));
+    await expect(saveWebuiAccountTheme('dark', preferencesOptions().signal)).rejects.toThrow('denied');
+    expect(respond).toHaveBeenCalledOnce();
   });
 });

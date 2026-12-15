@@ -210,7 +210,7 @@ it('retains the initiating preference on a legacy callback error and its retry l
   vi.mocked(completeOAuth2Login).mockRejectedValue(new Error('denied'));
   renderRoute('/oauth/callback?error=denied&theme=dark');
   await findVisibleText('oauth.callback.error.title');
-  expect(themeState.setTheme).toHaveBeenCalledWith('light');
+  expect(themeState.setTheme).not.toHaveBeenCalled();
   expect(screen.getByRole('link', { name: /sign_in_again/i })).toHaveAttribute('href', expect.stringContaining('theme=light&theme_return=1'));
 });
 

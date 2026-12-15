@@ -35,7 +35,7 @@ Paths below are relative to window.vpsAdmin unless explicitly VITE-only.
 | Router | webuiNext.basePath / VITE_ROUTER_BASENAME or VITE_BASE_PATH | Root. Vite asset base must match router and reverse proxy; changing only runtime does not relocate built assets. |
 | HaveAPI | webuiNext.haveApi.authHeader/metaNamespace / VITE_HAVEAPI_AUTH_HEADER, VITE_HAVEAPI_META_NAMESPACE | BFF supplies X-HaveAPI-OAuth2-Token and _meta; standalone behavior must match description/API CORS. |
 | UI persistence | webuiNext.uiSettings.persistence / VITE_UI_SETTINGS_PERSISTENCE | server, with local fallback; only explicit local disables server sync. |
-| UI record | uiSettings.server.path/namespace/field under webuiNext / VITE_UI_SETTINGS_SERVER_PATH, VITE_UI_SETTINGS_NAMESPACE, VITE_UI_SETTINGS_FIELD | /webui_user_settings, ui, settings. field means record key, not payload member. GET filters namespace/key; PUT /{namespace}/{key} sends value as JSON string. The generated adapter accepts only /webui_user_settings with optional trailing slashes; unrelated, absolute, queried or versioned resource paths fail before discovery or dispatch and show the existing sync error. Correct that configuration explicitly; namespace/key remain configurable and the API base carries mount/version. |
+| UI record | uiSettings.server.path/namespace/field under webuiNext / VITE_UI_SETTINGS_SERVER_PATH, VITE_UI_SETTINGS_NAMESPACE, VITE_UI_SETTINGS_FIELD | `/webui_user_settings`, `ui`, `settings`. The `field` specifies the aggregate record key. The adapter sends the aggregate as a JSON string and reserves `ui/theme` for the shared account choice. Set the path to `/webui_user_settings` with optional trailing slashes. The API base supplies the mount and version. An unsupported path or a conflicting record key reports a sync error before dispatch. |
 | Login/logout | webuiNext.loginUrl/logoutUrl / VITE_LOGIN_URL, VITE_LOGOUT_URL | {basename}/oauth/login and /oauth/logout; BFF supplies root endpoints. |
 | Recovery | webuiNext.passwordRecoveryUrl / VITE_PASSWORD_RECOVERY_URL | Unset in generic runtime; BFF supplies provider URL with client_id. |
 | Passkey | webuiNext.passkeyRegistrationUrl | BFF supplies /oauth/passkey; enrollment stays on authentication origin. |
@@ -101,7 +101,7 @@ changing one VITE setting.
 | Browser access token | Runtime memory in BFF mode; optional vpsadmin_ui_next.oauth2 in session/local storage for standalone | Valid BFF session response clears standalone residue. Do not export storage or raw session.json in bug reports. |
 | Impersonation | vpsadmin.ui.impersonation in sessionStorage: full borrowed token, target/session IDs, reason and return path | Sensitive credential; bound to the originating validated BFF session and overrides normal auth only while that binding remains valid. Return attempts server close before clearing/reload, but close failure is tolerated. Browser tab/session restoration is not a revocation guarantee. |
 | Idle activity | vpsadmin.idle.{sessionKey} in localStorage, non-credential fingerprint; tab-local without stable key | Trusted pointer/key/wheel/touch activity, not polling/focus, extends the deadline. API preferred_session_length supplies seconds; zero disables this timer. BFF cookie age and token expiry remain separate. |
-| UI preferences | vpsadmin.uiSettings.v1 localStorage plus keyed API setting when authenticated/server enabled | Local settings are origin-level, not a secure per-user vault. Account settings load on authentication; anonymous layout uses local bootstrap. A new hostname does not carry old origin storage. |
+| UI preferences | `vpsadmin.uiSettings.v1` in localStorage plus keyed API settings when authenticated with server sync enabled | The browser cache belongs to the origin and supplies the public layout and first paint. The account theme loads separately for the authenticated user. A different hostname has its own browser cache. |
 | Pending/uncertain operations | User-scoped browser-local lock records and Web Locks where available | Clearing storage is not evidence an operation failed. Reconcile server receipt/object state first; preserve safe record of target/intent before recovery. |
 | Domain objects and history | API/database/node services | Frontend/BFF rollback does not restore datasets, DNS, payments or users. API backup/restore belongs to backend operations. |
 | Test traces/screenshots/logs | Ignored local outputs or CI artifact retention | Synthetic images may be published after inspection; authenticated traces may contain secrets/PII and need restricted retention. |
@@ -112,6 +112,31 @@ locks have their own migration/uncertainty handling. Changing either requires ol
 stored-state cases, not an instruction to erase all browser data. Retention periods
 and backup owners for private stores/evidence are handover decisions, not invented
 service guarantees.
+
+### Account theme and browser cache
+
+The profile saves the account theme under the fixed `ui/theme` key as an exact
+`auto`, `light` or `dark` string. The adapter reads the `ui` namespace in one
+bounded request. When `ui/theme` is absent, it reads the legacy `theme` from
+`ui/settings`, where `system` means Auto. If `ui/theme` is missing and no valid
+legacy theme is saved, the account defaults to Auto. An invalid `ui/theme` also
+defaults to Auto. A custom aggregate key changes where the other preferences
+load and save, while the theme lookup and fallback keep their fixed keys.
+[Shared account appearance contract](https://github.com/vpsfreecz/vpsadmin/blob/master/docs/webui-appearance.md)
+
+The cached `theme` holds the display preference (`system`, `light` or `dark`).
+`themeOverride: true` marks an explicit browser choice. Clearing the override
+returns to the account choice when available. Quick choices and OAuth handoffs
+apply in the browser. The profile writes the account theme. Aggregate saves and
+resets carry forward any theme loaded from that aggregate for compatibility.
+A successful reset clears the browser override and preserves the account choice.
+
+The account editor requires a known authenticated user on an app or admin route
+with server sync enabled. If the resource is missing or denied, the sync
+diagnostics show the read error and local appearance controls remain usable.
+Impersonation keeps the ordinary preferences path and omits the account theme.
+When a save result is uncertain, the WebUI reads back the account choice and
+leaves further writes to the user.
 
 ## OAuth theme handoff
 
@@ -132,15 +157,14 @@ callback, falling back to the initiating value when the provider omits it.
 It contains no authentication data and grants no access. The legacy success
 callback uses the same handoff before its existing hard navigation.
 
-The head script only reads this cookie. React validates both enums, applies the
-selected preference in memory and clears the cookie, including malformed
-payloads. New login attempts and failures clear stale handoffs. The settings
-provider retains a pending choice through account-load retry, preserves unrelated
-fields and the original server snapshot, and uses the existing debounced save
-only when needed. With no account record, only a known selected/initiating
-difference proves an OAuth edit. An unchanged or unknown baseline does not
-create a record. With account persistence disabled, the preference remains local;
-blocked localStorage still permits the immediate in-memory handoff.
+The head script uses the cookie for first paint. React validates both enums
+and clears the cookie, including malformed payloads. A successful return whose
+selection differs from the initiating preference sets a browser override,
+including an explicit Auto. An echoed preference can show the initiating theme
+until the account settings load. New login attempts and failures clear stale
+handoffs. The initiating preference stays available for failure and retry
+screens without changing the browser override. If localStorage is blocked,
+appearance changes remain usable for the current document.
 
 The authenticated shell tolerates failures when reading lock status for display
 or cleaning up legacy pins. Display refresh keeps previously loaded guards when

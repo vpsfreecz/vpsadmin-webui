@@ -19,7 +19,7 @@ import { OAuthShell } from './OAuthShell';
 
 export function OAuthCallbackPage() {
   const { t } = useI18n();
-  const { settings, setTheme } = useUiSettings();
+  const { settings } = useUiSettings();
   const [initiatingTheme] = useState(() => pendingOAuthTheme() ?? settings.theme);
 
   const cfg = useMemo(() => getRuntimeConfig(), []);
@@ -46,14 +46,13 @@ export function OAuthCallbackPage() {
       })
       .catch((e) => {
         if (cancelled) return;
-        setTheme(initiatingTheme);
         setError(e instanceof Error ? e.message : String(e));
       });
 
     return () => {
       cancelled = true;
     };
-  }, [appPath, cfg, initiatingTheme, setSearchParams, setTheme]);
+  }, [appPath, cfg, setSearchParams]);
 
   const loginHref = buildOAuthLoginUrl(withRouterBasename('/oauth/login', cfg.routerBasename), appPath, initiatingTheme);
   const copyText = error ? `OAuth callback failed\n\n${error}` : '';

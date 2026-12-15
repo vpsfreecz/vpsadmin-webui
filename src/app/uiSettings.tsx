@@ -1,17 +1,30 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 
 import { getRuntimeConfig } from './config';
 import { useAuth } from './auth';
 import {
-  DEFAULT_SETTINGS,
+  aggregateValue,
   browserLocalStorage,
-  HELP_PLACEMENT_STORAGE_KEY,
+  keepEditsDuringLoad,
   loadHelpPlacement,
-  type UiHelpPlacement,
-  normalizeUiSettings,
   loadUiSettingsFromLocalStorage,
+  ordinarySettings,
+  parseLegacyTheme,
+  parseUiThemePreference,
   resetUiSettingsPreferences,
+  saveHelpPlacement,
   saveUiSettingsToLocalStorage,
+  type OrdinarySettings,
+  type UiHelpPlacement,
   type UiLanguagePreference,
   type UiSettings,
   type UiTipLifecycleState,
@@ -20,10 +33,17 @@ import {
 
 import { clearOAuthTheme, fromOAuthTheme, parseOAuthTheme, readOAuthTheme } from '../lib/auth/oauthTheme';
 import { pendingOAuthTheme } from '../lib/auth/oauth2Client';
+import { browserSessionStorage, isImpersonating } from '../lib/auth/impersonation';
 import { withRouterBasename } from '../lib/routerPaths';
+import { staticTForDocument } from '../lib/staticI18n';
 
-import { HaveApiError, SESSION_EXPIRED_EVENT } from '../lib/api/apiErrors';
-import { fetchWebuiUserSetting, saveWebuiUserSetting } from '../lib/api/webuiUserSettings';
+import { ClientInputError, isAmbiguousMutationError, SESSION_EXPIRED_EVENT } from '../lib/api/apiErrors';
+import {
+  fetchWebuiAccountTheme,
+  fetchWebuiPreferences,
+  saveWebuiAccountTheme,
+  saveWebuiUserSetting,
+} from '../lib/api/webuiUserSettings';
 
 export type { UiLanguagePreference, UiSettings, UiThemePreference };
 
@@ -46,344 +66,422 @@ interface UiSettingsCtx {
   // Convenience helpers
   setSidebarCollapsed: (collapsed: boolean) => void;
   setTheme: (theme: UiThemePreference) => void;
+  accountTheme: UiThemePreference | null;
+  themeOverride: UiThemePreference | null;
+  clearThemeOverride: () => void;
+  saveAccountTheme: (theme: UiThemePreference) => Promise<void>;
+  savingAccountTheme: boolean;
   setLanguage: (language: UiLanguagePreference) => void;
   setSidebarTimeZoneTipState: (state: UiTipLifecycleState) => void;
   retryLoad: () => Promise<void>;
   resetPreferences: (opts?: { includeTips?: boolean }) => Promise<void>;
 
-  // For diagnostics and future UI
   sync: UiSettingsSyncState;
 }
 
 const UiSettingsContext = createContext<UiSettingsCtx | null>(null);
-
-function nowIso(): string {
-  return new Date().toISOString();
-}
+const IDLE_SERVER_SYNC: UiSettingsSyncState = { mode: 'server', status: 'idle' };
+const IDLE_LOCAL_SYNC: UiSettingsSyncState = { mode: 'local', status: 'idle' };
 
 function safeErrorMessage(err: unknown): string {
-  if (err instanceof HaveApiError) return err.message;
-  if (err && typeof err === 'object' && 'message' in err) return String(err.message);
-  return String(err);
+  return String(err && typeof err === 'object' && 'message' in err ? err.message : err);
 }
 
-function parseServerSettingsValue(value: unknown): UiSettings {
-  // Accept either a JSON string (preferred) or an object.
-  if (typeof value === 'string') {
-    try {
-      return normalizeUiSettings(JSON.parse(value));
-    } catch {
-      return { ...DEFAULT_SETTINGS };
-    }
-  }
-
-  return normalizeUiSettings(value);
+interface SettingsOwner {
+  userId: number;
+  namespace: string;
+  key: string;
+  includeAccountTheme: boolean;
 }
 
-/**
- * Provider for UI settings.
- *
- * Persistence:
- * - Always persists to localStorage.
- * - Optionally syncs to the API (HaveAPI) when configured.
- */
+interface SettingsSession {
+  owner: SettingsOwner;
+  controller: AbortController;
+  read?: Promise<void>;
+  write?: Promise<void>;
+  timer?: number;
+  aggregateJson?: string;
+  legacyTheme?: UiThemePreference;
+  themeVersion: number;
+  savingTheme?: boolean;
+  resetting?: boolean;
+}
+
+interface ServerSettingsView {
+  owner: SettingsOwner;
+  sync: UiSettingsSyncState;
+  accountTheme: UiThemePreference | null;
+  loaded: boolean;
+  savingAccountTheme: boolean;
+}
+
+function stopSettingsSession(session: SettingsSession | null): void {
+  if (!session) return;
+  window.clearTimeout(session.timer);
+  session.controller.abort();
+}
+
+function unavailableSave(): ClientInputError {
+  return new ClientInputError(
+    staticTForDocument(typeof document === 'undefined' ? undefined : document, 'common.save_failed')
+  );
+}
+
 export function UiSettingsProvider(props: { children: React.ReactNode; serverSyncEnabled?: boolean }) {
   const auth = useAuth();
   const cfg = getRuntimeConfig();
 
   const localStorage = browserLocalStorage();
+  const pathname = typeof window === 'undefined' ? undefined : window.location.pathname;
 
   const [helpPlacement, setHelpPlacementState] = useState(() => loadHelpPlacement(localStorage));
   const setHelpPlacement = useCallback(
     (placement: UiHelpPlacement) => {
       const next = placement === 'bottom' ? 'bottom' : 'top';
       setHelpPlacementState(next);
-      try {
-        localStorage?.setItem(HELP_PLACEMENT_STORAGE_KEY, next);
-      } catch {
-        // Keep the choice usable in memory when browser storage is unavailable.
-      }
+      saveHelpPlacement(localStorage, next);
     },
     [localStorage]
   );
 
   const [initial] = useState(() => {
     const local = loadUiSettingsFromLocalStorage(localStorage);
-    // Keep the initiating appearance while legacy authentication is pending.
-    // A callback's response theme is only accepted after its successful exchange.
-    if (typeof window !== 'undefined') {
-      if (window.location.pathname === withRouterBasename('/oauth/callback', cfg.routerBasename)) {
-        local.theme = pendingOAuthTheme() ?? local.theme;
-      } else if (window.location.pathname === withRouterBasename('/oauth/login', cfg.routerBasename)) {
-        const themes = new URLSearchParams(window.location.search).getAll('theme');
-        const requested = themes.length === 1 ? parseOAuthTheme(themes[0]) : undefined;
-        if (requested) local.theme = fromOAuthTheme(requested);
-      }
-    }
     const handoff = readOAuthTheme();
-    return { local, handoff };
+    if (handoff && handoff.selected !== handoff.initiating) {
+      return { ...local, themeOverride: handoff.selected, appearance: undefined };
+    }
+    let initiatingTheme = handoff?.initiating;
+    const callback = pathname === withRouterBasename('/oauth/callback', cfg.routerBasename);
+    const login = pathname === withRouterBasename('/oauth/login', cfg.routerBasename);
+    if (callback) {
+      initiatingTheme = pendingOAuthTheme() ?? initiatingTheme;
+    } else if (login) {
+      const themes = new URLSearchParams(window.location.search).getAll('theme');
+      const requested = themes.length === 1 ? parseOAuthTheme(themes[0]) : undefined;
+      if (requested) initiatingTheme = fromOAuthTheme(requested);
+    }
+    const appearance =
+      initiatingTheme === undefined ? undefined : { theme: initiatingTheme, pathname, onEntry: callback || login };
+    return { ...local, appearance };
   });
-  const pendingThemeRef = useRef(initial.handoff);
-  const [settings, setSettings] = useState<UiSettings>(() =>
-    initial.handoff ? { ...initial.local, theme: initial.handoff.selected } : initial.local
-  );
-  useEffect(() => {
-    clearOAuthTheme();
-  }, []);
+  const [ordinary, setOrdinary] = useState(() => ordinarySettings(initial.settings));
+  const ordinaryRef = useRef(ordinary);
+  ordinaryRef.current = ordinary;
+  const [themeOverride, setThemeOverride] = useState(initial.themeOverride);
+  const [oauthAppearance, setOAuthAppearance] = useState(initial.appearance);
+  const [cache, setCache] = useState<{ theme: UiThemePreference; userId: number | null }>({
+    theme: initial.settings.theme,
+    userId: null,
+  });
+
+  useEffect(clearOAuthTheme, []);
 
   const serverEnabled =
     props.serverSyncEnabled !== false && cfg.uiSettings.persistence === 'server' && cfg.auth.kind !== 'none';
-  const serverNamespace = cfg.uiSettings.server.namespace;
-  const serverField = cfg.uiSettings.server.field;
-  const serverUserKey = auth.status === 'authenticated' ? String(auth.user?.id ?? 'current') : null;
+  const authenticated = auth.status === 'authenticated';
+  const id = auth.user?.id;
+  const userId = authenticated && typeof id === 'number' && Number.isSafeInteger(id) && id > 0 ? id : null;
+  const includeAccountTheme = !isImpersonating(browserSessionStorage());
+  const { namespace, field } = cfg.uiSettings.server;
+  const owner = useMemo<SettingsOwner | null>(
+    () => (serverEnabled && userId !== null ? { userId, namespace, key: field, includeAccountTheme } : null),
+    [serverEnabled, userId, namespace, field, includeAccountTheme]
+  );
 
-  const [sync, setSync] = useState<UiSettingsSyncState>(() => ({
-    mode: serverEnabled ? 'server' : 'local',
-    status: 'idle',
-  }));
-
-  // Server save bookkeeping (also used to avoid unnecessary writes after server load).
-  const saveTimerRef = useRef<number | null>(null);
-  const lastSavedJsonRef = useRef<string | null>(null);
-  const skipNextServerSaveRef = useRef(false);
-  const [loadedServerKey, setLoadedServerKey] = useState<string | null>(null);
-  const loadInFlightRef = useRef<Promise<void> | null>(null);
-  const settingsRef = useRef(settings);
-  settingsRef.current = settings;
-  const loadAbortRef = useRef<AbortController | null>(null);
+  const [view, setView] = useState<ServerSettingsView>();
+  const sessionRef = useRef<SettingsSession | null>(null);
   const sessionExpiredRef = useRef(false);
+  const currentView = view?.owner === owner ? view : undefined;
+  const accountTheme = currentView?.accountTheme ?? null;
+  const cachedTheme = cache.userId !== null && userId !== null && cache.userId !== userId ? 'system' : cache.theme;
+  const appearance = oauthAppearance?.pathname === pathname ? oauthAppearance : undefined;
+  const theme =
+    (appearance?.onEntry ? appearance.theme : undefined) ??
+    themeOverride ??
+    accountTheme ??
+    appearance?.theme ??
+    cachedTheme;
+  const settings = useMemo(() => ({ ...ordinary, theme }), [ordinary, theme]);
 
+  // Temporary sign-in appearance must never change the normal browser cache.
   useEffect(() => {
+    saveUiSettingsToLocalStorage(localStorage, { ...ordinary, theme: accountTheme ?? cachedTheme }, themeOverride);
+  }, [ordinary, accountTheme, cachedTheme, localStorage, themeOverride]);
+
+  useLayoutEffect(() => {
+    sessionExpiredRef.current = false;
+  }, [userId]);
+  useLayoutEffect(() => {
+    if (!owner || sessionExpiredRef.current) return;
+    const session: SettingsSession = { owner, controller: new AbortController(), themeVersion: 0 };
+    sessionRef.current = session;
+    setView({ owner, accountTheme: null, loaded: false, savingAccountTheme: false, sync: IDLE_SERVER_SYNC });
+    return () => {
+      stopSettingsSession(session);
+      sessionRef.current = null;
+    };
+  }, [owner]);
+
+  useLayoutEffect(() => {
     const expire = () => {
       sessionExpiredRef.current = true;
-      loadAbortRef.current?.abort();
-      if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current);
-      setSync((state) => ({ ...state, status: 'idle' }));
+      stopSettingsSession(sessionRef.current);
+      setView(undefined);
     };
     window.addEventListener(SESSION_EXPIRED_EVENT, expire);
     return () => window.removeEventListener(SESSION_EXPIRED_EVENT, expire);
   }, []);
 
-  // Keep sync.mode in sync when config changes.
-  useEffect(() => {
-    setSync((s) => ({
-      ...s,
-      mode: serverEnabled ? 'server' : 'local',
-    }));
-  }, [serverEnabled]);
+  const updateView = useCallback(
+    (session: SettingsSession, change: (previous: ServerSettingsView) => ServerSettingsView) => {
+      setView((previous) =>
+        previous?.owner === session.owner && !session.controller.signal.aborted ? change(previous) : previous
+      );
+    },
+    []
+  );
 
-  useEffect(() => {
-    lastSavedJsonRef.current = null;
-    skipNextServerSaveRef.current = false;
-    if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current);
-  }, [serverUserKey]);
+  const updateSync = useCallback(
+    (session: SettingsSession, change: Partial<UiSettingsSyncState>) => {
+      updateView(session, (previous) => ({ ...previous, sync: { ...previous.sync, ...change } }));
+    },
+    [updateView]
+  );
 
-  // Local persistence is always enabled.
-  useEffect(() => {
-    saveUiSettingsToLocalStorage(localStorage, settings);
-  }, [localStorage, settings]);
+  const confirmTheme = useCallback(
+    (session: SettingsSession, saved: UiThemePreference | null) => {
+      updateView(session, (previous) => ({ ...previous, accountTheme: saved }));
+      if (saved !== null) {
+        setCache({ theme: saved, userId: session.owner.userId });
+        setOAuthAppearance(undefined);
+      }
+    },
+    [updateView]
+  );
 
   const loadFromServer = useCallback(async () => {
-    if (!serverEnabled) return;
-    if (auth.status !== 'authenticated' || sessionExpiredRef.current) return;
-    const loadKey = serverUserKey ?? 'current';
-    if (loadInFlightRef.current) return loadInFlightRef.current;
-
-    const localJsonAtLoad = JSON.stringify(normalizeUiSettings(settingsRef.current));
-    const controller = new AbortController();
-    loadAbortRef.current = controller;
-    const p = (async () => {
-      setSync((s) => ({ ...s, status: 'loading', error: undefined, lastLoadError: undefined }));
+    const session = sessionRef.current;
+    if (!session || session.owner !== owner || session.controller.signal.aborted) return;
+    if (session.read) return session.read;
+    const signal = session.controller.signal;
+    const original = ordinaryRef.current;
+    const themeVersion = session.themeVersion;
+    updateSync(session, { status: 'loading', error: undefined, lastLoadError: undefined });
+    const load = (async () => {
       try {
-        const value = await fetchWebuiUserSetting(serverNamespace, serverField, { signal: controller.signal });
-        controller.signal.throwIfAborted();
-
-        if (value === undefined) {
-          // Loading an absent record is not a user edit. Preserve local choices
-          // without migrating them implicitly; edits made during the read still save.
-          const pending = pendingThemeRef.current;
-          lastSavedJsonRef.current =
-            pending && pending.selected !== pending.initiating
-              ? JSON.stringify(normalizeUiSettings({ ...settingsRef.current, theme: pending.initiating }))
-              : localJsonAtLoad;
-          pendingThemeRef.current = undefined;
-          setLoadedServerKey(loadKey);
-          setSync((s) => ({ ...s, status: 'idle', lastLoadedAt: nowIso(), lastLoadError: undefined }));
-          return;
-        }
-
-        const fromServer = parseServerSettingsValue(value);
-        const json = JSON.stringify(normalizeUiSettings(fromServer));
-
-        // Avoid an immediate write-back caused by the state update.
-        const pending = pendingThemeRef.current;
-        const merged = pending ? { ...fromServer, theme: pending.selected } : fromServer;
-        skipNextServerSaveRef.current = !pending || pending.selected === fromServer.theme;
-        lastSavedJsonRef.current = json;
-        pendingThemeRef.current = undefined;
-
-        setSettings(merged);
-        saveUiSettingsToLocalStorage(localStorage, merged);
-        setLoadedServerKey(loadKey);
-        setSync((s) => ({ ...s, status: 'idle', lastLoadedAt: nowIso(), lastLoadError: undefined }));
-      } catch (e) {
-        if (controller.signal.aborted) return;
-        const message = safeErrorMessage(e);
-        setSync((s) => ({
-          ...s,
-          status: 'error',
-          error: message,
-          lastLoadError: message,
-        }));
-        throw e;
-      } finally {
-        if (loadAbortRef.current === controller) loadAbortRef.current = null;
-        loadInFlightRef.current = null;
+        const result = await fetchWebuiPreferences(session.owner.namespace, session.owner.key, {
+          signal,
+          includeAccountTheme: session.owner.includeAccountTheme,
+        });
+        signal.throwIfAborted();
+        const aggregate = result.value === undefined ? original : ordinarySettings(result.value);
+        session.legacyTheme = parseLegacyTheme(result.value);
+        session.aggregateJson = JSON.stringify(aggregateValue(aggregate, session.legacyTheme));
+        if (result.value !== undefined) setOrdinary((current) => keepEditsDuringLoad(aggregate, original, current));
+        if (themeVersion === session.themeVersion && !session.savingTheme) confirmTheme(session, result.accountTheme);
+        updateView(session, (previous) => ({ ...previous, loaded: true }));
+        updateSync(session, { status: 'idle', lastLoadedAt: new Date().toISOString(), lastLoadError: undefined });
+      } catch (error) {
+        if (signal.aborted) return;
+        const message = safeErrorMessage(error);
+        if (themeVersion === session.themeVersion && !session.savingTheme) confirmTheme(session, null);
+        updateSync(session, { status: 'error', error: message, lastLoadError: message });
+        throw error;
       }
-    })();
-
-    loadInFlightRef.current = p;
-    return p;
-  }, [auth.status, localStorage, serverEnabled, serverField, serverNamespace, serverUserKey]);
-
-  // Server load (best-effort) after authentication.
-  const loadedFromServerRef = useRef<string | null>(null);
-  useEffect(() => {
-    if (!serverEnabled) return;
-    if (auth.status !== 'authenticated') return;
-    const loadKey = serverUserKey ?? 'current';
-    if (loadedFromServerRef.current === loadKey) return;
-
-    loadedFromServerRef.current = loadKey;
-    let cancelled = false;
-
-    loadFromServer().catch(() => {
-      if (cancelled) return;
-      // loadFromServer already recorded diagnostics.
+    })().finally(() => {
+      session.read = undefined;
     });
+    session.read = load;
+    return load;
+  }, [owner, confirmTheme, updateSync, updateView]);
 
-    return () => {
-      cancelled = true;
-    };
-  }, [auth.status, loadFromServer, serverEnabled, serverUserKey]);
-
-  // Server save (best-effort, debounced) when settings change.
   useEffect(() => {
-    if (!serverEnabled) return;
-    if (auth.status !== 'authenticated' || sessionExpiredRef.current) return;
-    if (!serverUserKey || loadedServerKey !== serverUserKey) return;
-
-    // When we set settings from server, we don't want to immediately write back.
-    if (skipNextServerSaveRef.current) {
-      skipNextServerSaveRef.current = false;
-      return;
-    }
-
-    const json = JSON.stringify(normalizeUiSettings(settings));
-    if (lastSavedJsonRef.current === json) return;
-
-    if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current);
-
-    saveTimerRef.current = window.setTimeout(async () => {
-      if (sessionExpiredRef.current) return;
-      try {
-        setSync((s) => ({ ...s, status: 'saving', error: undefined, lastSaveError: undefined }));
-        await saveWebuiUserSetting(serverNamespace, serverField, normalizeUiSettings(settings));
-
-        lastSavedJsonRef.current = json;
-        setSync((s) => ({ ...s, status: 'idle', lastSavedAt: nowIso(), lastSaveError: undefined }));
-      } catch (e) {
-        const message = safeErrorMessage(e);
-        setSync((s) => ({
-          ...s,
-          status: 'error',
-          error: message,
-          lastSaveError: message,
-        }));
-      }
-    }, 500);
-
-    return () => {
-      if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current);
-    };
-  }, [auth.status, loadedServerKey, serverEnabled, serverField, serverNamespace, serverUserKey, settings]);
-
-  const retryLoad = useCallback(async () => {
-    loadedFromServerRef.current = null;
-    await loadFromServer();
+    void loadFromServer().catch(() => {
+      /* Sync state records the load failure. */
+    });
   }, [loadFromServer]);
+
+  const writeAggregate = useCallback(
+    async (session: SettingsSession, next: OrdinarySettings, skipUnchanged = false) => {
+      const { namespace: saveNamespace, key } = session.owner;
+      const signal = session.controller.signal;
+      const previous = session.write;
+      const write = (async () => {
+        if (previous)
+          await previous.catch(() => {
+            /* A deliberate later edit can still save. */
+          });
+        signal.throwIfAborted();
+        const value = aggregateValue(next, session.legacyTheme);
+        const json = JSON.stringify(value);
+        if (skipUnchanged && session.aggregateJson === json) return;
+        updateSync(session, { status: 'saving', error: undefined, lastSaveError: undefined });
+        try {
+          await saveWebuiUserSetting(saveNamespace, key, value, { signal });
+          signal.throwIfAborted();
+          session.aggregateJson = json;
+          updateSync(session, { status: 'idle', lastSavedAt: new Date().toISOString(), lastSaveError: undefined });
+        } catch (error) {
+          if (!signal.aborted) {
+            const message = safeErrorMessage(error);
+            updateSync(session, { status: 'error', error: message, lastSaveError: message });
+          }
+          throw error;
+        }
+      })();
+      session.write = write;
+      try {
+        await write;
+      } finally {
+        if (session.write === write) session.write = undefined;
+      }
+    },
+    [updateSync]
+  );
+
+  const loaded = currentView?.loaded ?? false;
+  useEffect(() => {
+    const session = sessionRef.current;
+    if (!session || session.owner !== owner || !loaded || session.resetting || session.controller.signal.aborted)
+      return;
+    const next = ordinarySettings(ordinary);
+    if (!session.write && session.aggregateJson === JSON.stringify(aggregateValue(next, session.legacyTheme))) return;
+    const timer = window.setTimeout(() => {
+      void writeAggregate(session, next, true).catch(() => {
+        /* Sync state records the save failure. */
+      });
+    }, 500);
+    session.timer = timer;
+    return () => window.clearTimeout(timer);
+  }, [loaded, ordinary, owner, writeAggregate]);
+
+  const clearThemeOverride = useCallback(() => {
+    setThemeOverride(null);
+    setOAuthAppearance(undefined);
+    if (accountTheme === null) setCache({ theme: 'system', userId: null });
+  }, [accountTheme]);
+
+  const setTheme = useCallback(
+    (next: UiThemePreference) => {
+      if (!parseUiThemePreference(next)) return;
+      if (!authenticated && next === 'system') clearThemeOverride();
+      else {
+        setOAuthAppearance(undefined);
+        setThemeOverride(next);
+      }
+    },
+    [authenticated, clearThemeOverride]
+  );
+
+  const saveAccountTheme = useCallback(
+    async (next: UiThemePreference) => {
+      const session = sessionRef.current;
+      if (
+        !session ||
+        session.owner !== owner ||
+        !owner?.includeAccountTheme ||
+        accountTheme === null ||
+        session.savingTheme ||
+        session.controller.signal.aborted
+      )
+        throw unavailableSave();
+      const signal = session.controller.signal;
+      session.savingTheme = true;
+      session.themeVersion++;
+      updateView(session, (previous) => ({ ...previous, savingAccountTheme: true }));
+      try {
+        await saveWebuiAccountTheme(next, signal);
+        signal.throwIfAborted();
+        confirmTheme(session, next);
+        updateSync(session, { lastSavedAt: new Date().toISOString() });
+      } catch (error) {
+        if (!signal.aborted && isAmbiguousMutationError(error)) {
+          try {
+            const saved = await fetchWebuiAccountTheme(signal);
+            signal.throwIfAborted();
+            confirmTheme(session, saved);
+          } catch {
+            /* Keep the last confirmed choice if reconciliation fails. */
+          }
+        }
+        throw error;
+      } finally {
+        session.savingTheme = false;
+        session.themeVersion++;
+        updateView(session, (previous) => ({ ...previous, savingAccountTheme: false }));
+      }
+    },
+    [accountTheme, confirmTheme, owner, updateSync, updateView]
+  );
 
   const resetPreferences = useCallback(
     async (opts?: { includeTips?: boolean }) => {
-      const next = resetUiSettingsPreferences(settings, opts);
-      const json = JSON.stringify(normalizeUiSettings(next));
-
-      if (saveTimerRef.current) {
-        window.clearTimeout(saveTimerRef.current);
-        saveTimerRef.current = null;
-      }
-
-      if (serverEnabled && auth.status === 'authenticated') {
+      const next = ordinarySettings(resetUiSettingsPreferences(settings, opts));
+      if (serverEnabled) {
+        const session = sessionRef.current;
+        if (!session || session.owner !== owner || session.resetting || session.controller.signal.aborted)
+          throw unavailableSave();
+        session.resetting = true;
+        window.clearTimeout(session.timer);
         try {
-          setSync((s) => ({ ...s, status: 'saving', error: undefined, lastSaveError: undefined }));
-          await saveWebuiUserSetting(serverNamespace, serverField, next);
-
-          lastSavedJsonRef.current = json;
-          skipNextServerSaveRef.current = true;
-          setHelpPlacement('top');
-          setSettings(next);
-          saveUiSettingsToLocalStorage(localStorage, next);
-          setSync((s) => ({ ...s, status: 'idle', lastSavedAt: nowIso(), lastSaveError: undefined }));
-          return;
-        } catch (e) {
-          const message = safeErrorMessage(e);
-          setSync((s) => ({
-            ...s,
-            status: 'error',
-            error: message,
-            lastSaveError: message,
-          }));
-          throw e;
+          if (session.read) await session.read;
+          else if (session.aggregateJson === undefined) await loadFromServer();
+          await writeAggregate(session, next);
+          session.controller.signal.throwIfAborted();
+          if (!session.owner.includeAccountTheme) setCache({ theme: 'system', userId: null });
+          setThemeOverride(null);
+          setOAuthAppearance(undefined);
+        } finally {
+          session.resetting = false;
         }
+      } else {
+        clearThemeOverride();
       }
-
-      lastSavedJsonRef.current = json;
-      skipNextServerSaveRef.current = true;
       setHelpPlacement('top');
-      setSettings(next);
-      saveUiSettingsToLocalStorage(localStorage, next);
-      setSync((s) => ({ ...s, status: 'idle', lastSavedAt: nowIso(), lastSaveError: undefined }));
+      setOrdinary(next);
     },
-    [auth.status, localStorage, serverEnabled, serverField, serverNamespace, settings, setHelpPlacement]
+    [clearThemeOverride, loadFromServer, owner, serverEnabled, setHelpPlacement, settings, writeAggregate]
   );
 
-  const setTheme = useCallback((theme: UiThemePreference) => setSettings((s) => ({ ...s, theme })), []);
-
+  const sync = currentView?.sync ?? (serverEnabled ? IDLE_SERVER_SYNC : IDLE_LOCAL_SYNC);
+  const savingAccountTheme = currentView?.savingAccountTheme ?? false;
   const ctx: UiSettingsCtx = useMemo(
     () => ({
       helpPlacement,
       setHelpPlacement,
       settings,
-      setSettings: (s) => {
-        // Normalize immediately so we don't store garbage.
-        setSettings(normalizeUiSettings(s));
-      },
-      setSidebarCollapsed: (collapsed) => setSettings((s) => ({ ...s, sidebarCollapsed: collapsed })),
+      setSettings: (next) => setOrdinary(ordinarySettings(next)),
+      setSidebarCollapsed: (sidebarCollapsed) => setOrdinary((previous) => ({ ...previous, sidebarCollapsed })),
       setTheme,
-      setLanguage: (language) => setSettings((s) => ({ ...s, language })),
-      setSidebarTimeZoneTipState: (state) =>
-        setSettings((s) => ({
-          ...s,
-          tips: {
-            ...s.tips,
-            sidebarTimeZone: state,
-          },
+      accountTheme,
+      themeOverride,
+      clearThemeOverride,
+      saveAccountTheme,
+      savingAccountTheme,
+      setLanguage: (language) => setOrdinary((previous) => ({ ...previous, language })),
+      setSidebarTimeZoneTipState: (sidebarTimeZone) =>
+        setOrdinary((previous) => ({
+          ...previous,
+          tips: { ...previous.tips, sidebarTimeZone },
         })),
-      retryLoad,
+      retryLoad: loadFromServer,
       resetPreferences,
       sync,
     }),
-    [helpPlacement, setHelpPlacement, resetPreferences, retryLoad, settings, setTheme, sync]
+    [
+      accountTheme,
+      clearThemeOverride,
+      helpPlacement,
+      loadFromServer,
+      resetPreferences,
+      saveAccountTheme,
+      savingAccountTheme,
+      setHelpPlacement,
+      settings,
+      setTheme,
+      sync,
+      themeOverride,
+    ]
   );
 
   return <UiSettingsContext.Provider value={ctx}>{props.children}</UiSettingsContext.Provider>;

@@ -21,7 +21,20 @@ export function loadHelpPlacement(storage?: Storage): UiHelpPlacement {
   }
 }
 
+export function saveHelpPlacement(storage: Storage | undefined, placement: UiHelpPlacement): void {
+  try {
+    storage?.setItem(HELP_PLACEMENT_STORAGE_KEY, placement);
+  } catch {
+    // Keep the choice usable in memory when browser storage is unavailable.
+  }
+}
+
 export type UiThemePreference = 'system' | 'light' | 'dark';
+
+export function parseUiThemePreference(value: unknown): UiThemePreference | undefined {
+  return value === 'system' || value === 'light' || value === 'dark' ? value : undefined;
+}
+
 export type UiLanguagePreference = 'system' | 'en' | 'cs';
 export type UiTipLifecycleState = 'visible' | 'dismissed' | 'accepted';
 
@@ -44,6 +57,8 @@ export interface UiSettings {
   tips: UiTipSettings;
   dashboard: DashboardSettings;
 }
+
+export type OrdinarySettings = Omit<UiSettings, 'theme'>;
 
 export const DEFAULT_SETTINGS: UiSettings = {
   sidebarCollapsed: false,
@@ -83,8 +98,7 @@ export function normalizeUiSettings(input: unknown): UiSettings {
   // Backward compatibility: ignore any obsolete stored mode field.
   // - legacy values: classic/novice
 
-  const themeRaw = input['theme'];
-  const theme: UiThemePreference = themeRaw === 'light' || themeRaw === 'dark' ? themeRaw : 'system';
+  const theme = parseLegacyTheme(input) ?? DEFAULT_SETTINGS.theme;
 
   const languageRaw = input['language'];
   const language: UiLanguagePreference = languageRaw === 'en' || languageRaw === 'cs' ? languageRaw : 'system';
@@ -136,18 +150,67 @@ export function toUiSettingsJson(settings: UiSettings): string {
   return JSON.stringify(normalizeUiSettings(settings));
 }
 
-export function loadUiSettingsFromLocalStorage(storage?: Storage): UiSettings {
+export function ordinarySettings(value: unknown): OrdinarySettings {
+  const { theme: _theme, ...ordinary } =
+    typeof value === 'string' ? parseUiSettingsJson(value) : normalizeUiSettings(value);
+  return ordinary;
+}
+
+export function keepEditsDuringLoad(
+  server: OrdinarySettings,
+  original: OrdinarySettings,
+  current: OrdinarySettings
+): OrdinarySettings {
+  if (original === current) return server;
+  const edits = Object.entries(current).filter(
+    ([key, value]) => JSON.stringify(value) !== JSON.stringify(original[key as keyof OrdinarySettings])
+  );
+  return { ...server, ...Object.fromEntries(edits) };
+}
+
+/** Preserve a legacy theme previously loaded from the aggregate record. */
+export function aggregateValue(settings: OrdinarySettings, legacyTheme: UiThemePreference | undefined) {
+  return legacyTheme === undefined ? settings : { ...settings, theme: legacyTheme };
+}
+
+/** Read the legacy preference without filling in a theme that was absent. */
+export function parseLegacyTheme(input: unknown): UiThemePreference | undefined {
+  if (typeof input === 'string') {
+    try {
+      input = JSON.parse(input);
+    } catch {
+      return undefined;
+    }
+  }
+  return isRecord(input) ? parseUiThemePreference(input['theme']) : undefined;
+}
+
+export function loadUiSettingsFromLocalStorage(storage?: Storage): {
+  settings: UiSettings;
+  themeOverride: UiThemePreference | null;
+} {
   try {
     const raw = storage?.getItem(STORAGE_KEY);
-    return raw ? parseUiSettingsJson(raw) : { ...DEFAULT_SETTINGS };
+    const stored: unknown = raw ? JSON.parse(raw) : undefined;
+    return {
+      settings: normalizeUiSettings(stored),
+      themeOverride:
+        isRecord(stored) && stored['themeOverride'] === true ? (parseUiThemePreference(stored['theme']) ?? null) : null,
+    };
   } catch {
-    return { ...DEFAULT_SETTINGS };
+    return { settings: { ...DEFAULT_SETTINGS }, themeOverride: null };
   }
 }
 
-export function saveUiSettingsToLocalStorage(storage: Storage | undefined, settings: UiSettings): void {
+export function saveUiSettingsToLocalStorage(
+  storage: Storage | undefined,
+  settings: UiSettings,
+  themeOverride: UiThemePreference | null
+): void {
   try {
-    storage?.setItem(STORAGE_KEY, toUiSettingsJson(settings));
+    const normalized = normalizeUiSettings(settings);
+    const stored = themeOverride === null ? normalized : { ...normalized, theme: themeOverride, themeOverride: true };
+    storage?.setItem(STORAGE_KEY, JSON.stringify(stored));
   } catch {
     // Preferences remain usable in memory when browser storage is unavailable.
   }
