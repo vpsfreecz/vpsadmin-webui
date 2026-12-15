@@ -1,9 +1,9 @@
-## 2026-12-15 — Save each account’s default theme
-
 ## 2026-12-15 — Explicit account switching and remembered login names
 
 REQ-007: direct screenshot feedback, preserving existing authentication and
 permission boundaries. [Scope and verification](docs/work-log/2026-12-15-account-switch.md).
+
+## 2026-12-15 — Save each account’s default theme
 
 [Scope, terminology and verification](docs/work-log/2026-12-15-account-theme.md).
 
