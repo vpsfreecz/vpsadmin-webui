@@ -15,6 +15,9 @@ let providerServer;
 let sessionDirectory;
 let credentialDirectory;
 const tokenRequests = [];
+const revokeRequests = [];
+let revokeStatus = 200;
+let accessRevokeStatus;
 
 function closeServer(server) {
   if (!server) return Promise.resolve();
@@ -40,9 +43,10 @@ function responseCookie(response) {
   return header.split(';', 1)[0];
 }
 
-async function request(path, { cookie, acceptLanguage, headers = {} } = {}) {
+async function request(path, { cookie, acceptLanguage, headers = {}, method = 'GET' } = {}) {
   return fetch(`${bffOrigin}${path}`, {
     redirect: 'manual',
+    method,
     headers: {
       ...secureHeaders(cookie),
       ...(acceptLanguage ? { 'accept-language': acceptLanguage } : {}),
@@ -92,6 +96,12 @@ test.before(async () => {
     const chunks = [];
     for await (const chunk of request_) chunks.push(chunk);
     const parameters = new URLSearchParams(Buffer.concat(chunks).toString('utf8'));
+    if (request_.url === '/revoke') {
+      revokeRequests.push(Object.fromEntries(parameters));
+      response.statusCode = parameters.get('token') === 'test-access-token' && accessRevokeStatus !== undefined ? accessRevokeStatus : revokeStatus;
+      response.end(revokeStatus === 200 ? '{}' : 'private-provider-diagnostic-must-not-leak');
+      return;
+    }
     tokenRequests.push({
       ...Object.fromEntries(parameters),
       providerHeaders: {
@@ -144,6 +154,7 @@ test.before(async () => {
     DOMAIN: 'webui.test',
     OAUTH_AUTHORIZE_URL: 'https://identity.test/authorize',
     OAUTH_TOKEN_URL: `http://127.0.0.1:${providerAddress.port}/token`,
+    OAUTH_REVOKE_URL: `http://127.0.0.1:${providerAddress.port}/revoke`,
     OAUTH_REDIRECT_URI: 'https://webui.test/oauth/callback',
     SESSION_STORE_PATH: sessionDirectory,
     LOGIN_RATE_LIMIT_MAX: '100',
@@ -619,4 +630,124 @@ test('failure ignores response theme and uses initiating appearance for error an
     assert.match(page, /theme=light&amp;theme_return=1/);
     assert.doesNotMatch(page, /data-theme="dark"/);
   }
+});
+
+
+async function accountSwitchCookie() {
+  const { cookie, state } = await startLogin();
+  const response = await request('/oauth/callback?code=account-switch&state=' + state, { cookie });
+  assert.equal(response.status, 302);
+  await response.arrayBuffer();
+  return responseCookie(response);
+}
+
+test('explicit account switch closes SSO and opens the requested login without reusing the old cookie', async () => {
+  const cookie = await accountSwitchCookie();
+  const before = revokeRequests.length;
+  const response = await request('/oauth/switch-user?user=another.user&next=%2Fapp&theme=dark&theme_return=1', {
+    cookie, method: 'POST', headers: { origin: 'https://webui.test' },
+  });
+  assert.equal(response.status, 303);
+  assert.match(response.headers.get('set-cookie') || '', /Expires=Thu, 01 Jan 1970/);
+  const target = new URL(response.headers.get('location'), bffOrigin);
+  assert.equal(target.pathname, '/oauth/login');
+  assert.equal(target.searchParams.get('user'), 'another.user');
+  assert.equal(target.searchParams.get('theme'), 'dark');
+  assert.deepEqual(revokeRequests.slice(before).map((r) => [r.token, r.close_sso]).sort(), [
+    ['test-access-token', '1'], ['test-refresh-token', undefined],
+  ]);
+  const anonymous = await request('/session.json', { cookie, headers: { 'sec-fetch-site': 'same-origin' } });
+  assert.equal((await anonymous.json()).accessToken, null);
+  const login = await request(target.pathname + target.search);
+  assert.equal(login.status, 302);
+  const provider = new URL(login.headers.get('location'));
+  assert.equal(provider.searchParams.get('user'), 'another.user');
+  assert.equal(provider.searchParams.get('theme_return'), '1');
+  assert.ok(provider.searchParams.get('state'));
+});
+
+test('ordinary logout keeps its existing best-effort behavior and does not request SSO closure', async () => {
+  const cookie = await accountSwitchCookie();
+  const before = revokeRequests.length;
+  const response = await request('/oauth/logout?next=%2Fapp', { cookie, headers: { origin: 'https://webui.test' } });
+  assert.equal(response.status, 302);
+  const calls = revokeRequests.slice(before);
+  assert.equal(calls.length, 2);
+  assert.ok(calls.every((row) => row.close_sso === undefined));
+});
+
+test('GET and cross-origin account switching cannot revoke the current login', async () => {
+  const cookie = await accountSwitchCookie();
+  const before = revokeRequests.length;
+  const get = await request('/oauth/switch-user', { cookie, headers: { origin: 'https://webui.test' } });
+  assert.equal(get.status, 404);
+  const cross = await request('/oauth/switch-user', { cookie, method: 'POST', headers: { origin: 'https://other.invalid' } });
+  assert.equal(cross.status, 403);
+  const missing = await request('/oauth/switch-user', { cookie, method: 'POST' });
+  assert.equal(missing.status, 403);
+  assert.equal(revokeRequests.length, before);
+  const current = await request('/session.json', { cookie, headers: { 'sec-fetch-site': 'same-origin' } });
+  assert.equal((await current.json()).accessToken, 'test-access-token');
+});
+
+test('provider failures keep the existing login and render a localized account-switch error without private details', async () => {
+  const cookie = await accountSwitchCookie();
+  revokeStatus = 503;
+  try {
+    const response = await request('/oauth/switch-user?theme=dark', {
+      cookie, method: 'POST', acceptLanguage: 'cs', headers: { origin: 'https://webui.test' },
+    });
+    assert.equal(response.status, 502);
+    const body = await response.text();
+    assert.match(body, /Přepnutí účtu se nezdařilo/);
+    assert.match(body, /href="\/app"/);
+    assert.equal(body.includes('private-provider-diagnostic'), false);
+    assert.equal(body.includes('test-client-secret'), false);
+    assert.equal(body.includes('test-access-token'), false);
+    const current = await request('/session.json', { cookie, headers: { 'sec-fetch-site': 'same-origin' } });
+    assert.equal((await current.json()).accessToken, 'test-access-token');
+  } finally {
+    revokeStatus = 200;
+  }
+});
+
+test('account-switch destinations are local and expired logins cannot start a misleading SSO switch', async () => {
+  const anonymous = await request('/oauth/switch-user?next=https%3A%2F%2Fother.invalid', {
+    method: 'POST', headers: { origin: 'https://webui.test' },
+  });
+  assert.equal(anonymous.status, 401);
+  const cookie = await accountSwitchCookie();
+  const response = await request('/oauth/switch-user?next=https%3A%2F%2Fother.invalid&user=a%0Ab', {
+    cookie, method: 'POST', headers: { origin: 'https://webui.test' },
+  });
+  const next = new URL(response.headers.get('location'), bffOrigin);
+  assert.equal(next.searchParams.get('next'), '/app');
+  assert.equal(next.searchParams.has('user'), false);
+});
+
+
+test('account switch requires successful access-token revocation rather than refresh-only success', async () => {
+  const cookie = await accountSwitchCookie();
+  accessRevokeStatus = 503;
+  try {
+    const response = await request('/oauth/switch-user', { cookie, method: 'POST', headers: { origin: 'https://webui.test' } });
+    assert.equal(response.status, 502);
+    const current = await request('/session.json', { cookie, headers: { 'sec-fetch-site': 'same-origin' } });
+    assert.equal((await current.json()).accessToken, 'test-access-token');
+  } finally { accessRevokeStatus = undefined; }
+});
+
+test('account switch refreshes an expired access token before requesting provider SSO closure', async () => {
+  const cookie = await accountSwitchCookie();
+  const id = decodeURIComponent(cookie.split('=', 2)[1]).slice(2).split('.', 1)[0];
+  const file = join(sessionDirectory, id + '.json');
+  const stored = JSON.parse(readFileSync(file, 'utf8'));
+  stored.oauth.access_token = 'stale-expired-access';
+  stored.oauth.expires_at = Date.now() - 1;
+  writeFileSync(file, JSON.stringify(stored));
+  const before = revokeRequests.length;
+  const response = await request('/oauth/switch-user', { cookie, method: 'POST', headers: { origin: 'https://webui.test' } });
+  assert.equal(response.status, 303);
+  assert.equal(revokeRequests[before].token, 'test-access-token');
+  assert.equal(revokeRequests[before].close_sso, '1');
 });

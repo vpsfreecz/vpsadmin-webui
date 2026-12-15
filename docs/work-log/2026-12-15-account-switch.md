@@ -1,0 +1,24 @@
+# Explicit account switching and remembered login names
+
+Direct maintainer screenshot request, 15 December 2026; REQ-007.
+
+The nickname menu offers Switch account separately from ordinary logout.
+POST the same-origin BFF endpoint, refresh an expiring access token, require its successful revoke with close_sso=1
+as PHP logoutAndSwitchUser does, and then revoke its refresh token best-effort, then start a fresh OAuth attempt. Forward only a bounded
+user login hint, a local return path and allowlisted theme preferences. Never
+replace a healthy login just to open another window. Failed access-token revocation cannot be
+presented as a successful switch; retain the local login and use localized recovery.
+Browser history stores only up to eight login names and last-use times per API,
+expires after seven days, and offers forgetting. Do not store credentials there
+or record the target identity during impersonation. The runtime package explicitly
+includes the new BFF module; no dependency or API/SDK change is needed.
+
+Prepared from main15851b6a. Focused draft review and paired preview verification
+are pending; tests and actual activation outcomes will be recorded separately.
+No merge, production/newadmin activation, backend change or prohibited builder access.
+Terminology guide and procedure read at locked a65a4dfeb92a59df4a80a737a20bcbf8558793ff.
+KB consumers reviewed at 80dcb9796fe94d11136646cc951420aba860178b.
+Existing session.login/member.menu/VPS-list paths and captures target the
+unchanged PHP WebUI, not these React routes. This new React account workflow
+is documented here; the KB contract does not certify it. No PHP source or
+contract/pin change and no wiki publication are part of this preview.
