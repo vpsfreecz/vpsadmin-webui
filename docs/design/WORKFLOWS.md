@@ -868,17 +868,16 @@ returns focus to the nickname. Session length remains separately accessible
 **Default theme (REQ-005/009/040).** In the personal profile, select Auto, Light
 or Dark to save the account default. The profile keeps a rejected choice as a
 draft alongside the saved value and offers Retry. The account editor requires a
-supported signed-in account. When account settings are unavailable, the profile
-still offers a browser theme control.
+supported signed-in account. While loading or unavailable, the row shows the
+corresponding status.
 
 The nickname menu uses the same Auto, Light and Dark icons as the public
-header. The account icon clears the browser choice and follows the saved
-default. The profile also offers Use account theme when an override is active.
-Both controls can clear an active override while the account theme is unavailable.
-The browser then uses Auto until the account theme loads. Saving the account
-default leaves an active browser choice in effect. Reset WebUI preferences clears the
-browser choice on success and keeps the account default, including any legacy
-theme fallback. See [settings storage](CONFIGURATION.md).
+header. Its account icon clears the browser choice and follows the saved
+default. If the account theme is unavailable, the browser uses Auto until
+the account theme loads. Saving the account default leaves an active browser
+choice in effect. Reset WebUI preferences clears the browser choice on success
+and keeps the account default, including any legacy theme fallback.
+See [settings storage](CONFIGURATION.md).
 
 Administrator member editing uses a named Role select instead of a numeric
 privilege input. Choices match the legacy UI: User, Power User, Admin,
@@ -1668,7 +1667,7 @@ Use the common secondary button for both effective-recipient Copy actions, prese
 
 ## Approved account follow-up: ACC-05
 
-Place each preference description below its associated control, in the same named and described group. Preserve selector callbacks, persistence, scope choices and the existing readable synchronization errors.
+Place the UI preferences card’s help under the labels it describes and associate it with the relevant field or group. Preserve selector callbacks, persistence, scope choices and the existing readable synchronization errors.
 
 ## Approved account follow-up: ACC-09
 

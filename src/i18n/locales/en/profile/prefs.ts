@@ -65,8 +65,6 @@ export const enProfile_prefs = {
   "profile.prefs.last_saved": "Last saved",
   "profile.prefs.last_save_error": "Last save error",
   "profile.prefs.theme.account": "Default theme",
-  "profile.prefs.theme.account_desc": "Used after sign-in on browsers that follow your account settings.",
-  "profile.prefs.theme.override": "This browser is using its own theme setting.",
   "profile.prefs.theme.unavailable": "The account theme is unavailable.",
   "profile.prefs.theme.saved": "Saved theme: {theme}",
   "profile.prefs.theme.save_failed": "Could not save the account theme.",

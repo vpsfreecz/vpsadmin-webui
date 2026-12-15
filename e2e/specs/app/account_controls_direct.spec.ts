@@ -102,11 +102,14 @@ for (const actor of [
           name: language === 'cs' ? 'Výchozí vzhled' : 'Default theme',
         });
         await expect(themeField).toHaveValue(theme === 'dark' ? 'light' : 'dark');
-        await expect(themeField).toHaveAccessibleDescription(/.+/);
-        await expect(page.getByTestId('prefs.theme.override')).toBeVisible();
+        await expect(themeField).not.toHaveAttribute('aria-describedby');
+        await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
         const themeRow = page.getByRole('group', {
           name: language === 'cs' ? 'Výchozí vzhled' : 'Default theme', exact: true,
         });
+        await expect(themeRow.getByRole('button', {
+          name: language === 'cs' ? 'Podle nastavení účtu' : 'Use account theme',
+        })).toHaveCount(0);
         await themeRow.evaluate((element) => element.scrollIntoView({ block: 'center' }));
         await themeRow.screenshot({ path: info.outputPath('profile-preferences.png') });
         await openShellNavigation(page);

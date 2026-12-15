@@ -39,6 +39,7 @@ export function ProfilePreferencesCard() {
   const syncModeLabel = profileSyncModeLabel(t, ui.sync.mode);
   const syncStatusLabel = profileSyncStatusLabel(t, ui.sync.status);
   const canSwitchScope = auth.canUseAdminUi;
+  const languageDescriptionId = React.useId();
   const lastLoadedAtLabel = formatDateTime(ui.sync.lastLoadedAt);
   const lastSavedAtLabel = formatDateTime(ui.sync.lastSavedAt);
   const resetDescription = [
@@ -144,8 +145,11 @@ export function ProfilePreferencesCard() {
           <ProfilePreferenceRow
             label={t('settings.language.label')}
             description={t('profile.prefs.language.desc')}
+            descriptionId={languageDescriptionId}
           >
             <Select
+              ariaLabel={t('settings.language.label')}
+              ariaDescribedBy={languageDescriptionId}
               value={ui.settings.language}
               onChange={(e) => {
                 const value = e.target.value;
@@ -229,10 +233,7 @@ export function ProfilePreferencesCard() {
               <div className="font-medium text-muted">
                 {t('profile.prefs.diagnostics.current')}
               </div>
-              <div>
-                {t('settings.theme.browser')}:{' '}
-                <span className="font-medium text-fg">{t(`settings.theme.${ui.settings.theme}`)}</span>
-              </div>
+
               <div>
                 {t('settings.language.label')}:{' '}
                 <span className="font-medium text-fg">{ui.settings.language}</span>

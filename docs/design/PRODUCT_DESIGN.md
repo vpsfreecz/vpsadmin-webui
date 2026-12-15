@@ -265,10 +265,12 @@ closes appropriately and restores focus. Long labels must fit in cs/en.
 Date/time displays use the effective account zone, not a vague server-default
 label; `Europe/Prague` is an example, not a universal replacement. Use consistent
 units for MiB/GiB, duration and CPU percentage. The personal profile uses a
-named native selector for the saved default theme, with help below the field.
-An active browser override has its own indicator and reset action. Language and
-the account default persist through the keyed settings API. Local bootstrap
-keeps appearance continuity and supports public pages without private requests.
+named native selector for the saved default theme. The UI preferences card
+places help beneath the relevant label and aligns the selects in a separate
+desktop column. The nickname menu indicates the browser choice and offers a return
+to the account default. Language and the account default persist through the
+keyed settings API. Local bootstrap keeps appearance continuity and supports
+public pages without private requests.
 
 English and Czech catalog wording follows the vpsAdmin guide selected by this
 repository's locked `vpsadmin` flake input. Account `Login` is distinct from a

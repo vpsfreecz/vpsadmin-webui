@@ -65,8 +65,6 @@ export const csProfile_prefs = {
   "profile.prefs.last_saved": "Naposledy uloženo",
   "profile.prefs.last_save_error": "Poslední chyba uložení",
   "profile.prefs.theme.account": "Výchozí vzhled",
-  "profile.prefs.theme.account_desc": "Použije se po přihlášení v prohlížečích, které se řídí nastavením účtu.",
-  "profile.prefs.theme.override": "V tomto prohlížeči platí vlastní nastavení vzhledu.",
   "profile.prefs.theme.unavailable": "Nastavení vzhledu účtu není dostupné.",
   "profile.prefs.theme.saved": "Uložený vzhled: {theme}",
   "profile.prefs.theme.save_failed": "Nastavení vzhledu účtu se nepodařilo uložit.",

@@ -1,5 +1,5 @@
 import { clickShellControl, openShellNavigation } from '../../helpers/shellNavigation';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 import {
   bootstrapVpsAdminWindow, failEnvelope, installHaveApiMock, jsonFulfill, setUiSettingsLocalStorage,
@@ -26,6 +26,12 @@ function serverUiSettingsConfig() {
       },
     },
   };
+}
+
+async function closeThemeMenu(page: Page) {
+  await page.keyboard.press('Escape');
+  const drawer = page.getByTestId('nav.drawer.close');
+  if (await drawer.isVisible()) await drawer.click();
 }
 
 function encodeSettings(settings: Record<string, unknown>): string {
@@ -105,7 +111,7 @@ test('@pr-smoke @pr-smoke-mobile authenticated UI preferences load from and save
   await page.goto('/app/profile');
   const field = page.getByRole('combobox', { name: 'Default theme' });
   await expect(field).toHaveValue('dark');
-  await expect(page.getByTestId('prefs.theme.override')).toBeVisible();
+  await expect(field).not.toHaveAttribute('aria-describedby');
   await field.selectOption('light');
   await expect(page.getByText('Default theme saved.', { exact: true })).toBeVisible();
   await expect(field).toHaveValue('light');
@@ -114,9 +120,13 @@ test('@pr-smoke @pr-smoke-mobile authenticated UI preferences load from and save
   await page.reload();
   await expect(field).toHaveValue('light');
   await expect(html).not.toHaveAttribute('data-theme');
-  await page.getByTestId('prefs.theme.account').click();
+  await clickShellControl(page, 'shell.user-menu-button');
+  await expect(auto).toHaveAttribute('aria-pressed', 'true');
+  await useAccount.click();
+  await expect(useAccount).toHaveAttribute('aria-pressed', 'true');
   await expect(html).toHaveAttribute('data-theme', 'light');
-  await expect(page.getByTestId('prefs.theme.override')).toHaveCount(0);
+  await closeThemeMenu(page);
+  await expect(field).toHaveValue('light');
 
   await field.selectOption('system');
   await expect(page.getByText('Default theme saved.', { exact: true })).toBeVisible();
@@ -137,19 +147,31 @@ test('an unmarked browser cache yields to Auto after an empty account load', asy
   await bootstrapVpsAdminWindow(page, { sessionToken: 'TEST', webuiNext: serverUiSettingsConfig() });
   await setUiSettingsLocalStorage(page, { language: 'en', theme: 'dark', themeOverride: false });
   const user = { id: 10, login: 'alice', level: 1 };
+  let finishLoad!: () => void;
+  const accountLoad = new Promise<void>((resolve) => { finishLoad = resolve; });
   await installHaveApiMock(page, { user, handlers: {
     'GET users/10': () => ({ user }),
-    'GET webui_user_settings': () => ({ webui_user_settings: [] }),
+    'GET webui_user_settings': async () => {
+      await accountLoad;
+      return { webui_user_settings: [] };
+    },
   } });
   await page.goto('/app/profile');
-  await expect(page.getByRole('combobox', { name: 'Default theme' })).toHaveValue('system');
+  const row = page.getByRole('group', { name: 'Default theme' });
+  try {
+    await expect(row.getByRole('status')).toHaveText('Loading…');
+    await expect(row.getByRole('combobox')).toHaveCount(0);
+  } finally {
+    finishLoad();
+  }
+  await expect(row.getByRole('combobox', { name: 'Default theme' })).toHaveValue('system');
   await expect(page.locator('html')).not.toHaveAttribute('data-theme');
-  await expect(page.getByTestId('prefs.theme.override')).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('vpsadmin.uiSettings.v1')!).themeOverride)).toBeUndefined();
 });
 
 test('a rejected account theme retains a distinguishable draft for deliberate retry', async ({ page }) => {
   await bootstrapVpsAdminWindow(page, { sessionToken: 'TEST', webuiNext: serverUiSettingsConfig() });
-  await setUiSettingsLocalStorage(page, { language: 'en', theme: 'light', themeOverride: true });
+  await setUiSettingsLocalStorage(page, { language: 'en', theme: 'system', themeOverride: true });
   const user = { id: 10, login: 'alice', level: 1 };
   const stored = { id: 1, namespace: 'ui', key: 'theme', value: 'light' };
   const attempts: unknown[] = [];
@@ -175,15 +197,18 @@ test('a rejected account theme retains a distinguishable draft for deliberate re
   try {
     await field.selectOption('dark');
     await expect(field).toBeDisabled();
-    await expect(html).toHaveAttribute('data-theme', 'light');
+    await expect(html).not.toHaveAttribute('data-theme');
 
-    const row = page.getByRole('group', { name: 'Default theme' });
-    const reset = row.getByRole('button', { name: 'Use account theme' });
-    await expect(reset).toBeEnabled();
+    await clickShellControl(page, 'shell.user-menu-button');
+    const reset = page.getByTestId('shell.interface-preferences.theme.account');
+    await expect(reset).toHaveAttribute('aria-pressed', 'false');
     await reset.press('Enter');
-    await expect(reset).toHaveCount(0);
-    await expect(row).toBeFocused();
+    await expect(reset).toBeFocused();
+    await expect(reset).toHaveAttribute('aria-pressed', 'true');
+    await expect(html).toHaveAttribute('data-theme', 'light');
+    await closeThemeMenu(page);
     await expect(field).toBeDisabled();
+    await expect(field).toHaveValue('dark');
     await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('vpsadmin.uiSettings.v1')!).themeOverride)).toBeUndefined();
     await expect.poll(() => attempts).toEqual([{ webui_user_setting: { value: 'dark' } }]);
   } finally {
@@ -194,6 +219,7 @@ test('a rejected account theme retains a distinguishable draft for deliberate re
   await expect(alert).toContainText('Saved theme: Light');
   await expect(field).toHaveValue('dark');
   await expect(field).toHaveAttribute('aria-invalid', 'true');
+  await expect(field).toHaveAccessibleDescription(/Could not save the account theme\..*Saved theme: Light/);
   await expect(html).toHaveAttribute('data-theme', 'light');
   expect(attempts).toEqual([{ webui_user_setting: { value: 'dark' } }]);
 
@@ -278,9 +304,7 @@ test('@pr-smoke @pr-smoke-mobile profile preferences: reset uses a retryable in-
   await expect(page.getByRole('combobox', { name: 'Default theme' })).toHaveValue('dark');
   await clickShellControl(page, 'shell.user-menu-button');
   await page.getByTestId('shell.interface-preferences.theme.light').click();
-  await page.keyboard.press('Escape');
-  const drawer = page.getByTestId('nav.drawer.close');
-  if (await drawer.isVisible()) await drawer.click();
+  await closeThemeMenu(page);
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   await page.getByTestId('profile.prefs.diagnostics').locator('summary').click();
   await page.getByTestId('profile.prefs.reset').click();
@@ -309,7 +333,7 @@ test('@pr-smoke @pr-smoke-mobile profile preferences: reset uses a retryable in-
   const saved = JSON.parse(storedSetting.value);
   expect(saved.theme).toBe('dark');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-  await expect(page.getByTestId('prefs.theme.override')).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('vpsadmin.uiSettings.v1')!).themeOverride)).toBeUndefined();
   expect(saved.sidebarCollapsed).toBe(false);
   expect(saved.tips.sidebarTimeZone).toBe('visible');
 });

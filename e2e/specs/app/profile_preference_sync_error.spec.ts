@@ -91,40 +91,28 @@ for (const { language, theme, level } of variants) {
     }
     await page.getByTestId('profile.prefs.diagnostics').locator('summary').click();
     await expect(page.getByTestId('profile.prefs.retry_load')).toBeEnabled();
-    const themeControl = page.getByRole('combobox', {
-      name: language === 'cs' ? 'Vzhled v prohlížeči' : 'Browser theme',
-    });
-    await expect(themeControl).toHaveAccessibleDescription(
+    const row = page.getByRole('group', { name: language === 'cs' ? 'Výchozí vzhled' : 'Default theme', exact: true });
+    const status = row.getByRole('status');
+    await expect(status).toHaveText(
       language === 'cs' ? 'Nastavení vzhledu účtu není dostupné.' : 'The account theme is unavailable.',
     );
-    await themeControl.focus();
-    await page.keyboard.press('Shift+Tab');
-    await page.keyboard.press('Tab');
-    await expect(themeControl).toBeFocused();
-    await expect(themeControl).toHaveValue(theme);
-    await page.keyboard.press(theme === 'dark' ? 'ArrowUp' : 'ArrowDown');
-    await expect(themeControl).toHaveValue(theme === 'dark' ? 'light' : 'dark');
-    await expect(page.locator('html')).toHaveAttribute('data-theme', theme === 'dark' ? 'light' : 'dark');
-    await expect(error).toHaveText(message);
+    await expect(row.getByRole('combobox')).toHaveCount(0);
+    await expect(row.getByRole('button')).toHaveCount(0);
     await writeFile(info.outputPath('contrast.json'), JSON.stringify(measurements, null, 2));
     await error
       .locator('xpath=ancestor::div[@data-testid="profile.prefs.sync"]')
       .screenshot({ path: info.outputPath('preference-sync-error.png'), scale: 'css' });
 
     const html = page.locator('html');
-    const profileReset = page.getByTestId('prefs.theme.account');
-    const accountLabel = language === 'cs' ? 'Podle nastavení účtu' : 'Use account theme';
-    await expect(profileReset).toHaveAccessibleName(accountLabel);
-    await profileReset.focus();
-    await page.keyboard.press('Enter');
-    await expect(themeControl).toBeFocused();
-    await expect(themeControl).toHaveValue('system');
-    await expect(html).not.toHaveAttribute('data-theme');
-    await expect(profileReset).toHaveCount(0);
-
-    await themeControl.selectOption(theme);
+    await expect(html).toHaveAttribute('data-theme', theme);
     await clickShellControl(page, 'shell.user-menu-button', hasTouch);
     const menu = page.getByTestId('shell.interface-preferences');
+    const otherTheme = theme === 'dark' ? 'light' : 'dark';
+    const otherChoice = menu.getByTestId(`shell.interface-preferences.theme.${otherTheme}`);
+    await otherChoice.press('Enter');
+    await expect(otherChoice).toHaveAttribute('aria-pressed', 'true');
+    await expect(html).toHaveAttribute('data-theme', otherTheme);
+    const accountLabel = language === 'cs' ? 'Podle nastavení účtu' : 'Use account theme';
     const menuReset = menu.getByRole('button', { name: accountLabel });
     await expect(menuReset).toHaveAttribute('aria-pressed', 'false');
     await expect(menuReset).toHaveAttribute('title', accountLabel);

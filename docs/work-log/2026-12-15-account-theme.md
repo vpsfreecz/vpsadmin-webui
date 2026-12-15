@@ -40,3 +40,9 @@ Synthetic unit coverage exercises credential replacement, stale responses,
 same-session renewal, owner checks and canonical readback. Legacy automatic
 expiry retains its existing shared-storage cleanup. Shared localStorage can
 still change between the final check and removal during a simultaneous login.
+
+## Profile layout follow-up
+
+The profile shows the saved account theme. The nickname menu handles browser
+choices and Use account theme. Language help sits under its label. The
+selects align on desktop and stack below their labels on narrow screens.
