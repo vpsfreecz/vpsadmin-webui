@@ -1,3 +1,7 @@
+## 2026-12-15 — Account feedback preview integration
+
+[Selected scope, conflict decisions and verification limits](docs/work-log/2026-12-15-account-feedback-preview.md).
+
 ## 2026-12-15 — Expose Sign in as user directly on the member header
 
 REQ-040: direct screenshot feedback, preserving existing authentication and
