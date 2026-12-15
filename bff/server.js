@@ -9,6 +9,7 @@
  */
 
 const { createHmac } = require('node:crypto');
+const { accountLoginHint, registerAccountSwitch } = require('./account-switch');
 const express = require('express');
 const { passkeyDestinations, renderPasskeyPage, setPasskeyHeaders } = require('./passkey-page');
 const session = require('express-session');
@@ -101,9 +102,8 @@ async function oauthTokenRequest(params, clientIp) {
   return validateOAuthTokenResponse(data);
 }
 
-async function oauthRevokeToken(token) {
-  if (!OAUTH_REVOKE_URL) return;
-  if (!token) return;
+async function oauthRevokeToken(token, closeSso = false) {
+  if (!OAUTH_REVOKE_URL || !token) return false;
 
   try {
     const body = new URLSearchParams({
@@ -112,7 +112,8 @@ async function oauthRevokeToken(token) {
       client_secret: OAUTH_CLIENT_SECRET,
     });
 
-    await fetchLimitedResponseText(
+    if (closeSso) body.set('close_sso', '1');
+    const { response } = await fetchLimitedResponseText(
       OAUTH_REVOKE_URL,
       {
         method: 'POST',
@@ -124,8 +125,9 @@ async function oauthRevokeToken(token) {
         maxBytes: OAUTH_RESPONSE_MAX_BYTES,
       },
     );
+    return response.ok;
   } catch {
-    // best-effort
+    return false;
   }
 }
 
@@ -310,6 +312,15 @@ const loginRateLimit = createFixedWindowRateLimiter({
   max: LOGIN_RATE_LIMIT_MAX,
 });
 
+registerAccountSwitch(app, {
+  rateLimit: loginRateLimit,
+  webOrigin: new URL(OAUTH_REDIRECT_URI).origin,
+  cookieName: SESSION_COOKIE_NAME,
+  canRevoke: Boolean(OAUTH_REVOKE_URL),
+  revoke: oauthRevokeToken,
+  freshOAuth: ensureFreshToken,
+});
+
 app.get('/oauth/login', loginRateLimit, async (req, res) => {
   const nextPath = sanitizeNext(req.query.next);
   res.setHeader('cache-control', 'no-store');
@@ -335,6 +346,8 @@ app.get('/oauth/login', loginRateLimit, async (req, res) => {
   u.searchParams.set('response_type', 'code');
   u.searchParams.set('scope', OAUTH_SCOPE);
   u.searchParams.set('state', state.value);
+  const userHint = accountLoginHint(req.query.user);
+  if (userHint) u.searchParams.set('user', userHint);
   if (OAUTH_TYPE) u.searchParams.set('type', OAUTH_TYPE);
 
   res.redirect(u.toString());

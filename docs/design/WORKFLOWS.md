@@ -2363,3 +2363,17 @@ chains to warn on a VPS row or card. The Failed filter uses current object state
 Keep active transaction locks, current disk/object severity, OOM links and neutral
 stopped VPS. Danger is visible in badges and the dot, without a full red background.
 Tasks and scoped transaction/activity history retain their original states and links.
+
+
+### Explicit account switching and remembered login names (2026-12-15)
+
+REQ-007. The nickname menu offers Switch account separately from ordinary logout.
+POST the same-origin BFF endpoint, refresh an expiring access token, require its successful revoke with close_sso=1
+as PHP logoutAndSwitchUser does, and then revoke its refresh token best-effort, then start a fresh OAuth attempt. Forward only a bounded
+user login hint, a local return path and allowlisted theme preferences. Never
+replace a healthy login just to open another window. Failed access-token revocation cannot be
+presented as a successful switch; retain the local login and use localized recovery.
+Browser history stores only up to eight login names and last-use times per API,
+expires after seven days, and offers forgetting. Do not store credentials there
+or record the target identity during impersonation. The runtime package explicitly
+includes the new BFF module; no dependency or API/SDK change is needed.

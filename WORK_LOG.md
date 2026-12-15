@@ -1,3 +1,8 @@
+## 2026-12-15 — Explicit account switching and remembered login names
+
+REQ-007: direct screenshot feedback, preserving existing authentication and
+permission boundaries. [Scope and verification](docs/work-log/2026-12-15-account-switch.md).
+
 ## 2026-12-15 — Separate VPS health from historical failures
 
 REQ-074: remove historical failure polling/badges and full red VPS row/card fill,

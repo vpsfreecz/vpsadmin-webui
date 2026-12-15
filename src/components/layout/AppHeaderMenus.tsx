@@ -1,3 +1,4 @@
+import { AccountSwitcher, useAccountSwitcher } from './AccountSwitcher';
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, ChevronDown, Clock3, ShieldCheck, WifiOff } from 'lucide-react';
@@ -229,6 +230,7 @@ export function AppUserMenu(props: Pick<AppHeaderProps,
     theme, language, onSetTheme, onSetLanguage,
     onGoToOtherMode, onGoToProfile, loginLogoutHref,
   } = props;
+  const accountSwitcher = useAccountSwitcher(authLogin);
   const roleDescriptionId = useId();
   const scopeId = useId();
   const showScope = canSwitchMode && authRole === 'admin';
@@ -364,6 +366,7 @@ export function AppUserMenu(props: Pick<AppHeaderProps,
             >
               {t('user_menu.account')}
             </button>
+            <AccountSwitcher model={accountSwitcher} t={t} />
             <a
               href={loginLogoutHref}
               className="flex min-h-11 items-center rounded-md px-2 text-sm text-fg hover:bg-surface-2 md:min-h-9 [@media(any-pointer:coarse)]:min-h-11"

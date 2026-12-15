@@ -17,6 +17,21 @@ const COPY = {
   },
 };
 
+const SWITCH_COPY = {
+  cs: {
+    ...COPY.cs,
+    title: 'Přepnutí účtu se nezdařilo',
+    message: 'Přepnutí účtu se nepodařilo dokončit. Vrať se do účtu a zkus to znovu.',
+    retry: 'Zpět do účtu',
+  },
+  en: {
+    ...COPY.en,
+    title: 'Account switch failed',
+    message: 'The account switch could not be completed. Return to your account and try again.',
+    retry: 'Back to account',
+  },
+};
+
 function preferredLanguage(value) {
   if (typeof value !== 'string') return 'en';
 
@@ -59,8 +74,10 @@ function setOAuthRecoverySecurityHeaders(res) {
   );
 }
 
-function renderOAuthErrorPage(language) {
-  const copy = COPY[language] || COPY.en;
+function renderOAuthErrorPage(language, _preference, accountSwitch = false) {
+  const copies = accountSwitch ? SWITCH_COPY : COPY;
+  const copy = copies[language] || copies.en;
+  const retryHref = accountSwitch ? '/app' : '/oauth/login?next=%2Fapp';
 
   return `<!doctype html>
 <html lang="${copy.lang}">
@@ -189,7 +206,7 @@ function renderOAuthErrorPage(language) {
       <h1 id="oauth-error-title">${copy.title}</h1>
       <p>${copy.message}</p>
       <nav class="actions" aria-label="${copy.title}">
-        <a class="primary" href="/oauth/login?next=%2Fapp">${copy.retry}</a>
+        <a class="primary" href="${retryHref}">${copy.retry}</a>
         <a href="/">${copy.status}</a>
       </nav>
     </main>
