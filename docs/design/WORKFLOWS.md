@@ -2388,3 +2388,14 @@ Switching back to My, including the scope-toast action, updates that account cho
 An impersonated context starts in My and never overwrites the operator preference;
 another login cannot inherit it. Blocked storage must not break manual navigation.
 This is a browser/account preference, not a new server-side setting or privilege.
+
+
+### Expose Sign in as user directly on the member header (2026-12-15)
+
+REQ-040. Provide Sign in as user on an administrator's selected-member header as well as
+the existing Security tab. Both reuse one control and confirmation, with the target
+login/ID and required reason. The API issues and authorizes the target user_session;
+retain the existing 20-minute renewable token and all base-session binding checks.
+Clear operator query caches before loading the target My overview. The banner ends
+the borrowed session, clears its state/cache and returns to the saved operator path.
+No fabricated role switch, alternate credentials, API change or nested impersonation.

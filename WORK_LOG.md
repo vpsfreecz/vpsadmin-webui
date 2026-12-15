@@ -1,3 +1,8 @@
+## 2026-12-15 — Expose Sign in as user directly on the member header
+
+REQ-040: direct screenshot feedback, preserving existing authentication and
+permission boundaries. [Scope and verification](docs/work-log/2026-12-15-member-impersonation-entry.md).
+
 ## 2026-12-15 — Remember My and All objects for each browser account
 
 REQ-001: direct screenshot feedback, preserving existing authentication and

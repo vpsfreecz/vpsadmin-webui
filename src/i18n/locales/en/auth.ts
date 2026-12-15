@@ -205,7 +205,7 @@ export const enAuth = {
   'security.impersonation.oauth_required.title': 'OAuth2 required',
   'security.impersonation.oauth_required.body': 'Impersonation is available only when you are signed in via OAuth2.',
   'security.impersonation.body': 'Creates a short-lived token session for this user and switches the UI to user mode.',
-  'security.impersonation.open': 'Impersonate user',
+  'security.impersonation.open': 'Sign in as user',
   'security.impersonation.validation.reason_required': 'Enter a reason.',
   'security.impersonation.validation.bad_token': 'Unexpected response while creating a session token.',
   'security.impersonation.toast.failed.title': 'Impersonation failed',

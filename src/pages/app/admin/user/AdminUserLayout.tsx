@@ -1,3 +1,4 @@
+import { UserImpersonationControl } from '../../../../components/user/UserImpersonationControl';
 import React from 'react';
 import { Link, Outlet, useOutletContext, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -136,6 +137,7 @@ export function AdminUserLayout() {
               actions={
                 <div className="flex w-full flex-wrap items-center gap-2 xl:max-w-xl xl:justify-end">
                   <CopyButton text={title} size="md" />
+                  {auth.role === 'admin' ? <UserImpersonationControl userId={u.id} user={u} testIdPrefix="admin.user" view="button" /> : null}
                   <LinkButton
                     to={`${basePath}/vps?user=${u.id}`}
                     variant="secondary"
