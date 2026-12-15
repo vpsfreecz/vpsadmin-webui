@@ -181,7 +181,7 @@ export function UserImpersonationControl(props: {
         testId={`${prefix}.impersonation.modal`}
       >
         <div className="space-y-3">
-          <div className="text-sm font-semibold" data-testid={prefix + '.impersonation.modal.target'}>
+          <div className="text-sm font-semibold [overflow-wrap:anywhere]" data-testid={prefix + '.impersonation.modal.target'}>
             {user?.login ?? t('common.na')} <span className="text-muted">#{props.userId}</span>
           </div>
           <Alert variant="warn" title={t('security.impersonation.modal.warning.title')}>
