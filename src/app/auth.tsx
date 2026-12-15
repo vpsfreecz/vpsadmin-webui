@@ -8,6 +8,7 @@ import { clearStoredOAuthToken } from '../lib/auth/tokenStore';
 import { HaveApiError, isExpiredSessionError, SESSION_EXPIRED_EVENT } from '../lib/api/apiErrors';
 import { markSessionExpiredNotice } from '../lib/auth/sessionExpiredNotice';
 import { getBffSessionKey } from '../lib/auth/bffSession';
+import { authSessionGeneration, isCurrentAuthSession, ownsIdleExpiry } from '../lib/auth/requestSession';
 import { bindBffImpersonationToSession, browserSessionStorage } from '../lib/auth/impersonation';
 import { selectedRuntimeMode } from './runtimeMode';
 import { readSessionIdleLimitSeconds } from '../lib/auth/idleSession';
@@ -20,6 +21,7 @@ export type AuthStatus = 'anonymous' | 'expired' | 'loading' | 'authenticated' |
 export interface AuthContextValue {
   status: AuthStatus;
   user?: User;
+  sessionGeneration?: number;
   role: UserRole;
   canUseAdminUi: boolean;
   error?: unknown;
@@ -79,17 +81,32 @@ export function AuthProvider(props: {
   redirectExpiredSessions?: boolean;
 }) {
   const cfg = getRuntimeConfig();
+  const sessionGeneration = authSessionGeneration(cfg);
   const queryClient = useQueryClient();
   const [sessionExpired, setSessionExpired] = useState(false);
   const [reauthenticationRequired, setReauthenticationRequired] = useState(false);
+  const [, refreshSharedSession] = useState(sessionGeneration);
   const redirectExpiredSessions = props.redirectExpiredSessions ?? true;
 
   const enabled = cfg.auth.kind !== 'none';
+  const observeSharedSession = selectedRuntimeMode() === 'legacy' && cfg.oauth2.storage === 'local';
+
+  useEffect(() => {
+    if (!observeSharedSession) return;
+    const refresh = () => {
+      const current = authSessionGeneration();
+      if (current !== sessionGeneration) refreshSharedSession(current);
+    };
+    window.addEventListener('storage', refresh);
+    refresh();
+    return () => window.removeEventListener('storage', refresh);
+  }, [observeSharedSession, sessionGeneration]);
 
   const expireSession = useCallback(() => {
     if (typeof window === 'undefined') return;
-    setReauthenticationRequired(true);
     const currentCfg = getRuntimeConfig();
+    if (!isCurrentAuthSession(sessionGeneration, currentCfg)) return;
+    setReauthenticationRequired(true);
     clearStoredOAuthToken(currentCfg.oauth2.storage);
 
     if (window.vpsAdmin) {
@@ -114,7 +131,7 @@ export function AuthProvider(props: {
     if (current !== target) {
       hardReplace(target);
     }
-  }, [queryClient, redirectExpiredSessions]);
+  }, [queryClient, redirectExpiredSessions, sessionGeneration]);
 
   useEffect(() => {
     if (!enabled) return;
@@ -126,8 +143,8 @@ export function AuthProvider(props: {
   }, [enabled, expireSession]);
 
   const q = useQuery({
-    queryKey: ['user', 'current'],
-    queryFn: async () => (await fetchCurrentUser()).data,
+    queryKey: ['user', 'current', sessionGeneration],
+    queryFn: async ({ signal }) => (await fetchCurrentUser(sessionGeneration, signal)).data,
     enabled,
     retry: false,
     staleTime: 60_000,
@@ -153,10 +170,12 @@ export function AuthProvider(props: {
 
   const idleDeadline = useIdleSession(
     readSessionIdleLimitSeconds(q.data?.preferred_session_length),
-    enabled && q.data ? String(q.data.id) : undefined,
+    enabled && q.data ? sessionGeneration : undefined,
     getBffSessionKey(),
-    () => {
-      clearStoredOAuthToken(cfg.oauth2.storage);
+    (timerGeneration) => {
+      const currentCfg = getRuntimeConfig();
+      if (!ownsIdleExpiry(timerGeneration, currentCfg)) return;
+      if (currentCfg.auth.kind !== 'none') clearStoredOAuthToken(currentCfg.oauth2.storage);
       if (selectedRuntimeMode() === 'bff') {
         bindBffImpersonationToSession(null, browserSessionStorage());
         if (window.vpsAdmin) window.vpsAdmin.accessToken = undefined;
@@ -269,6 +288,7 @@ export function AuthProvider(props: {
     return {
       status: 'authenticated',
       user: q.data,
+      sessionGeneration,
       role,
       canUseAdminUi: canUseAdminUi(role),
       loginUrl,
@@ -282,6 +302,7 @@ export function AuthProvider(props: {
     q.isError,
     q.data,
     q.error,
+    sessionGeneration,
     sessionExpired,
     loginUrl,
     logoutUrl,

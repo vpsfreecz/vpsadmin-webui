@@ -107,8 +107,15 @@ export async function resolveApiContext(): Promise<{
 }
 
 /** Auth and language are read on every dispatch; callers use generated operations. */
-export async function getApi(): Promise<VpsAdminApi> {
+export async function getApi(sessionGeneration?: number): Promise<VpsAdminApi> {
   const context = await resolveApiContext();
+  if (sessionGeneration !== undefined) {
+    const { baseUrl, metaNamespace, description } = context;
+    return createClient({
+      metaNamespace,
+      execute: spec => executeApiRequest(baseUrl, 'authenticated', spec, description, sessionGeneration),
+    });
+  }
   return binding(context.baseUrl, 'authenticated', context.metaNamespace, context.description);
 }
 

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { apiWire, installHaveApiXhr } from '../../test/haveapiXhr';
+import { authSessionGeneration } from '../auth/requestSession';
 import { fetchWebuiPreferences, fetchWebuiUserSetting, saveWebuiAccountTheme, saveWebuiUserSetting } from './webuiUserSettings';
 
 const preferencesOptions = () => ({ signal: new AbortController().signal, includeAccountTheme: true });
@@ -7,6 +8,7 @@ const preferencesOptions = () => ({ signal: new AbortController().signal, includ
 function fixture(path = '/webui_user_settings', response: unknown = { webui_user_setting: {} }) {
   window.vpsAdmin = {
     api: { url: 'https://settings.example.test/mounted', version: 'v7.0' },
+    sessionToken: 'settings-fixture',
     description: { meta: { namespace: '_meta' } },
     webuiNext: { uiSettings: { server: { path } } },
   };
@@ -91,6 +93,44 @@ describe('generated settings operations', () => {
 });
 
 describe('account appearance', () => {
+  it('rejects a changed session after anonymous SDK discovery and before Set', async () => {
+    const respond = fixture();
+    window.vpsAdmin!.description = undefined;
+    const scope = { sessionGeneration: authSessionGeneration(), userId: 17 };
+    respond.mockImplementationOnce(async () => {
+      window.vpsAdmin!.sessionToken = 'replacement';
+      return new Response(JSON.stringify({ status: true, response: { meta: { namespace: '_meta' } } }), { status: 200 });
+    });
+    await expect(saveWebuiAccountTheme('dark', { scope })).rejects.toMatchObject({ phase: 'pre-dispatch' });
+    expect(respond).toHaveBeenCalledOnce();
+    expect(respond.mock.calls[0]?.[1]?.method).toBe('OPTIONS');
+  });
+
+  it.each([{ id: 17 }, { login: 'partial' }, undefined])('accepts a matching or omitted owner %j in Index and Set', async (user) => {
+    const row = { namespace: 'ui', key: 'theme', value: 'dark', user };
+    const respond = fixture('/webui_user_settings', { webui_user_settings: [row] });
+    const scope = { sessionGeneration: authSessionGeneration(), userId: 17 };
+    await expect(fetchWebuiPreferences('ui', 'settings', { ...preferencesOptions(), scope })).resolves.toMatchObject({ accountTheme: 'dark' });
+    respond.mockImplementationOnce(async () => new Response(JSON.stringify({ status: true, response: {
+      webui_user_setting: row,
+    } }), { status: 200 }));
+    await expect(saveWebuiAccountTheme('dark', { scope })).resolves.toBeUndefined();
+  });
+
+  it.each([18, '17', null])('rejects mismatched or invalid supplied owner ID %j in Index and Set', async (id) => {
+    const row = { namespace: 'ui', key: 'theme', value: 'dark', user: { id } };
+    const respond = fixture('/webui_user_settings', { webui_user_settings: [row] });
+    const scope = { sessionGeneration: authSessionGeneration(), userId: 17 };
+    await expect(fetchWebuiPreferences('ui', 'settings', { ...preferencesOptions(), scope })).rejects.toMatchObject({
+      phase: 'post-dispatch', result: { httpStatus: 200 },
+    });
+    respond.mockImplementationOnce(async () => new Response(JSON.stringify({ status: true, response: {
+      webui_user_setting: row,
+    } }), { status: 200 }));
+    await expect(saveWebuiAccountTheme('dark', { scope })).rejects.toMatchObject({ phase: 'post-dispatch', result: { httpStatus: 200 } });
+    expect(respond).toHaveBeenCalledTimes(2);
+  });
+
   it('uses one bounded namespace Index and reads the exact aggregate and canonical rows', async () => {
     const respond = fixture('/webui_user_settings', {
       webui_user_settings: [
@@ -154,14 +194,14 @@ describe('account appearance', () => {
   it('rejects non-preferences before dispatch', async () => {
     const respond = fixture();
     const invalid = 'auto' as Parameters<typeof saveWebuiAccountTheme>[0];
-    await expect(saveWebuiAccountTheme(invalid, preferencesOptions().signal)).rejects.toMatchObject({ phase: 'pre-dispatch' });
+    await expect(saveWebuiAccountTheme(invalid, preferencesOptions())).rejects.toMatchObject({ phase: 'pre-dispatch' });
     expect(respond).not.toHaveBeenCalled();
   });
 
   it.each([['system', 'auto'], ['light', 'light'], ['dark', 'dark']] as const)(
     'sends the raw scalar for %s and accepts the matching receipt', async (theme, value) => {
       const respond = fixture('/webui_user_settings/', { webui_user_setting: { namespace: 'ui', key: 'theme', value } });
-      await saveWebuiAccountTheme(theme, preferencesOptions().signal);
+      await saveWebuiAccountTheme(theme, preferencesOptions());
       const [url, init] = respond.mock.calls[0]!;
       expect(new URL(String(url)).pathname).toBe('/mounted/v7.0/webui_user_settings/ui/theme');
       expect(init?.method).toBe('PUT');
@@ -176,7 +216,7 @@ describe('account appearance', () => {
     { namespace: 'ui', key: 'theme', value: '"light"' },
   ])('rejects a mismatched account save receipt without replay (%j)', async (row) => {
     const respond = fixture('/webui_user_settings', { webui_user_setting: row });
-    await expect(saveWebuiAccountTheme('light', preferencesOptions().signal)).rejects.toMatchObject({
+    await expect(saveWebuiAccountTheme('light', preferencesOptions())).rejects.toMatchObject({
       phase: 'post-dispatch', result: { httpStatus: 200 },
     });
     expect(respond).toHaveBeenCalledOnce();
@@ -185,7 +225,7 @@ describe('account appearance', () => {
   it('does not replay a rejected account save', async () => {
     const respond = fixture();
     respond.mockImplementation(async () => new Response(JSON.stringify({ status: false, message: 'denied', response: {} }), { status: 403 }));
-    await expect(saveWebuiAccountTheme('dark', preferencesOptions().signal)).rejects.toThrow('denied');
+    await expect(saveWebuiAccountTheme('dark', preferencesOptions())).rejects.toThrow('denied');
     expect(respond).toHaveBeenCalledOnce();
   });
 });

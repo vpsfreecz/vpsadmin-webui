@@ -16,8 +16,10 @@ import type { CreateUserPayload, FetchUsersOpts, User, UserCompatPagination } fr
 
 export type { CreateUserPayload, FetchUsersOpts, User, UserCompatPagination } from './userTypes';
 
-export async function fetchCurrentUser() {
-  return narrowApiResult(await (await getApi()).user.current({}), readUser, 'users#current');
+export async function fetchCurrentUser(sessionGeneration?: number, signal?: AbortSignal) {
+  const api = await getApi(sessionGeneration);
+  signal?.throwIfAborted();
+  return narrowApiResult(await api.user.current(signal ? { signal } : {}), readUser, 'users#current');
 }
 
 interface RawFetchUsersOpts {

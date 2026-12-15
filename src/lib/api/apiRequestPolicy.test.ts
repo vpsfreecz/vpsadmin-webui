@@ -4,9 +4,11 @@ import { HaveApiError, isAmbiguousMutationError, SESSION_EXPIRED_EVENT } from '.
 import { executeApiRequest } from './apiRequestPolicy';
 import { executeHaveApiRequest } from './haveapiRequestClient';
 import { recoverBffSession } from '../auth/bffSession';
+import { authSessionGeneration } from '../auth/requestSession';
+import * as runtime from '../../app/config';
 
 vi.mock('./haveapiRequestClient', () => ({ executeHaveApiRequest: vi.fn() }));
-vi.mock('../auth/bffSession', () => ({ recoverBffSession: vi.fn() }));
+vi.mock('../auth/bffSession', () => ({ recoverBffSession: vi.fn(), getBffSessionKey: () => undefined }));
 const receipt = { data: false, meta: { total_count: 0, custom: null }, envelope: { status: true, response: false }, httpStatus: 202 };
 beforeEach(() => {
   window.vpsAdmin = {
@@ -17,7 +19,7 @@ beforeEach(() => {
   vi.mocked(executeHaveApiRequest).mockReset().mockResolvedValue(receipt);
   vi.mocked(recoverBffSession).mockReset();
 });
-afterEach(() => { window.vpsAdmin = undefined; document.documentElement.lang = ''; });
+afterEach(() => { window.vpsAdmin = undefined; document.documentElement.lang = ''; vi.restoreAllMocks(); });
 const base = 'https://api.example.test/mounted/v7.0';
 function unauthorized() {
   const error = new HaveApiError({ status: false, message: 'Unauthorized' }, undefined, 401);
@@ -26,6 +28,56 @@ function unauthorized() {
 }
 
 describe('complete generated request policy', () => {
+  it('rejects a stale session before sending the operation', async () => {
+    const generation = authSessionGeneration();
+    window.vpsAdmin!.accessToken = 'replacement';
+    await expect(executeApiRequest(base, 'authenticated', { method: 'PUT', path: '/things' }, undefined, generation))
+      .rejects.toMatchObject({ phase: 'pre-dispatch' });
+    expect(executeHaveApiRequest).not.toHaveBeenCalled();
+  });
+
+  it('uses the checked auth snapshot for headers and discards a stale successful receipt', async () => {
+    const config = runtime.getRuntimeConfig();
+    const generation = authSessionGeneration(config);
+    const replacement = { ...config, auth: { kind: 'oauth2', accessToken: 'replacement' } } as const;
+    vi.spyOn(runtime, 'getRuntimeConfig').mockReturnValueOnce(config).mockReturnValue(replacement);
+    await expect(executeApiRequest(base, 'authenticated', { method: 'PUT', path: '/things' }, undefined, generation))
+      .rejects.toMatchObject({ phase: 'post-dispatch' });
+    expect(executeHaveApiRequest).toHaveBeenCalledExactlyOnceWith(base, 'authenticated', expect.objectContaining({
+      headers: expect.objectContaining({ 'X-Token': 'old' }),
+    }));
+  });
+
+  it('does not renew or expire the current login for an obsolete 401', async () => {
+    const generation = authSessionGeneration();
+    const expired = vi.fn();
+    window.addEventListener(SESSION_EXPIRED_EVENT, expired);
+    try {
+      vi.mocked(executeHaveApiRequest).mockImplementationOnce(async () => {
+        window.vpsAdmin!.accessToken = 'replacement';
+        throw unauthorized();
+      });
+      await expect(executeApiRequest(base, 'authenticated', { method: 'GET', path: '/things' }, undefined, generation))
+        .rejects.toMatchObject({ phase: 'post-dispatch' });
+      expect(executeHaveApiRequest).toHaveBeenCalledOnce();
+      expect(recoverBffSession).not.toHaveBeenCalled();
+      expect(expired).not.toHaveBeenCalled();
+    } finally { window.removeEventListener(SESSION_EXPIRED_EVENT, expired); }
+  });
+
+  it('does not retry a scoped read after the login changes during recovery', async () => {
+    const generation = authSessionGeneration();
+    vi.mocked(executeHaveApiRequest).mockRejectedValueOnce(unauthorized());
+    vi.mocked(recoverBffSession).mockImplementationOnce(async () => {
+      window.vpsAdmin!.accessToken = 'replacement';
+      return true;
+    });
+    await expect(executeApiRequest(base, 'authenticated', { method: 'GET', path: '/things' }, undefined, generation))
+      .rejects.toMatchObject({ phase: 'post-dispatch' });
+    expect(recoverBffSession).toHaveBeenCalledOnce();
+    expect(executeHaveApiRequest).toHaveBeenCalledOnce();
+  });
+
   it('forwards output namespace, metadata, headers, signal and timeout without projecting the receipt', async () => {
     const controller = new AbortController();
     const spec: RequestSpec = {

@@ -18,6 +18,18 @@ beforeEach(() => {
 afterEach(() => { window.vpsAdmin = undefined; });
 
 describe('generated client bindings', () => {
+  it('keeps the session expectation off the shared generated client', async () => {
+    vi.mocked(executeApiRequest).mockResolvedValue(receipt([]));
+    const shared = await getApi();
+    const scoped = await getApi(17);
+    expect(scoped).not.toBe(shared);
+    expect(await getApi()).toBe(shared);
+    await scoped.vps.index();
+    await shared.vps.index();
+    expect(vi.mocked(executeApiRequest).mock.calls[0]?.[4]).toBe(17);
+    expect(vi.mocked(executeApiRequest).mock.calls[1]).toHaveLength(4);
+  });
+
   it('constructs clients and rejects invalid operation input without dispatch or discovery', async () => {
     const api = await getApi();
     expect(getPublicApi()).not.toBe(api);

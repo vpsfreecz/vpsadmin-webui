@@ -19,7 +19,7 @@ claims. Local adapter tests verify serialization, not deployed backend capabilit
 
 | Contract | Implemented/required behavior | Evidence and caution |
 | --- | --- | --- |
-| UI settings | Generated Index filters by namespace/key and Set writes the JSON-string value at `/webui_user_settings/{namespace}/{key}`. Only the canonical configured resource path (optional trailing slashes) is supported; invalid paths fail before binding/dispatch. Namespace/key are encoded once by the generated client. | [adapter](../../src/lib/api/webuiUserSettings.ts); collection PUT + POST fallback caused the persistence bug fixed by PR519. |
+| UI settings | Generated Index filters by namespace and may filter by key. Set writes the other preferences as a JSON string and `ui/theme` as a raw `auto`, `light` or `dark` string. The provider checks any owner ID returned by Index or Set against the authenticated user. Namespace and key use the generated keyed path. The adapter accepts `/webui_user_settings` with optional trailing slashes. | [Adapter](../../src/lib/api/webuiUserSettings.ts) · [Account and browser preferences](CONFIGURATION.md#account-theme-and-browser-cache) |
 | Session JSON | Same-origin JSON with accessToken, sessionKey, sessionExpiresAt; anonymous values null; no secrets in executable config. | [server](../../bff/server.js), [auth](../../src/app/auth.tsx); retain origin/security checks. |
 | New OAuth session identity | The authorization-code exchange sends one validated callback `req.ip` in `Client-IP` and exact `User-Agent: vpsadmin-webui`; invalid IP fails before provider contact. Refresh and revocation use that User-Agent without Client-IP. | [BFF contract](../../bff/README.md), [server](../../bff/server.js); this describes new session metadata, not retroactive changes or browser authorization identity. |
 | Resource overrides | Explicit admin override only where backend action supports it. | PR503; do not infer that every create/edit endpoint accepts one universal flag. |
@@ -85,6 +85,14 @@ configured metadata first, then valid supplied metadata or a namespace already
 discovered anonymously for the same API base; they do not discard custom
 metadata receipts or start discovery on behalf of a public operation. BFF session and
 OAuth requests remain separate protocols.
+
+The current-user lookup and its settings requests share an in-memory session
+generation. This keeps cached account data tied to the login that fetched it.
+The executor checks the generation against the same runtime configuration it
+uses for the auth header, then checks it again before accepting a result or
+handling a session error. Same-session BFF renewal keeps the generation. When
+a settings write has an uncertain result, an exact readback of `ui/theme` in
+that session can confirm it. A legacy fallback or default cannot confirm a write.
 
 A supplied window description or configured auth header and metadata namespace
 avoids discovery. Otherwise generated anonymous `api.describe()` reads the root

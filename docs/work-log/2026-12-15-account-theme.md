@@ -25,3 +25,18 @@ and [verification entries](../design/EVIDENCE_MATRIX.md).
 Browser fixtures use synthetic profiles and intercepted API calls. Real
 cross-WebUI persistence, backend capability and live deployment remain
 separate verification steps.
+
+## Review correction
+
+The current-user cache and settings requests now share an in-memory session
+generation. The request policy compares it with the configuration used to
+send the auth header. A stale response is discarded before it can apply a
+preference or expire a replacement login. Same-session BFF renewal still
+supports safe read retry. A failed theme acknowledgement can count as success
+when a read in the same session confirms the exact canonical value, without
+sending another write.
+
+Synthetic unit coverage exercises credential replacement, stale responses,
+same-session renewal, owner checks and canonical readback. Legacy automatic
+expiry retains its existing shared-storage cleanup. Shared localStorage can
+still change between the final check and removal during a simultaneous login.

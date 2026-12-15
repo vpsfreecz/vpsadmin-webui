@@ -3,17 +3,22 @@ import { startIdleSession } from './idleSession';
 
 export function useIdleSession(
   seconds: number | null,
-  identity: string | undefined,
+  sessionGeneration: number | undefined,
   sessionKey: string | undefined,
-  onExpire: () => void
+  onExpire: (sessionGeneration: number) => void
 ): number | undefined {
   const [deadline, setDeadline] = useState<number>();
   const expire = useRef(onExpire);
   expire.current = onExpire;
   useEffect(() => {
     setDeadline(undefined);
-    if (!identity || seconds === null || seconds <= 0) return;
-    return startIdleSession({ seconds, sessionKey, onDeadline: setDeadline, onExpire: () => expire.current() });
-  }, [seconds, identity, sessionKey]);
+    if (sessionGeneration === undefined || seconds === null || seconds <= 0) return;
+    return startIdleSession({
+      seconds,
+      sessionKey,
+      onDeadline: setDeadline,
+      onExpire: () => expire.current(sessionGeneration),
+    });
+  }, [seconds, sessionGeneration, sessionKey]);
   return deadline;
 }

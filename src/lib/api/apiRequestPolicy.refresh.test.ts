@@ -3,7 +3,9 @@ import { installHaveApiXhr } from '../../test/haveapiXhr';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { loadBffRuntimeSession } from '../../app/runtimeBootstrap';
 import { rememberBffSession } from '../auth/bffSession';
+import { authSessionGeneration } from '../auth/requestSession';
 import { isExpiredSessionError, isAmbiguousMutationError, SESSION_EXPIRED_EVENT } from './apiErrors';
+import { executeApiRequest } from './apiRequestPolicy';
 
 const key = 'a'.repeat(64);
 const sessionUrl = new URL('/session.json', window.location.href).href;
@@ -27,6 +29,29 @@ afterEach(() => {
 });
 
 describe('BFF request recovery', () => {
+  it.each(['GET', 'PUT'])('preserves the scoped login through same-key renewal for %s', async method => {
+    setup();
+    const generation = authSessionGeneration();
+    const respond = vi.fn(async (url: string, init?: RequestInit) => {
+      if (url === sessionUrl) return json({ sessionKey: key, accessToken: 'new' });
+      return (init?.headers as Record<string, string>)['X-Token'] === 'old'
+        ? denied() : json({ status: true, response: { things: [1] } });
+    });
+    installHaveApiXhr(respond);
+    vi.stubGlobal('fetch', respond);
+    const pending = executeApiRequest('https://api.example.test/v7.0', 'authenticated', {
+      method, path: '/things',
+    }, undefined, generation);
+    if (method === 'GET') {
+      await expect(pending).resolves.toMatchObject({ data: { things: [1] } });
+    } else {
+      await expect(pending).rejects.toMatchObject({ message: expect.stringMatching(/session was renewed|Přihlášení bylo obnoveno/) });
+    }
+    expect(authSessionGeneration()).toBe(generation);
+    expect(respond.mock.calls.filter(([url]) => url === sessionUrl)).toHaveLength(1);
+    expect(respond.mock.calls.filter(([url]) => url !== sessionUrl)).toHaveLength(method === 'GET' ? 2 : 1);
+  });
+
   it('uses the session fingerprint registered by actual runtime bootstrap', async () => {
     setup(); rememberBffSession(sessionUrl, null);
     const bootstrapFetch = vi.fn(async () => json({ sessionKey: key, accessToken: 'old' }));

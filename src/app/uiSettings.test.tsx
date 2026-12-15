@@ -8,11 +8,12 @@ const authState = vi.hoisted(() => ({
   status: 'authenticated' as string,
   id: 17 as number | undefined,
   impersonating: false,
+  sessionGeneration: 0,
 }));
 
 const settingsApi = vi.hoisted(() => ({ fetch: vi.fn(), save: vi.fn(), fetchTheme: vi.fn(), saveTheme: vi.fn() }));
 
-vi.mock('./auth', () => ({ useAuth: () => ({ status: authState.status, user: authState.id ? { id: authState.id } : undefined }) }));
+vi.mock('./auth', () => ({ useAuth: () => ({ status: authState.status, sessionGeneration: authState.sessionGeneration, user: authState.id ? { id: authState.id } : undefined }) }));
 vi.mock('../lib/auth/impersonation', async (importOriginal) => ({
   ...await importOriginal<typeof import('../lib/auth/impersonation')>(),
   isImpersonating: () => authState.impersonating,
@@ -24,6 +25,7 @@ vi.mock('../lib/api/webuiUserSettings', () => ({
   saveWebuiAccountTheme: settingsApi.saveTheme,
 }));
 
+import { authSessionGeneration } from '../lib/auth/requestSession';
 import { UiSettingsProvider, useUiSettings } from './uiSettings';
 import { HELP_PLACEMENT_STORAGE_KEY, DEFAULT_SETTINGS, STORAGE_KEY, toUiSettingsJson, type UiThemePreference } from './uiSettingsModel';
 
@@ -130,6 +132,7 @@ beforeEach(() => {
   window.localStorage.clear();
   document.cookie = 'vpsadmin_oauth_theme=; Path=/; Max-Age=0';
   serverWindowConfig();
+  authState.sessionGeneration = authSessionGeneration();
 });
 
 afterEach(() => {
@@ -186,7 +189,7 @@ describe('UiSettingsProvider', () => {
     renderProvider();
     expect(await screen.findByTestId('theme')).toHaveTextContent('dark');
     await waitFor(() => expect(screen.getByTestId('load-error')).toHaveTextContent('load failed'));
-    expect(settingsApi.fetch).toHaveBeenCalledWith('ui', 'settings', { signal: expect.any(AbortSignal), includeAccountTheme: true });
+    expect(settingsApi.fetch).toHaveBeenCalledWith('ui', 'settings', { signal: expect.any(AbortSignal), includeAccountTheme: true, scope: expect.objectContaining({ userId: 17, sessionGeneration: authState.sessionGeneration }) });
   });
 
   it('keeps changed settings visible when a debounced server save fails', async () => {
@@ -224,7 +227,7 @@ describe('UiSettingsProvider', () => {
     expect(screen.getByTestId('tip')).toHaveTextContent('dismissed');
     expect(settingsApi.save).toHaveBeenLastCalledWith('ui', 'settings', {
       ...DEFAULT_SETTINGS, theme: 'dark', tips: { sidebarTimeZone: 'dismissed' },
-    }, { signal: expect.any(AbortSignal) });
+    }, { signal: expect.any(AbortSignal), scope: expect.objectContaining({ sessionGeneration: authState.sessionGeneration }) });
     expect(settingsApi.saveTheme).not.toHaveBeenCalled();
     await act(async () => { fireEvent.click(screen.getByText('reset tips')); });
     await waitFor(() => expect(screen.getByTestId('tip')).toHaveTextContent('visible'));
@@ -289,15 +292,18 @@ it('shows Auto after an empty account load and never copies a quick edit to a mi
   expect(settingsApi.saveTheme).not.toHaveBeenCalled();
 });
 
-it('cancels queued saves and blocks later effects after session expiry with stale auth', async () => {
+it.each(['expiry', 'credential replacement'])('blocks queued and direct saves after %s with stale auth', async (change) => {
   settingsApi.fetch.mockResolvedValue(account(DEFAULT_SETTINGS));
   renderProvider();
   await waitFor(() => expect(screen.getByTestId('account-theme')).toHaveTextContent('system'));
   fireEvent.click(screen.getByText('show DNS IDs'));
-  act(() => { window.dispatchEvent(new Event('webui-next:session-expired')); });
+  if (change === 'expiry') act(() => { window.dispatchEvent(new Event('webui-next:session-expired')); });
+  else window.vpsAdmin!.sessionToken = 'replacement';
+  fireEvent.click(screen.getByText('save account light'));
   fireEvent.click(screen.getByText('dismiss tip'));
   await waitForDebounce();
   expect(settingsApi.save).not.toHaveBeenCalled();
+  expect(settingsApi.saveTheme).not.toHaveBeenCalled();
   expect(screen.getByTestId('account-theme')).toHaveTextContent('unavailable');
 });
 
@@ -315,7 +321,7 @@ it('keeps a changed OAuth selection local and preserves the server legacy theme 
   expect(settingsApi.save).not.toHaveBeenCalled();
   fireEvent.click(screen.getByText('show DNS IDs'));
   await waitForDebounce();
-  expect(settingsApi.save).toHaveBeenCalledExactlyOnceWith('ui', 'settings', { ...saved, dnsRecordIdsVisible: true }, { signal: expect.any(AbortSignal) });
+  expect(settingsApi.save).toHaveBeenCalledExactlyOnceWith('ui', 'settings', { ...saved, dnsRecordIdsVisible: true }, { signal: expect.any(AbortSignal), scope: expect.objectContaining({ sessionGeneration: authState.sessionGeneration }) });
   expect(settingsApi.saveTheme).not.toHaveBeenCalled();
 });
 
@@ -381,7 +387,7 @@ it('drops an old principal and keeps a quick edit made while the new account loa
   await waitForDebounce();
   expect(settingsApi.save).toHaveBeenCalledExactlyOnceWith('ui', 'settings', {
     ...DEFAULT_SETTINGS, theme: 'system', language: 'cs', dnsRecordIdsVisible: true,
-  }, { signal: expect.any(AbortSignal) });
+  }, { signal: expect.any(AbortSignal), scope: expect.objectContaining({ sessionGeneration: authState.sessionGeneration }) });
   fireEvent.click(screen.getByText('follow account'));
   expect(screen.getByTestId('theme')).toHaveTextContent('light');
   expect(JSON.parse(window.localStorage.getItem(STORAGE_KEY)!)).not.toHaveProperty('themeOverride');
@@ -402,25 +408,27 @@ it('confirms the saved choice independently of the local choice and rejects a co
   await act(async () => confirm());
   expect(screen.getByTestId('account-theme')).toHaveTextContent('light');
   expect(screen.getByTestId('theme')).toHaveTextContent('system');
-  expect(settingsApi.saveTheme).toHaveBeenCalledExactlyOnceWith('light', expect.any(AbortSignal));
+  expect(settingsApi.saveTheme).toHaveBeenCalledExactlyOnceWith('light', { signal: expect.any(AbortSignal), scope: expect.objectContaining({ userId: 17, sessionGeneration: authState.sessionGeneration }) });
   fireEvent.click(screen.getByText('follow account'));
   expect(screen.getByTestId('theme')).toHaveTextContent('light');
   expect(settingsApi.save).not.toHaveBeenCalled();
 });
 
-it('rejects uncertain writes and reconciles with a read while retaining the last confirmed choice', async () => {
+it.each([
+  ['light', 'saved'], [undefined, 'rejected'], ['dark', 'rejected'],
+] as const)('uses only matching canonical readback to confirm an uncertain write (%s)', async (canonicalTheme, outcome) => {
   settingsApi.fetch.mockResolvedValue(account(undefined, 'dark'));
   settingsApi.saveTheme.mockRejectedValueOnce(new TypeError('network lost'));
-  let confirm!: (theme: UiThemePreference) => void;
+  let confirm!: (value: { accountTheme: UiThemePreference; canonicalTheme?: UiThemePreference }) => void;
   settingsApi.fetchTheme.mockImplementationOnce(() => new Promise((resolve) => { confirm = resolve; }));
   renderProvider();
   await waitFor(() => expect(screen.getByTestId('account-theme')).toHaveTextContent('dark'));
   fireEvent.click(screen.getByText('save account light'));
   await waitFor(() => expect(settingsApi.fetchTheme).toHaveBeenCalledOnce());
   expect(screen.getByTestId('account-theme')).toHaveTextContent('dark');
-  await act(async () => confirm('light'));
-  expect(screen.getByTestId('theme-save-result')).toHaveTextContent('rejected');
-  expect(screen.getByTestId('account-theme')).toHaveTextContent('light');
+  await act(async () => confirm({ accountTheme: canonicalTheme ?? 'light', canonicalTheme }));
+  expect(screen.getByTestId('theme-save-result')).toHaveTextContent(outcome);
+  expect(screen.getByTestId('account-theme')).toHaveTextContent(canonicalTheme ?? 'light');
   expect(settingsApi.saveTheme).toHaveBeenCalledOnce();
 });
 
@@ -434,7 +442,7 @@ it('rejects an outstanding theme save from another principal even if its acknowl
   fireEvent.click(screen.getByText('save account light'));
   authState.id = 29;
   rerender(tree());
-  expect(settingsApi.saveTheme.mock.calls[0]?.[1].aborted).toBe(true);
+  expect(settingsApi.saveTheme.mock.calls[0]?.[1].signal.aborted).toBe(true);
   await act(async () => confirm());
   expect(screen.getByTestId('theme-save-result')).toHaveTextContent('rejected');
   expect(screen.getByTestId('account-theme')).toHaveTextContent('system');
@@ -452,7 +460,7 @@ it('preserves ordinary impersonated settings with no account theme and blocks un
   authState.impersonating = true;
   rerender(tree());
   await waitFor(() => expect(settingsApi.fetch).toHaveBeenCalledExactlyOnceWith('ui', 'settings', {
-    signal: expect.any(AbortSignal), includeAccountTheme: false,
+    signal: expect.any(AbortSignal), includeAccountTheme: false, scope: expect.objectContaining({ userId: 36, sessionGeneration: authState.sessionGeneration }),
   }));
   fireEvent.click(screen.getByText('save account light'));
   await waitFor(() => expect(screen.getByTestId('theme-save-result')).toHaveTextContent('rejected'));

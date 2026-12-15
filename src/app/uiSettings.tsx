@@ -11,12 +11,12 @@ import React, {
 
 import { getRuntimeConfig } from './config';
 import { useAuth } from './auth';
+import { loadBrowserAppearance } from './uiSettingsBrowser';
 import {
   aggregateValue,
   browserLocalStorage,
   keepEditsDuringLoad,
   loadHelpPlacement,
-  loadUiSettingsFromLocalStorage,
   ordinarySettings,
   parseLegacyTheme,
   parseUiThemePreference,
@@ -31,10 +31,9 @@ import {
   type UiThemePreference,
 } from './uiSettingsModel';
 
-import { clearOAuthTheme, fromOAuthTheme, parseOAuthTheme, readOAuthTheme } from '../lib/auth/oauthTheme';
-import { pendingOAuthTheme } from '../lib/auth/oauth2Client';
+import { clearOAuthTheme } from '../lib/auth/oauthTheme';
 import { browserSessionStorage, isImpersonating } from '../lib/auth/impersonation';
-import { withRouterBasename } from '../lib/routerPaths';
+import { isCurrentAuthSession } from '../lib/auth/requestSession';
 import { staticTForDocument } from '../lib/staticI18n';
 
 import { ClientInputError, isAmbiguousMutationError, SESSION_EXPIRED_EVENT } from '../lib/api/apiErrors';
@@ -89,6 +88,7 @@ function safeErrorMessage(err: unknown): string {
 
 interface SettingsOwner {
   userId: number;
+  sessionGeneration: number;
   namespace: string;
   key: string;
   includeAccountTheme: boolean;
@@ -127,6 +127,15 @@ function unavailableSave(): ClientInputError {
   );
 }
 
+function sessionIsCurrent(session: SettingsSession): boolean {
+  return !session.controller.signal.aborted && isCurrentAuthSession(session.owner.sessionGeneration);
+}
+
+function requireCurrentSession(session: SettingsSession): void {
+  session.controller.signal.throwIfAborted();
+  if (!isCurrentAuthSession(session.owner.sessionGeneration)) throw unavailableSave();
+}
+
 export function UiSettingsProvider(props: { children: React.ReactNode; serverSyncEnabled?: boolean }) {
   const auth = useAuth();
   const cfg = getRuntimeConfig();
@@ -144,34 +153,14 @@ export function UiSettingsProvider(props: { children: React.ReactNode; serverSyn
     [localStorage]
   );
 
-  const [initial] = useState(() => {
-    const local = loadUiSettingsFromLocalStorage(localStorage);
-    const handoff = readOAuthTheme();
-    if (handoff && handoff.selected !== handoff.initiating) {
-      return { ...local, themeOverride: handoff.selected, appearance: undefined };
-    }
-    let initiatingTheme = handoff?.initiating;
-    const callback = pathname === withRouterBasename('/oauth/callback', cfg.routerBasename);
-    const login = pathname === withRouterBasename('/oauth/login', cfg.routerBasename);
-    if (callback) {
-      initiatingTheme = pendingOAuthTheme() ?? initiatingTheme;
-    } else if (login) {
-      const themes = new URLSearchParams(window.location.search).getAll('theme');
-      const requested = themes.length === 1 ? parseOAuthTheme(themes[0]) : undefined;
-      if (requested) initiatingTheme = fromOAuthTheme(requested);
-    }
-    const appearance =
-      initiatingTheme === undefined ? undefined : { theme: initiatingTheme, pathname, onEntry: callback || login };
-    return { ...local, appearance };
-  });
+  const [initial] = useState(() => loadBrowserAppearance(localStorage, cfg.routerBasename, pathname));
   const [ordinary, setOrdinary] = useState(() => ordinarySettings(initial.settings));
   const ordinaryRef = useRef(ordinary);
   ordinaryRef.current = ordinary;
   const [themeOverride, setThemeOverride] = useState(initial.themeOverride);
   const [oauthAppearance, setOAuthAppearance] = useState(initial.appearance);
-  const [cache, setCache] = useState<{ theme: UiThemePreference; userId: number | null }>({
+  const [cache, setCache] = useState<{ theme: UiThemePreference; owner?: SettingsOwner }>({
     theme: initial.settings.theme,
-    userId: null,
   });
 
   useEffect(clearOAuthTheme, []);
@@ -181,11 +170,16 @@ export function UiSettingsProvider(props: { children: React.ReactNode; serverSyn
   const authenticated = auth.status === 'authenticated';
   const id = auth.user?.id;
   const userId = authenticated && typeof id === 'number' && Number.isSafeInteger(id) && id > 0 ? id : null;
+  const generation = auth.sessionGeneration;
+  const sessionGeneration = generation !== undefined && isCurrentAuthSession(generation, cfg) ? generation : undefined;
   const includeAccountTheme = !isImpersonating(browserSessionStorage());
   const { namespace, field } = cfg.uiSettings.server;
   const owner = useMemo<SettingsOwner | null>(
-    () => (serverEnabled && userId !== null ? { userId, namespace, key: field, includeAccountTheme } : null),
-    [serverEnabled, userId, namespace, field, includeAccountTheme]
+    () =>
+      serverEnabled && userId !== null && sessionGeneration !== undefined
+        ? { userId, sessionGeneration, namespace, key: field, includeAccountTheme }
+        : null,
+    [serverEnabled, userId, sessionGeneration, namespace, field, includeAccountTheme]
   );
 
   const [view, setView] = useState<ServerSettingsView>();
@@ -193,7 +187,12 @@ export function UiSettingsProvider(props: { children: React.ReactNode; serverSyn
   const sessionExpiredRef = useRef(false);
   const currentView = view?.owner === owner ? view : undefined;
   const accountTheme = currentView?.accountTheme ?? null;
-  const cachedTheme = cache.userId !== null && userId !== null && cache.userId !== userId ? 'system' : cache.theme;
+  const cachedTheme =
+    cache.owner &&
+    userId !== null &&
+    (cache.owner.userId !== userId || cache.owner.sessionGeneration !== sessionGeneration)
+      ? 'system'
+      : cache.theme;
   const appearance = oauthAppearance?.pathname === pathname ? oauthAppearance : undefined;
   const theme =
     (appearance?.onEntry ? appearance.theme : undefined) ??
@@ -210,7 +209,7 @@ export function UiSettingsProvider(props: { children: React.ReactNode; serverSyn
 
   useLayoutEffect(() => {
     sessionExpiredRef.current = false;
-  }, [userId]);
+  }, [userId, sessionGeneration]);
   useLayoutEffect(() => {
     if (!owner || sessionExpiredRef.current) return;
     const session: SettingsSession = { owner, controller: new AbortController(), themeVersion: 0 };
@@ -252,7 +251,7 @@ export function UiSettingsProvider(props: { children: React.ReactNode; serverSyn
     (session: SettingsSession, saved: UiThemePreference | null) => {
       updateView(session, (previous) => ({ ...previous, accountTheme: saved }));
       if (saved !== null) {
-        setCache({ theme: saved, userId: session.owner.userId });
+        setCache({ theme: saved, owner: session.owner });
         setOAuthAppearance(undefined);
       }
     },
@@ -261,7 +260,7 @@ export function UiSettingsProvider(props: { children: React.ReactNode; serverSyn
 
   const loadFromServer = useCallback(async () => {
     const session = sessionRef.current;
-    if (!session || session.owner !== owner || session.controller.signal.aborted) return;
+    if (!session || session.owner !== owner || !sessionIsCurrent(session)) return;
     if (session.read) return session.read;
     const signal = session.controller.signal;
     const original = ordinaryRef.current;
@@ -271,9 +270,10 @@ export function UiSettingsProvider(props: { children: React.ReactNode; serverSyn
       try {
         const result = await fetchWebuiPreferences(session.owner.namespace, session.owner.key, {
           signal,
+          scope: session.owner,
           includeAccountTheme: session.owner.includeAccountTheme,
         });
-        signal.throwIfAborted();
+        requireCurrentSession(session);
         const aggregate = result.value === undefined ? original : ordinarySettings(result.value);
         session.legacyTheme = parseLegacyTheme(result.value);
         session.aggregateJson = JSON.stringify(aggregateValue(aggregate, session.legacyTheme));
@@ -282,7 +282,7 @@ export function UiSettingsProvider(props: { children: React.ReactNode; serverSyn
         updateView(session, (previous) => ({ ...previous, loaded: true }));
         updateSync(session, { status: 'idle', lastLoadedAt: new Date().toISOString(), lastLoadError: undefined });
       } catch (error) {
-        if (signal.aborted) return;
+        if (!sessionIsCurrent(session)) return;
         const message = safeErrorMessage(error);
         if (themeVersion === session.themeVersion && !session.savingTheme) confirmTheme(session, null);
         updateSync(session, { status: 'error', error: message, lastLoadError: message });
@@ -311,18 +311,18 @@ export function UiSettingsProvider(props: { children: React.ReactNode; serverSyn
           await previous.catch(() => {
             /* A deliberate later edit can still save. */
           });
-        signal.throwIfAborted();
+        requireCurrentSession(session);
         const value = aggregateValue(next, session.legacyTheme);
         const json = JSON.stringify(value);
         if (skipUnchanged && session.aggregateJson === json) return;
         updateSync(session, { status: 'saving', error: undefined, lastSaveError: undefined });
         try {
-          await saveWebuiUserSetting(saveNamespace, key, value, { signal });
-          signal.throwIfAborted();
+          await saveWebuiUserSetting(saveNamespace, key, value, { signal, scope: session.owner });
+          requireCurrentSession(session);
           session.aggregateJson = json;
           updateSync(session, { status: 'idle', lastSavedAt: new Date().toISOString(), lastSaveError: undefined });
         } catch (error) {
-          if (!signal.aborted) {
+          if (sessionIsCurrent(session)) {
             const message = safeErrorMessage(error);
             updateSync(session, { status: 'error', error: message, lastSaveError: message });
           }
@@ -342,8 +342,7 @@ export function UiSettingsProvider(props: { children: React.ReactNode; serverSyn
   const loaded = currentView?.loaded ?? false;
   useEffect(() => {
     const session = sessionRef.current;
-    if (!session || session.owner !== owner || !loaded || session.resetting || session.controller.signal.aborted)
-      return;
+    if (!session || session.owner !== owner || !loaded || session.resetting || !sessionIsCurrent(session)) return;
     const next = ordinarySettings(ordinary);
     if (!session.write && session.aggregateJson === JSON.stringify(aggregateValue(next, session.legacyTheme))) return;
     const timer = window.setTimeout(() => {
@@ -358,7 +357,7 @@ export function UiSettingsProvider(props: { children: React.ReactNode; serverSyn
   const clearThemeOverride = useCallback(() => {
     setThemeOverride(null);
     setOAuthAppearance(undefined);
-    if (accountTheme === null) setCache({ theme: 'system', userId: null });
+    if (accountTheme === null) setCache({ theme: 'system' });
   }, [accountTheme]);
 
   const setTheme = useCallback(
@@ -382,29 +381,28 @@ export function UiSettingsProvider(props: { children: React.ReactNode; serverSyn
         !owner?.includeAccountTheme ||
         accountTheme === null ||
         session.savingTheme ||
-        session.controller.signal.aborted
+        !sessionIsCurrent(session)
       )
         throw unavailableSave();
-      const signal = session.controller.signal;
+      const request = { signal: session.controller.signal, scope: session.owner };
       session.savingTheme = true;
       session.themeVersion++;
       updateView(session, (previous) => ({ ...previous, savingAccountTheme: true }));
       try {
-        await saveWebuiAccountTheme(next, signal);
-        signal.throwIfAborted();
-        confirmTheme(session, next);
-        updateSync(session, { lastSavedAt: new Date().toISOString() });
-      } catch (error) {
-        if (!signal.aborted && isAmbiguousMutationError(error)) {
-          try {
-            const saved = await fetchWebuiAccountTheme(signal);
-            signal.throwIfAborted();
-            confirmTheme(session, saved);
-          } catch {
-            /* Keep the last confirmed choice if reconciliation fails. */
+        try {
+          await saveWebuiAccountTheme(next, request);
+        } catch (error) {
+          if (!sessionIsCurrent(session) || !isAmbiguousMutationError(error)) throw error;
+          const readback = await fetchWebuiAccountTheme(request).catch(() => undefined);
+          requireCurrentSession(session);
+          if (readback?.canonicalTheme !== next) {
+            if (readback) confirmTheme(session, readback.accountTheme);
+            throw error;
           }
         }
-        throw error;
+        requireCurrentSession(session);
+        confirmTheme(session, next);
+        updateSync(session, { lastSavedAt: new Date().toISOString() });
       } finally {
         session.savingTheme = false;
         session.themeVersion++;
@@ -419,7 +417,7 @@ export function UiSettingsProvider(props: { children: React.ReactNode; serverSyn
       const next = ordinarySettings(resetUiSettingsPreferences(settings, opts));
       if (serverEnabled) {
         const session = sessionRef.current;
-        if (!session || session.owner !== owner || session.resetting || session.controller.signal.aborted)
+        if (!session || session.owner !== owner || session.resetting || !sessionIsCurrent(session))
           throw unavailableSave();
         session.resetting = true;
         window.clearTimeout(session.timer);
@@ -427,8 +425,8 @@ export function UiSettingsProvider(props: { children: React.ReactNode; serverSyn
           if (session.read) await session.read;
           else if (session.aggregateJson === undefined) await loadFromServer();
           await writeAggregate(session, next);
-          session.controller.signal.throwIfAborted();
-          if (!session.owner.includeAccountTheme) setCache({ theme: 'system', userId: null });
+          requireCurrentSession(session);
+          if (!session.owner.includeAccountTheme) setCache({ theme: 'system' });
           setThemeOverride(null);
           setOAuthAppearance(undefined);
         } finally {
