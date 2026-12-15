@@ -1,5 +1,10 @@
 ## 2026-12-15 — Save each account’s default theme
 
+## 2026-12-15 — Expose Sign in as user directly on the member header
+
+REQ-040: direct screenshot feedback, preserving existing authentication and
+permission boundaries. [Scope and verification](docs/work-log/2026-12-15-member-impersonation-entry.md).
+
 [Scope, terminology and verification](docs/work-log/2026-12-15-account-theme.md).
 
 ## 2026-12-12: Match the remote console to the WebUI theme
