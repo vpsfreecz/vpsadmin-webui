@@ -35,11 +35,7 @@ export function useAccountSwitcher(login?: string) {
   };
 }
 
-export function AccountSwitcher(props: {
-  model: ReturnType<typeof useAccountSwitcher>;
-  t: AppHeaderProps['t'];
-  theme: AppHeaderProps['theme'];
-}) {
+export function AccountSwitcher(props: { model: ReturnType<typeof useAccountSwitcher>; t: AppHeaderProps['t'] }) {
   const { model, t } = props;
   if (!model.enabled) return null;
   const cfg = getRuntimeConfig();
@@ -51,7 +47,14 @@ export function AccountSwitcher(props: {
     url.search = '';
     url.hash = '';
     url.searchParams.set('next', cfg.routerBasename + '/app');
-    url.searchParams.set('theme', props.theme === 'system' ? 'auto' : props.theme);
+    url.searchParams.set(
+      'theme',
+      document.documentElement.getAttribute('data-theme') === 'dark'
+        ? 'dark'
+        : document.documentElement.getAttribute('data-theme') === 'light'
+          ? 'light'
+          : 'auto'
+    );
     url.searchParams.set('theme_return', '1');
     if (login) url.searchParams.set('user', login);
     return url.pathname + url.search;
@@ -60,7 +63,7 @@ export function AccountSwitcher(props: {
     'flex min-h-11 w-full items-center rounded-md px-2 text-left text-sm text-fg hover:bg-surface-2 md:min-h-9 [@media(any-pointer:coarse)]:min-h-11';
   return (
     <div data-testid="shell.account-switcher">
-      <form method="post" action={action()}>
+      <form method="post" action={action()} onSubmit={(event) => event.currentTarget.setAttribute('action', action())}>
         <button type="submit" className={buttonClass} data-testid="shell.switch-account">
           {t('user_menu.switch_account')}
         </button>
@@ -69,7 +72,12 @@ export function AccountSwitcher(props: {
         <div className="max-h-48 overflow-y-auto" role="group" aria-label={t('user_menu.remembered_accounts')}>
           {model.accounts.map(({ login }) => (
             <div key={login} className="flex items-center gap-1">
-              <form method="post" action={action(login)} className="min-w-0 flex-1">
+              <form
+                method="post"
+                action={action(login)}
+                onSubmit={(event) => event.currentTarget.setAttribute('action', action(login))}
+                className="min-w-0 flex-1"
+              >
                 <button type="submit" className={buttonClass} data-testid="shell.switch-account.remembered">
                   <span className="min-w-0 [overflow-wrap:anywhere]">
                     {t('user_menu.switch_to_account', { login })}

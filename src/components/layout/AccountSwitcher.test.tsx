@@ -14,7 +14,6 @@ const state = vi.hoisted(() => ({
   kind: 'oauth2',
   mode: 'bff',
   apiUrl: 'https://api.example.test',
-  theme: 'light' as 'light' | 'dark' | 'system',
 }));
 vi.mock('../../app/config', () => ({
   getRuntimeConfig: () => ({
@@ -36,7 +35,6 @@ function Probe() {
   return (
     <AccountSwitcher
       model={model}
-      theme={state.theme}
       t={(key, values) => (labels[key] ?? key).replace('{login}', String(values?.['login'] ?? ''))}
     />
   );
@@ -44,7 +42,7 @@ function Probe() {
 beforeEach(() => {
   localStorage.clear();
   state.login = 'operator';
-  state.theme = 'light';
+  document.documentElement.removeAttribute('data-theme');
   state.kind = 'oauth2';
   state.mode = 'bff';
   state.apiUrl = 'https://api.example.test';
@@ -106,9 +104,20 @@ it('passes the selected UI appearance to account switching, including automatic 
     ['dark', 'dark'],
     ['system', 'auto'],
   ] as const) {
-    state.theme = theme;
+    if (theme === 'system') document.documentElement.removeAttribute('data-theme');
+    else document.documentElement.setAttribute('data-theme', theme);
     view.rerender(<Probe />);
     const form = screen.getByRole('button', { name: 'Switch account' }).closest('form')!;
     expect(new URL(form.action).searchParams.get('theme')).toBe(expected);
   }
+});
+
+it('refreshes the native form hint when appearance changes after the menu was rendered', () => {
+  document.documentElement.setAttribute('data-theme', 'light');
+  render(<Probe />);
+  const form = screen.getByRole('button', { name: 'Switch account' }).closest('form')!;
+  expect(new URL(form.action).searchParams.get('theme')).toBe('light');
+  document.documentElement.setAttribute('data-theme', 'dark');
+  fireEvent.submit(form);
+  expect(new URL(form.action).searchParams.get('theme')).toBe('dark');
 });
