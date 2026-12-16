@@ -19,6 +19,22 @@ const COPY = {
   },
 };
 
+
+const SWITCH_COPY = {
+  cs: {
+    ...COPY.cs,
+    title: 'Přepnutí účtu se nezdařilo',
+    message: 'Přepnutí účtu se nepodařilo dokončit. Vrať se do účtu a zkus to znovu.',
+    retry: 'Zpět do účtu',
+  },
+  en: {
+    ...COPY.en,
+    title: 'Account switch failed',
+    message: 'The account switch could not be completed. Return to your account and try again.',
+    retry: 'Back to account',
+  },
+};
+
 function preferredLanguage(value) {
   if (typeof value !== 'string') return 'en';
 
@@ -61,9 +77,12 @@ function setOAuthRecoverySecurityHeaders(res) {
   );
 }
 
-function renderOAuthErrorPage(language, preference) {
+function renderOAuthErrorPage(language, preference, accountSwitch = false) {
   const theme = parseTheme(preference) || 'auto';
-  const copy = COPY[language] || COPY.en;
+  const copies = accountSwitch ? SWITCH_COPY : COPY;
+  const copy = copies[language] || copies.en;
+  const retryHref = accountSwitch ? '/app' :
+    '/oauth/login?next=%2Fapp&amp;theme=' + theme + '&amp;theme_return=1';
 
   return `<!doctype html>
 <html lang="${copy.lang}" data-theme="${theme}">
@@ -192,7 +211,7 @@ function renderOAuthErrorPage(language, preference) {
       <h1 id="oauth-error-title">${copy.title}</h1>
       <p>${copy.message}</p>
       <nav class="actions" aria-label="${copy.title}">
-        <a class="primary" href="/oauth/login?next=%2Fapp&amp;theme=${theme}&amp;theme_return=1">${copy.retry}</a>
+        <a class="primary" href="${retryHref}">${copy.retry}</a>
         <a href="/">${copy.status}</a>
       </nav>
     </main>

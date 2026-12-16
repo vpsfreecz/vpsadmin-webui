@@ -6,5 +6,6 @@
   "security.js",
   "passkey-page.js",
   "oauth-error-page.js",
-  "oauth-theme.js"
+  "oauth-theme.js",
+  "account-switch.js"
 ]

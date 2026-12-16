@@ -46,6 +46,7 @@
     "src/components/ui/buttonStyles.ts",
     "src/lib/auth/oauth2Client.ts",
     "src/lib/auth/oauthTheme.ts",
+    "src/lib/auth/rememberedAccountLogins.ts",
     "src/lib/auth/requestSession.ts",
     "src/lib/auth/sessionExpiredNotice.ts",
     "src/lib/auth/useIdleSession.ts",
