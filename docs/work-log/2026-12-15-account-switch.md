@@ -30,3 +30,10 @@ action at submit also preserves a choice changed while the menu was open.
 The regression covers light/dark/automatic handoff; the native browser assertion
 also waits for the real theme attribute rather than assuming a class or a loaded
 app immediately after the URL changes. Original failing evidence is retained.
+
+The packaged-browser test also caught an operator-return race: the borrowed
+document clears its token before full navigation, while a render can still
+hold the borrowed current-user response. Only a document bootstrapped with
+normal OAuth credentials may expose or record account-switch history. The
+borrowed document remains excluded through teardown; a focused regression
+checks that intermediate OAuth-kind render without recording its stale name.

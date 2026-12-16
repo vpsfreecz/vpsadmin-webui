@@ -16,7 +16,11 @@ import type { AppHeaderProps } from './AppHeaderTypes';
 export function useAccountSwitcher(login?: string) {
   const cfg = getRuntimeConfig();
   const storage = browserLocalStorage();
-  const enabled = selectedRuntimeMode() === 'bff' && cfg.auth.kind === 'oauth2' && Boolean(login);
+  // Returning from impersonation clears its token before a full reload. That
+  // departing document can still render the borrowed current-user response.
+  const [normalLoginDocument] = useState(() => cfg.auth.kind === 'oauth2');
+  const enabled =
+    normalLoginDocument && selectedRuntimeMode() === 'bff' && cfg.auth.kind === 'oauth2' && Boolean(login);
   const key = enabled ? accountLoginStorageKey(cfg.apiUrl) : '';
   const [history, setHistory] = useState<{ key: string; accounts: RememberedAccountLogin[] }>({ key, accounts: [] });
   useEffect(() => {
