@@ -366,7 +366,7 @@ export function AppUserMenu(props: Pick<AppHeaderProps,
             >
               {t('user_menu.account')}
             </button>
-            <AccountSwitcher model={accountSwitcher} t={t} theme={theme} />
+            <AccountSwitcher model={accountSwitcher} t={t} />
             <a
               href={loginLogoutHref}
               className="flex min-h-11 items-center rounded-md px-2 text-sm text-fg hover:bg-surface-2 md:min-h-9 [@media(any-pointer:coarse)]:min-h-11"
