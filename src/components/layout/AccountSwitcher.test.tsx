@@ -121,3 +121,16 @@ it('refreshes the native form hint when appearance changes after the menu was re
   fireEvent.submit(form);
   expect(new URL(form.action).searchParams.get('theme')).toBe('dark');
 });
+
+it('never records the borrowed identity while a borrowed document tears down for operator return', () => {
+  state.kind = 'token';
+  state.login = 'borrowed';
+  const view = render(<Probe />);
+  expect(screen.queryByTestId('shell.account-switcher')).not.toBeInTheDocument();
+  // Returning clears the borrowed token before the full document navigation.
+  // A render can still hold the previous current-user response at that point.
+  state.kind = 'oauth2';
+  view.rerender(<Probe />);
+  expect(screen.queryByTestId('shell.account-switcher')).not.toBeInTheDocument();
+  expect(readAccountLogins(localStorage, accountLoginStorageKey(state.apiUrl))).toEqual([]);
+});
