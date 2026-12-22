@@ -6,8 +6,6 @@ import { bootstrapVpsAdminWindow, installHaveApiMock, jsonFulfill, failEnvelope 
  * Theme + language bootstrap.
  *
  * Validates that `index.html` applies cached preferences before React mounts.
- *
- * Note: Playwright is not yet wired in CI (see `e2e/README.md`).
  */
 
 test('public bootstrap applies an unmarked legacy theme and language cache', async ({ page }) => {
@@ -67,15 +65,20 @@ for (const theme of ['light', 'dark', 'auto'] as const) {
         'GET help_boxes': () => ({ help_boxes: [] }),
       },
     });
-    // Pause the application module so the assertion observes only the head script.
-    let prepaint: string | null | undefined;
-    await page.route('**/src/bootstrap.ts', async (route) => {
-      prepaint = await page.locator('html').getAttribute('data-theme');
-      await route.continue();
+    // The inline head script has run at interactive, before deferred modules
+    // execute. CI serves a bundle while the regular Vite server serves source.
+    await page.addInitScript(() => {
+      document.addEventListener('readystatechange', () => {
+        if (document.readyState === 'interactive') {
+          Object.defineProperty(document, 'themeBeforeModules', {
+            value: document.documentElement.getAttribute('data-theme'),
+          });
+        }
+      });
     });
     await page.goto('/');
     const expected = theme === 'auto' ? null : theme;
-    await expect.poll(() => prepaint).toBe(expected);
+    expect(await page.evaluate(() => Reflect.get(document, 'themeBeforeModules'))).toBe(expected);
     await expect(page.getByTestId('public.main')).toBeVisible();
     expect(await page.locator('html').getAttribute('data-theme')).toBe(expected);
     await expect.poll(async () => (await page.context().cookies()).some((cookie) => cookie.name === 'vpsadmin_oauth_theme')).toBe(false);
