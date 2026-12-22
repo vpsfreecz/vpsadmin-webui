@@ -13,7 +13,7 @@ test.describe('Datasets list keyset pagination', () => {
       full_name: `tank/vps/ds${id}`,
       name: `ds${id}`,
       used: id === 300 ? 9000 : id === 299 ? 3900 : 512 + (id % 8) * 128,
-      refquota: id === 300 ? 4096 : id === 299 ? 4096 : 4096 + (id % 8) * 512,
+      quota: id >= 299 ? 4096 : 4096 + (id % 8) * 512,
       snapshots_count: id % 4,
       mount_count: id % 3,
       export_count: id % 2,
