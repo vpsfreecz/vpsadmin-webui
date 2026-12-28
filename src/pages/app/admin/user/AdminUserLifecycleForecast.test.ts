@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { forecastUserLifecycle } from './AdminUserLifecycleForecast';
 
 const zone = 'Europe/Prague';
@@ -6,6 +6,11 @@ const expiry = '2026-11-30T00:00:00Z';
 const created = '2020-10-15T11:40:16Z';
 
 describe('default user lifecycle schedule', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-11-01T00:00:00Z'));
+  });
+  afterEach(() => vi.useRealTimers());
   it('applies the 30-day fixed-second grace before the first eligible Tuesday–Friday run', () => {
     expect(forecastUserLifecycle('active', expiry, created, zone)).toEqual({
       nextState: 'suspended',
@@ -31,9 +36,28 @@ describe('default user lifecycle schedule', () => {
     const creation = new Date(firstRun - 180 * 86400000).toISOString();
     expect(forecastUserLifecycle('active', expiry, creation, zone)?.graceDays).toBe(14);
   });
-  it('does not reapply the longer window to a new user whose first eligible job was delayed', () => {
+  it('keeps the normal grace for a member still young at its first eligible job', () => {
     expect(forecastUserLifecycle('active', expiry, '2026-11-20T00:00:00Z', zone)?.expectedAt).toBe(
       '2026-12-15T08:15:00.000Z'
+    );
+  });
+  it('rechecks age at the next future run after an earlier run was missed', () => {
+    const result = forecastUserLifecycle(
+      'active',
+      '2026-12-10T00:00:00Z',
+      '2026-06-28T00:00:00Z',
+      zone,
+      Date.parse('2026-12-28T12:00:00Z')
+    );
+    expect(result).toMatchObject({
+      graceDays: 30,
+      eligibleAt: '2027-01-09T00:00:00.000Z',
+      expectedAt: '2027-01-12T08:15:00.000Z',
+    });
+  });
+  it('keeps overdue eligibility separate from the next future daily job', () => {
+    expect(forecastUserLifecycle('suspended', expiry, created, zone, Date.parse('2026-12-28T10:00:00Z'))).toMatchObject(
+      { eligibleAt: '2026-11-30T00:00:00.000Z', expectedAt: '2026-12-29T08:20:00.000Z' }
     );
   });
   it('treats explicitly null creation as legacy, while missing or invalid creation is unknown', () => {

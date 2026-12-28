@@ -13,7 +13,10 @@ export function AdminUserLifecyclePrediction(props: {
 }) {
   const { t, lang } = useI18n();
   const timeZone = useServerTimeZone();
-  const forecast = props.valid ? forecastUserLifecycle(props.state, props.expiration, props.createdAt, timeZone) : null;
+  const now = Date.now();
+  const forecast = props.valid
+    ? forecastUserLifecycle(props.state, props.expiration, props.createdAt, timeZone, now)
+    : null;
   const terminal = props.state === 'hard_delete' || props.state === 'deleted';
   const title = terminal
     ? 'terminal'
@@ -38,6 +41,13 @@ export function AdminUserLifecyclePrediction(props: {
           <div className="font-semibold text-fg" data-testid="admin.user.lifecycle.forecast.date">
             {formatDateTimeInTimeZone(forecast.expectedAt ?? forecast.eligibleAt, timeZone, lang)} ({timeZone})
           </div>
+          {forecast.expectedAt ? (
+            <div>
+              {t('admin.user.lifecycle.forecast.eligible', {
+                date: formatDateTimeInTimeZone(forecast.eligibleAt, timeZone, lang),
+              })}
+            </div>
+          ) : null}
           {forecast.graceDays > 0 ? (
             <div>{t('admin.user.lifecycle.forecast.grace', { days: forecast.graceDays })}</div>
           ) : null}
@@ -50,7 +60,7 @@ export function AdminUserLifecyclePrediction(props: {
               })}
             </div>
           )}
-          {forecast.expectedAt && Date.parse(forecast.expectedAt) < Date.now() ? (
+          {forecast.expectedAt && Date.parse(forecast.eligibleAt) < now ? (
             <div className="font-semibold text-fg">{t('admin.user.lifecycle.forecast.overdue')}</div>
           ) : null}
           <div>{t('admin.user.lifecycle.forecast.reason')}</div>

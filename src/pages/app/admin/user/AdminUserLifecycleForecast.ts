@@ -79,16 +79,17 @@ export function forecastUserLifecycle(
   state: string,
   expiration: unknown,
   createdAt: unknown,
-  serverTimeZone: string
+  serverTimeZone: string,
+  now = Date.now()
 ): UserLifecycleForecast | null {
   const expiry = instant(expiration);
-  if (expiry === null) return null;
+  if (expiry === null || !Number.isFinite(now)) return null;
   if (state === 'soft_delete') {
     // The default hard-delete service has no enabled timer.
     return { nextState: 'hard_delete', eligibleAt: new Date(expiry).toISOString(), expectedAt: null, graceDays: 0 };
   }
   if (state === 'suspended') {
-    const run = scheduledAfter(expiry, serverTimeZone, false);
+    const run = scheduledAfter(Math.max(expiry, now - 1), serverTimeZone, false);
     return {
       nextState: 'soft_delete',
       eligibleAt: new Date(expiry).toISOString(),
@@ -101,11 +102,11 @@ export function forecastUserLifecycle(
   // Explicit null follows the API's legacy-user relaxation; missing/invalid is unknown.
   if (createdAt !== null && created === null) return null;
   const normalDeadline = expiry + 14 * DAY;
-  let run = scheduledAfter(normalDeadline, serverTimeZone, true);
+  let run = scheduledAfter(Math.max(normalDeadline, now - 1), serverTimeZone, true);
   if (run === null) return null;
   // Age is checked when the job runs (180 fixed days, not six calendar months).
   const relaxed = (created === null || created < run - 180 * DAY) && run < expiry + 30 * DAY;
-  if (relaxed) run = scheduledAfter(expiry + 30 * DAY - 1, serverTimeZone, true);
+  if (relaxed) run = scheduledAfter(Math.max(expiry + 30 * DAY - 1, now - 1), serverTimeZone, true);
   if (run === null) return null;
   const graceDays = created === null || created < run - 180 * DAY ? 30 : 14;
   return {

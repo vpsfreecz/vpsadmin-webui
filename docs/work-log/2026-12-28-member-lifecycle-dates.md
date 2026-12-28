@@ -37,9 +37,11 @@ The UI labels the default-schedule result as an estimate. Current API user outpu
 contains no live scheduler configuration, execution receipt, overridden schedule
 or queue/lock state. Therefore this is not a certified production execution time.
 Display dates and default clock in the configured server time zone, with its IANA
-name. Convert each calendar occurrence using that zone, including DST. Past
-estimates explicitly retain the actually loaded current state. Historical
-membership cessation and data retention are not redefined by this presentation.
+name. Convert each calendar occurrence using that zone, including DST. Overdue
+eligibility is shown separately from the next future default job, retaining the
+actually loaded current state. Recheck account age at that future job even when
+an earlier eligible run was missed; the account may have crossed 180 days while
+still active. Historical membership cessation and data retention are not redefined by this presentation.
 
 ## Isolation and verification
 

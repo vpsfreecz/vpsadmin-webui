@@ -1,5 +1,6 @@
 // Admin locale chunk: user
 export const csAdmin_user = {
+  "admin.user.lifecycle.forecast.eligible": "Lhůta: {date}",
   "admin.user.lifecycle.forecast.unsaved": "Náhled neuložených změn",
   "admin.user.lifecycle.forecast.suspended": "Očekávané pozastavení účtu",
   "admin.user.lifecycle.forecast.soft_delete": "Očekávaná deaktivace (soft_delete)",
@@ -13,7 +14,7 @@ export const csAdmin_user = {
   "admin.user.lifecycle.forecast.schedule": "Odhad podle výchozího rozvrhu backendu: {schedule}, v uvedeném časovém pásmu. Zpracování může proběhnout později nebo podle upraveného rozvrhu.",
   "admin.user.lifecycle.forecast.schedule.suspended": "úterý–pátek v 09:15",
   "admin.user.lifecycle.forecast.schedule.soft_delete": "denně v 09:20",
-  "admin.user.lifecycle.forecast.overdue": "Očekávané datum již uplynulo; načtený účet má stále dosavadní stav.",
+  "admin.user.lifecycle.forecast.overdue": "Lhůta již uplynula; načtený účet má stále dosavadní stav.",
   "admin.user.lifecycle.forecast.reason": "Text důvodu ani datum připomenutí tento přechod neodkládají.",
 
   "admin.user.password.saved": "Heslo uživatele {login} bylo změněno.",

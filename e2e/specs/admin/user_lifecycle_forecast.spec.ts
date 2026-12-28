@@ -5,6 +5,7 @@ import { expectNoDocumentHorizontalOverflow } from '../../helpers/horizontalOver
 
 for (const language of ['cs', 'en'] as const) {
   test(`@pr-smoke @pr-smoke-mobile member lifecycle forecast ${language}`, async ({ page }, info) => {
+    await page.clock.setFixedTime(new Date('2026-12-28T12:00:00Z'));
     await bootstrapVpsAdminWindow(page, { webuiNext: { serverTimeZone: 'Europe/Prague' } });
     await setUiSettingsLocalStorage(page, { language, theme: 'dark' });
     const writes: string[] = [];

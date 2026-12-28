@@ -37,7 +37,7 @@ describe('administrator lifecycle prediction', () => {
     view.rerender(<AdminUserLifecyclePrediction {...props} unsaved state="suspended" />);
     expect(screen.getByText('Unsaved preview')).toBeInTheDocument();
     expect(screen.getByText('Expected deactivation (soft_delete)')).toBeInTheDocument();
-    expect(screen.getByText(/estimated date has passed/)).toBeInTheDocument();
+    expect(screen.getByText(/eligibility deadline has passed/)).toBeInTheDocument();
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
   it('never describes hard deletion as an automatically scheduled appointment', () => {
