@@ -33,3 +33,5 @@ Extract creation resource cards and the package item editor/labels to keep the c
 files within the existing structural ratchet. Remove three now-unneeded historical
 waivers after reducing the parent sizes and pre-existing casts. No budget or test
 assertion is relaxed; routes, selectors and unrelated item actions stay intact.
+
+CI caught a parent-validation accessibility regression: valid MiB precision must not mask a resize rejection such as below-used or unchanged. The shared input now accepts the parent invalid state, preserving the existing SSD dialog behavior while keeping precision feedback separate. Add a unit regression and rerun the original storage-header browser cases before updating this PR. Original failed CI job logs are retained; no assertion, retry limit or budget is weakened.
