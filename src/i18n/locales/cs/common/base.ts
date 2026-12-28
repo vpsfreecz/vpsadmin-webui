@@ -206,4 +206,5 @@ export const csCommon_base = {
   'api.security_advisory.state.published': 'Zveřejněno',
   'api.security_advisory.state.retracted': 'Staženo',
   'api.security_advisory.state.mitigated': 'Ošetřeno',
+  'auth.session_refresh_unavailable': 'Obnovení přihlášení je dočasně nedostupné. Zkus akci za chvíli znovu.',
 } as const;

@@ -206,4 +206,5 @@ export const enCommon_base = {
   'api.security_advisory.state.published': 'Published',
   'api.security_advisory.state.retracted': 'Retracted',
   'api.security_advisory.state.mitigated': 'Mitigated',
+  'auth.session_refresh_unavailable': 'Session renewal is temporarily unavailable. Try the action again shortly.',
 } as const;

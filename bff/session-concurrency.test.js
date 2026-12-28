@@ -10,6 +10,7 @@ const test = require('node:test');
 
 let origin, server, provider, directory, credentialDirectory, gate;
 let sequence = 0;
+let refreshFailure;
 const refreshes = [], revoked = [], used = new Set();
 const providerRequests = [];
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -54,6 +55,7 @@ test.before(async () => {
       return res.end(JSON.stringify({ access_token: params.get('code'), refresh_token: params.get('code'), expires_in: 1 }));
     }
     const token = params.get('refresh_token'); refreshes.push(token);
+    if (refreshFailure) { res.statusCode = refreshFailure.status; return res.end(refreshFailure.body); }
     const currentGate = gate;
     if (currentGate) { currentGate.entered.resolve(); await currentGate.release.promise; }
     if (used.has(token) || currentGate?.fail) {
@@ -91,7 +93,7 @@ test.after(async () => {
   rmSync(directory, { force: true, recursive: true });
   rmSync(credentialDirectory, { force: true, recursive: true });
 });
-test.afterEach(() => { gate?.release.resolve(); gate = undefined; });
+test.afterEach(() => { gate?.release.resolve(); gate = undefined; refreshFailure = undefined; });
 
 test('overlapping bootstraps exchange once and all read the persisted rotation', async () => {
   const cookie = await login(), held = holdRefresh(), before = refreshes.length;
@@ -163,4 +165,37 @@ test('a disconnected queued reader is skipped without blocking later requests', 
   const third = session(cookie, '?third');
   held.release.resolve();
   assert.equal((await third).accessToken, (await first).accessToken);
+});
+
+for (const failure of [
+  { status: 503, body: '{"error":"provider_unavailable"}' },
+  { status: 429, body: '{"error":"slow_down"}' },
+  { status: 400, body: '{"error":"invalid_client"}' },
+  { status: 200, body: 'malformed' },
+]) test(`temporary renewal failure ${failure.status}/${failure.body} retains the login for retry`, async () => {
+  const cookie = await login();
+  refreshFailure = failure;
+  const response = await request('/session.json', cookie);
+  assert.equal(response.status, 503);
+  assert.match(response.headers.get('cache-control'), /no-store/);
+  assert.equal(response.headers.get('retry-after'), '5');
+  assert.deepEqual(await response.json(), { error: 'session_refresh_unavailable' });
+  refreshFailure = undefined;
+  const recovered = await session(cookie);
+  assert.match(recovered.accessToken, /^renewed-/);
+  assert.ok(recovered.sessionKey);
+  assert.ok(recovered.sessionExpiresAt > Date.now() + 24 * 60 * 60 * 1000);
+});
+test('login and passkey outages preserve cookie lifetime and expose only a safe localized retry', async () => {
+  for (const path of ['/oauth/login?next=%2Fadmin%2Fusers&theme=dark', '/oauth/passkey?lang=cs']) {
+    const cookie = await login(); refreshFailure = {status:503,body:'{"error":"temporary"}'};
+    const response = await request(path, cookie);
+    assert.equal(response.status, 503);
+    const html = await response.text();
+    assert.match(html, /temporarily unavailable/);
+    assert.ok(!html.includes('fixture-secret'));
+    assert.ok(!html.includes('refresh_token'));
+    refreshFailure = undefined;
+    assert.ok((await session(cookie)).accessToken);
+  }
 });
