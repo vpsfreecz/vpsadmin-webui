@@ -13,6 +13,7 @@ import {
   ssdSizeGiBInput,
   storageOverviewSummary,
   validateSsdResize,
+  validateSsdResizeMiB,
   validateMountDraft,
 } from './VpsStorageModel';
 import type { VpsMount } from '../../../lib/api/vpsMounts';
@@ -149,5 +150,19 @@ describe('VpsStorageModel', () => {
     expect(validateSsdResize('20', 20 * 1024, 5 * 1024).issue).toBe('unchanged');
     expect(validateSsdResize('4,5', 20 * 1024, 5 * 1024).issue).toBe('below_used');
     expect(validateSsdResize('not-a-size', 20 * 1024, 5 * 1024).issue).toBe('invalid');
+  });
+});
+
+
+describe('exact MiB disk editing', () => {
+  it('keeps an unchanged non-GiB-aligned quota unchanged', () => {
+    expect(validateSsdResizeMiB('128001', 128001, 50)).toEqual({ ok: false, valueMiB: 128001, issue: 'unchanged' });
+  });
+  it('submits the exact requested MiB while retaining used-space guards', () => {
+    expect(validateSsdResizeMiB('128003', 128001, 50)).toEqual({ ok: true, valueMiB: 128003, issue: null });
+    expect(validateSsdResizeMiB('1536', 1024, 1536.1)).toMatchObject({ ok: false, issue: 'below_used' });
+  });
+  it.each(['102.4', '0', '-1', 'Infinity', 'NaN', '9007199254740992'])('rejects invalid canonical capacity %s without rounding', value => {
+    expect(validateSsdResizeMiB(value, 1024, 0)).toEqual({ ok: false, valueMiB: null, issue: 'invalid' });
   });
 });

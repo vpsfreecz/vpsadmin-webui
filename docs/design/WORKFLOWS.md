@@ -2401,3 +2401,22 @@ retain the existing 20-minute renewable token and all base-session binding check
 Clear operator query caches before loading the target My overview. The banner ends
 the borrowed session, clears its state/cache and returns to the saved operator path.
 No fabricated role switch, alternate credentials, API change or nested impersonation.
+
+
+### Select capacity input units (2026-12-28)
+
+REQ-017 / REQ-040. VPS creation, resource configuration and SSD resize, plus
+administrator resource-package capacity items, offer independent MiB/GiB selectors.
+The canonical value remains API MiB. Unit changes are presentation only: no draft
+edit, request, implicit resize or loss of low MiB bits. VPS forms keep their existing
+MiB default and disk editors their GiB default. Presets, server defaults and Reset
+render through the current unit. CPU and address counts retain their own semantics.
+
+Fractional GiB is allowed when it represents whole MiB (1.5 GiB is 1536 MiB).
+Fractional MiB, nonfinite and unsafe quantities are rejected, never rounded into a
+mutation. Disk resize preserves the exact current MiB quota, used-space check,
+confirmation, fresh preflight and independent save. Package item creation/editing
+uses API resource names to select capacity inputs; zero allocations and package
+identity remain unchanged. Preserve existing permission and availability guards,
+including PHP swap visibility in the integrated preview. This is not a backend,
+SDK or quota-policy change.

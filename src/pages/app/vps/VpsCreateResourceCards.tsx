@@ -2,6 +2,7 @@ import React from 'react';
 import { useI18n } from '../../../app/i18n';
 import { Card, CardBody, CardHeader } from '../../../components/ui/Card';
 import { Badge } from '../../../components/ui/Badge';
+import { CapacityInput } from '../../../components/ui/CapacityInput';
 import { Input } from '../../../components/ui/Input';
 import { formatMib, matchingResourcePreset, RESOURCE_PRESETS, type FormState } from './VpsCreateModel';
 type UpdateForm = <K extends keyof FormState>(key: K, value: FormState[K]) => void;
@@ -68,9 +69,9 @@ export function CreateResourcesCard(props: { form: FormState; available?: (name:
         </div>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {props.available?.('cpu') !== false ? <NumberField label={t('vps.create.field.cpu')} value={props.form.cpu} min="1" max="32" testId="vps.create.cpu" onChange={(v) => props.onUpdate('cpu', v)} /> : null}
-          {props.available?.('memory') !== false ? <NumberField label={t('vps.create.field.memory')} value={props.form.memory} min="1024" max="131072" testId="vps.create.memory" onChange={(v) => props.onUpdate('memory', v)} /> : null}
-          {props.available?.('diskspace') !== false ? <NumberField label={t('vps.create.field.diskspace')} value={props.form.diskspace} min="1024" max="10485760" testId="vps.create.diskspace" onChange={(v) => props.onUpdate('diskspace', v)} /> : null}
-          {props.available?.('swap') !== false ? <NumberField label={t('vps.create.field.swap')} value={props.form.swap} min="0" max="12288" testId="vps.create.swap" onChange={(v) => props.onUpdate('swap', v)} /> : null}
+          {props.available?.('memory') !== false ? <div><div className="mb-1 text-sm font-medium text-fg">{t('common.capacity.memory')}</div><CapacityInput label={t('common.capacity.memory')} value={props.form.memory} minMiB={1024} maxMiB={131072} testId="vps.create.memory" onChange={(v) => props.onUpdate('memory', v)} /></div> : null}
+          {props.available?.('diskspace') !== false ? <div><div className="mb-1 text-sm font-medium text-fg">{t('common.capacity.disk')}</div><CapacityInput label={t('common.capacity.disk')} value={props.form.diskspace} minMiB={1024} maxMiB={10485760} testId="vps.create.diskspace" onChange={(v) => props.onUpdate('diskspace', v)} /></div> : null}
+          {props.available?.('swap') !== false ? <div><div className="mb-1 text-sm font-medium text-fg">{t('common.capacity.swap')}</div><CapacityInput label={t('common.capacity.swap')} value={props.form.swap} minMiB={0} maxMiB={12288} testId="vps.create.swap" onChange={(v) => props.onUpdate('swap', v)} /></div> : null}
         </div>
       </CardBody>
     </Card>

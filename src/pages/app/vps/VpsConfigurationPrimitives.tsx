@@ -97,11 +97,13 @@ export function VpsConfigRiskBadges(props: { risks: readonly VpsConfigRisk[]; cl
 export function Field(props: {
   label: React.ReactNode;
   help?: React.ReactNode;
+  group?: boolean;
   errors?: readonly string[];
   children: React.ReactNode;
 }) {
+  const Container = props.group ? 'div' : 'label';
   return (
-    <label className="block space-y-1">
+    <Container className="block space-y-1">
       <div className="text-sm font-medium text-fg">{props.label}</div>
       {props.children}
       {props.help ? <div className="text-xs text-muted">{props.help}</div> : null}
@@ -112,7 +114,7 @@ export function Field(props: {
           ))}
         </div>
       ) : null}
-    </label>
+    </Container>
   );
 }
 

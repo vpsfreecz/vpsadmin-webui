@@ -15,6 +15,8 @@ import { Card, CardBody, CardHeader } from '../../../../components/ui/Card';
 import { ConfirmDialog } from '../../../../components/ui/ConfirmDialog';
 import { EmptyState } from '../../../../components/ui/EmptyState';
 import { ErrorState } from '../../../../components/ui/ErrorState';
+import { CapacityInput } from '../../../../components/ui/CapacityInput';
+import { isCapacityResource, isWholeMiB } from '../../../../lib/capacityUnits';
 import { Input } from '../../../../components/ui/Input';
 import { KeysetPagination } from '../../../../components/ui/KeysetPagination';
 import { LoadingState } from '../../../../components/ui/LoadingState';
@@ -237,6 +239,9 @@ export function ResourcePackageDetailPage() {
   const [itemEditor, setItemEditor] = useState<ItemEditorState>(null);
   const [itemCrId, setItemCrId] = useState('');
   const [itemValue, setItemValue] = useState('');
+  const itemResource = clusterResources.find(resource => resource.id === Number(itemCrId)) ?? itemEditor?.item?.cluster_resource;
+  const capacityItem = isCapacityResource(itemResource?.name);
+  const invalidCapacityItem = capacityItem && !isWholeMiB(itemValue);
 
   const openCreateItem = () => {
     setItemCrId('');
@@ -258,7 +263,7 @@ export function ResourcePackageDetailPage() {
       const crId = parsePositiveInt(itemCrId);
       const v = Number(itemValue);
       if (!crId) throw new Error('Missing cluster resource');
-      if (!Number.isFinite(v)) throw new Error('Invalid value');
+      if (!Number.isFinite(v) || invalidCapacityItem) throw new Error('Invalid value');
       return await createClusterResourcePackageItem({ pkgId: id, clusterResourceId: crId, value: v });
     },
     onSuccess: async () => {
@@ -275,7 +280,7 @@ export function ResourcePackageDetailPage() {
       const itemId = itemEditor?.item?.id;
       if (!itemId) throw new Error('Missing item id');
       const v = Number(itemValue);
-      if (!Number.isFinite(v)) throw new Error('Invalid value');
+      if (!Number.isFinite(v) || invalidCapacityItem) throw new Error('Invalid value');
       return await updateClusterResourcePackageItem({ pkgId: id, itemId, value: v });
     },
     onSuccess: async () => {
@@ -774,7 +779,7 @@ export function ResourcePackageDetailPage() {
                 else createItemM.mutate();
               }}
               loading={createItemM.isPending || updateItemM.isPending}
-              disabled={itemEditor?.mode === 'create' ? !parsePositiveInt(itemCrId) || !itemValue.trim() : !itemValue.trim()}
+              disabled={invalidCapacityItem || (itemEditor?.mode === 'create' ? !parsePositiveInt(itemCrId) || !itemValue.trim() : !itemValue.trim())}
               testId="admin.cluster.resource_package_detail.item_editor.save"
             >
               {t('common.save')}
@@ -799,15 +804,15 @@ export function ResourcePackageDetailPage() {
           <div>
             <div className="text-sm font-medium text-fg">{t('admin.cluster.resource_packages.items.field.value')}</div>
             <div className="mt-1">
-              <Input
+              {capacityItem ? <CapacityInput key={itemCrId} value={itemValue} onChange={setItemValue} label={String(itemResource?.label ?? itemResource?.name ?? t('admin.cluster.resource_packages.items.field.value'))} disabled={createItemM.isPending || updateItemM.isPending} testId="admin.cluster.resource_package_detail.item_editor.value" /> : <Input
                 value={itemValue}
                 onChange={(e) => setItemValue(e.target.value)}
                 placeholder="0"
                 autoComplete="off"
                 testId="admin.cluster.resource_package_detail.item_editor.value"
-              />
+              />}
             </div>
-            <div className="mt-1 text-xs text-muted">{t('admin.cluster.resource_packages.items.field.value_hint')}</div>
+            {!capacityItem ? <div className="mt-1 text-xs text-muted">{t('admin.cluster.resource_packages.items.field.value_hint')}</div> : null}
           </div>
         </div>
       </Modal>
