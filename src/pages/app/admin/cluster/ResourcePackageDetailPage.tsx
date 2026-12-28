@@ -15,7 +15,8 @@ import { Card, CardBody, CardHeader } from '../../../../components/ui/Card';
 import { ConfirmDialog } from '../../../../components/ui/ConfirmDialog';
 import { EmptyState } from '../../../../components/ui/EmptyState';
 import { ErrorState } from '../../../../components/ui/ErrorState';
-import { CapacityInput } from '../../../../components/ui/CapacityInput';
+import { ResourcePackageItemEditor, type ItemEditorState } from './ResourcePackageItemEditor';
+import { envLabel, userLabel, crLabel, MobileCellLabel } from './ResourcePackageLabels';
 import { isCapacityResource, isWholeMiB } from '../../../../lib/capacityUnits';
 import { Input } from '../../../../components/ui/Input';
 import { KeysetPagination } from '../../../../components/ui/KeysetPagination';
@@ -49,38 +50,6 @@ import {
   type ClusterResourcePackageItem,
   type UserClusterResourcePackage,
 } from '../../../../lib/api/clusterResourcePackages';
-
-function envLabel(env: Environment | null | undefined): string {
-  const e: any = env ?? {};
-  const label = typeof e.label === 'string' ? e.label.trim() : '';
-  return label || (typeof e.id === 'number' ? `#${e.id}` : '—');
-}
-
-function userLabel(u: any): string {
-  if (!u) return '—';
-  const login = typeof u.login === 'string' ? u.login.trim() : '';
-  if (login) return login;
-  return typeof u.id === 'number' ? `#${u.id}` : '—';
-}
-
-function crLabel(cr: ClusterResource | null | undefined): string {
-  const x: any = cr ?? {};
-  const label = typeof x.label === 'string' ? x.label.trim() : '';
-  const name = typeof x.name === 'string' ? x.name.trim() : '';
-  if (label && name) return `${label} (${name})`;
-  return label || name || (typeof x.id === 'number' ? `#${x.id}` : '—');
-}
-
-function MobileCellLabel(props: { children: React.ReactNode }) {
-  return <div className="mb-1 text-xs font-semibold text-muted md:hidden">{props.children}</div>;
-}
-
-type ItemEditorState =
-  | null
-  | {
-      mode: 'create' | 'edit';
-      item?: ClusterResourcePackageItem;
-    };
 
 type AssignmentEditorState =
   | null
@@ -172,7 +141,7 @@ export function ResourcePackageDetailPage() {
   const assignmentCanNext = assignmentsPagination.hasForward || assignmentHasMore;
 
   const label = typeof pkg?.label === 'string' && pkg.label.trim() ? pkg.label.trim() : id ? `#${id}` : '—';
-  const personal = Boolean((pkg as any)?.is_personal) || Boolean((pkg as any)?.user);
+  const personal = Boolean(pkg?.['is_personal']) || Boolean(pkg?.user);
 
   const env = (pkg as any)?.environment as Environment | null | undefined;
   const user = (pkg as any)?.user as any;
@@ -760,62 +729,13 @@ export function ResourcePackageDetailPage() {
         </div>
       </ConfirmDialog>
 
-      {/* Item editor */}
-      <Modal
-        open={Boolean(itemEditor)}
-        title={itemEditor?.mode === 'edit' ? t('admin.cluster.resource_packages.items.edit.title') : t('admin.cluster.resource_packages.items.create.title')}
-        onClose={() => (createItemM.isPending || updateItemM.isPending ? null : setItemEditor(null))}
-        testId="admin.cluster.resource_package_detail.item_editor"
-        size="md"
-        footer={
-          <div className="flex items-center justify-end gap-2">
-            <Button variant="secondary" onClick={() => setItemEditor(null)} disabled={createItemM.isPending || updateItemM.isPending}>
-              {t('common.cancel')}
-            </Button>
-            <Button
-              variant="primary"
-              onClick={() => {
-                if (itemEditor?.mode === 'edit') updateItemM.mutate();
-                else createItemM.mutate();
-              }}
-              loading={createItemM.isPending || updateItemM.isPending}
-              disabled={invalidCapacityItem || (itemEditor?.mode === 'create' ? !parsePositiveInt(itemCrId) || !itemValue.trim() : !itemValue.trim())}
-              testId="admin.cluster.resource_package_detail.item_editor.save"
-            >
-              {t('common.save')}
-            </Button>
-          </div>
-        }
-      >
-        <div className="space-y-4">
-          <div>
-            <div className="text-sm font-medium text-fg">{t('admin.cluster.resource_packages.items.field.resource')}</div>
-            <div className="mt-1">
-              <Select
-                value={itemCrId}
-                onChange={(e) => setItemCrId(e.target.value)}
-                options={crOptions}
-                disabled={itemEditor?.mode === 'edit'}
-                testId="admin.cluster.resource_package_detail.item_editor.resource"
-              />
-            </div>
-          </div>
-
-          <div>
-            <div className="text-sm font-medium text-fg">{t('admin.cluster.resource_packages.items.field.value')}</div>
-            <div className="mt-1">
-              {capacityItem ? <CapacityInput key={itemCrId} value={itemValue} onChange={setItemValue} label={String(itemResource?.label ?? itemResource?.name ?? t('admin.cluster.resource_packages.items.field.value'))} disabled={createItemM.isPending || updateItemM.isPending} testId="admin.cluster.resource_package_detail.item_editor.value" /> : <Input
-                value={itemValue}
-                onChange={(e) => setItemValue(e.target.value)}
-                placeholder="0"
-                autoComplete="off"
-                testId="admin.cluster.resource_package_detail.item_editor.value"
-              />}
-            </div>
-            {!capacityItem ? <div className="mt-1 text-xs text-muted">{t('admin.cluster.resource_packages.items.field.value_hint')}</div> : null}
-          </div>
-        </div>
-      </Modal>
+      <ResourcePackageItemEditor
+        editor={itemEditor} resourceId={itemCrId} value={itemValue} resourceOptions={crOptions}
+        capacityResource={itemResource} capacityItem={capacityItem} invalidCapacityItem={invalidCapacityItem}
+        pending={createItemM.isPending || updateItemM.isPending}
+        onClose={() => setItemEditor(null)} onResourceChange={setItemCrId} onValueChange={setItemValue}
+        onSave={() => { if (itemEditor?.mode === 'edit') updateItemM.mutate(); else createItemM.mutate(); }}
+      />
 
       {/* Delete item */}
       <ConfirmDialog
