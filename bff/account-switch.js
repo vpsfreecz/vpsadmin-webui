@@ -18,7 +18,12 @@ function registerAccountSwitch(app, options) {
     );
     if (!isSameOriginRequest(req, options.webOrigin)) return recover(403);
     if (!options.canRevoke) return recover(503);
-    const oauth = await options.freshOAuth(req);
+    let oauth;
+    try { oauth = await options.freshOAuth(req); }
+    catch (error) {
+      if (error?.code === 'oauth_refresh_unavailable') return recover(503);
+      throw error;
+    }
     if (!oauth?.access_token) return recover(401);
 
     // PHP's close_sso contract is handled only by access-token revocation.
