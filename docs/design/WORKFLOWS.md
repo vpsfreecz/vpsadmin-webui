@@ -2420,3 +2420,11 @@ uses API resource names to select capacity inputs; zero allocations and package
 identity remain unchanged. Preserve existing permission and availability guards,
 including PHP swap visibility in the integrated preview. This is not a backend,
 SDK or quota-policy change.
+
+## 2026-12-28: Restore VPS subdataset inventory
+
+Discourse post 372/24 reports that only the root dataset is visible. Add a bounded, independently paginated hypervisor subtree inventory to VPS storage, matching legacy PHP dataset_list('hypervisor', root). Query by subtree, never VPS-id: descendants can have vps:null. Preserve full dataset names and detail links, mount management and existing ownership/capability gates. Root has its existing card; descendants show referenced space, available space and reference quota. Failure/retry, loading, empty pages and unknown limits remain distinct. An explicit zero limit is unlimited; missing limits remain unknown.
+
+Root capacity now compares referenced with refquota, or aggregate used with quota; unconfigured limits have no invented percentage. SSD refquota resize validation uses referenced space when supplied, with conservative aggregate fallback only for missing data. No backend changes, new mutations, global dataset queries or unlimited fetch loops.
+
+See [dated evidence](../work-log/2026-12-28-storage-post24.md).

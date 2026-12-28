@@ -268,9 +268,11 @@ export function rootDatasetSummary(rootDataset: StorageDataset | null | undefine
   const available = finiteNumber(recordNumber(source, 'avail'));
   const referenceQuota = positiveNumber(recordNumber(source, 'refquota'));
   const quota = positiveNumber(recordNumber(source, 'quota'));
+  const referenced = finiteNumber(recordNumber(source, 'referenced'));
   const hardLimit = referenceQuota ?? quota;
   const state = recordString(source, 'object_state');
-  const capacityPercent = computeCapacityPercent(used, available, hardLimit);
+  // refquota accounts for this dataset only; quota includes descendants.
+  const capacityPercent = hardLimit === null ? null : computeCapacityPercent(referenceQuota !== null ? referenced : used, null, hardLimit);
 
   return {
     id: datasetId(source),
@@ -279,7 +281,7 @@ export function rootDatasetSummary(rootDataset: StorageDataset | null | undefine
     available,
     referenceQuota,
     quota,
-    referenced: finiteNumber(recordNumber(source, 'referenced')),
+    referenced,
     state,
     mountCount: recordNumber(source, 'mount_count'),
     snapshotCount: recordNumber(source, 'snapshots_count'),

@@ -25,4 +25,8 @@ export const enVps = {
   ...enVps_storage,
   ...enVps_features,
   ...enVps_maintenance,
+  'vps.storage.subdatasets.title': 'Subdatasets',
+  'vps.storage.subdatasets.subtitle': 'Datasets below the VPS root, including their own usage and limits.',
+  'vps.storage.subdatasets.error': 'Unable to load subdatasets',
+  'vps.storage.subdatasets.empty': 'No subdatasets on this page.',
 } as const;

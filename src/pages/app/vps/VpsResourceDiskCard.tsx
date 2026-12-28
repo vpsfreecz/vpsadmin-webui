@@ -61,7 +61,7 @@ export function VpsResourceDiskCard(props: { vpsPending: boolean; onPendingChang
     busyLocal: busyLocalLock || props.vpsPending || Boolean(ref && chrome.isLocallyLocked(ref)),
   }) : null;
   const input = size ?? (root.referenceQuota === null ? '' : String(root.referenceQuota));
-  const validation = validateSsdResizeMiB(input, root.referenceQuota, root.used);
+  const validation = validateSsdResizeMiB(input, root.referenceQuota, root.referenced ?? root.used);
   const resize = useMutation({
     mutationFn: async (variables: { id: number; vpsId: number; value: number; override: boolean }) => {
       if (!canEdit) throw new Error(t('gate.blocked.permission.body'));
@@ -71,7 +71,7 @@ export function VpsResourceDiskCard(props: { vpsPending: boolean; onPendingChang
       const freshGate = gateDatasetAction('dataset.update', { dataset: fresh, permission: canEdit, busyTransaction: hasActiveChains(chains) });
       if (!freshGate.allowed) throw new Error(t(freshGate.reason.titleKey));
       const freshRoot = rootDatasetSummary(fresh, vps.dataset ?? null);
-      const checked = validateSsdResizeMiB(String(variables.value), freshRoot.referenceQuota, freshRoot.used);
+      const checked = validateSsdResizeMiB(String(variables.value), freshRoot.referenceQuota, freshRoot.referenced ?? freshRoot.used);
       if (!checked.ok) throw new Error(t(`vps.storage.resize.validation.${checked.issue}`));
       return requireActionStateResult(await updateDataset(variables.id, {
         refquota: variables.value,
@@ -124,7 +124,7 @@ export function VpsResourceDiskCard(props: { vpsPending: boolean; onPendingChang
             </div>
             <div className="grid grid-cols-2 gap-3 rounded-lg border border-border bg-surface-2 p-3 text-sm">
               <div><div className="text-xs text-muted">{t('vps.resources.disk.current')}</div><strong>{root.referenceQuota === null ? t('common.na') : formatMiB(root.referenceQuota)}</strong></div>
-              <div><div className="text-xs text-muted">{t('vps.resources.disk.used')}</div><strong>{root.used === null ? t('common.na') : formatMiB(root.used)}</strong></div>
+              <div><div className="text-xs text-muted">{t('vps.resources.disk.used')}</div><strong>{(root.referenced ?? root.used) === null ? t('common.na') : formatMiB(root.referenced ?? root.used)}</strong></div>
             </div>
             <div className="space-y-1 text-sm font-medium">
               <div>{t('vps.storage.resize.field.size')}</div>

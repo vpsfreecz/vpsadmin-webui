@@ -111,7 +111,7 @@ describe('VpsStorageModel', () => {
     expect(summary).toMatchObject({
       id: 5,
       label: 'tank/vps/root',
-      capacityPercent: 90,
+      capacityPercent: 85,
       capacityTone: 'warn',
       snapshotCount: 8,
       exportCount: 1,
@@ -151,6 +151,15 @@ describe('VpsStorageModel', () => {
     expect(validateSsdResize('4,5', 20 * 1024, 5 * 1024).issue).toBe('below_used');
     expect(validateSsdResize('not-a-size', 20 * 1024, 5 * 1024).issue).toBe('invalid');
   });
+  it('does not charge descendant usage against the root reference quota (Discourse 372/24)', () => {
+    const root = { id: 1, name: 'root', used: 71 * 1024, referenced: 3584,
+      avail: 1536, refquota: 5120, quota: 0 };
+    expect(rootDatasetSummary(root, null)).toMatchObject({ used: 72704, referenced: 3584, capacityPercent: 70 });
+    expect(rootDatasetSummary({ ...root, referenced: undefined }, null).capacityPercent).toBeNull();
+    expect(rootDatasetSummary({ ...root, refquota: 0, quota: 102400 }, null).capacityPercent).toBe(71);
+    expect(rootDatasetSummary({ ...root, refquota: 0 }, null).capacityPercent).toBeNull();
+  });
+
 });
 
 
