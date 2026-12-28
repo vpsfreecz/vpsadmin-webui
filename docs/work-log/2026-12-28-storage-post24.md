@@ -11,3 +11,5 @@ Original browser expectations assumed aggregate used5GiB as the root refquota fl
 The root resize deep link now coexists with the subtree's ds_limit/ds_page URL state. Its browser regression asserts the exact storage pathname, consumed resize flag and normalized subtree pagination parameters instead of incorrectly requiring an empty query string. Existing resize validation and mutation assertions remain.
 
 The original WebKit resize case exposed a real URL-update race: parent resize-flag cleanup could overwrite the child's already-normalized subtree pagination parameters. Cleanup now reads the current browser query only while the same basename-aware pathname still owns it, removes only resize, and preserves the pager's state. The original strict pathname/flag/pagination checks are retained as a regression.
+
+Keep displayed usage and percentage consistent: the overview legend and main root metric use referenced space when comparing with refquota. Aggregate used remains separately visible in root details. Existing storage workflow tests now assert both measurements in their named locations and the matching20% ratio, preserving mount/access/actions coverage.
