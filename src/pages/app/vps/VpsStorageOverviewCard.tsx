@@ -21,6 +21,7 @@ export function VpsStorageOverviewCard(props: {
   const { t } = useI18n();
   const gate = props.gate;
   const rootLimit = props.root.referenceQuota ?? props.root.quota;
+  const capacityUsed = props.root.referenceQuota !== null ? props.root.referenced : props.root.used;
   const { summary } = props;
 
   return (
@@ -65,10 +66,10 @@ export function VpsStorageOverviewCard(props: {
           <div className="flex flex-wrap items-baseline gap-x-8 gap-y-3" data-testid="vps.storage.summary.grid">
             <div data-testid="vps.storage.summary.capacity" className="flex flex-wrap items-baseline gap-x-2">
               <span className="font-semibold">
-                {props.root.used === null
+                {capacityUsed === null
                   ? t('vps.storage.overview.capacity.unavailable')
                   : t('vps.storage.overview.capacity.subtitle', {
-                      used: formatMiB(props.root.used),
+                      used: formatMiB(capacityUsed),
                       limit: rootLimit !== null ? formatMiB(rootLimit) : t('vps.storage.capacity.unlimited'),
                     })}
               </span>
