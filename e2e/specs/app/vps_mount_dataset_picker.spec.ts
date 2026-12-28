@@ -32,6 +32,7 @@ for (const language of ['cs', 'en'] as const) {
       await setUiSettingsLocalStorage(page, { language, theme: language === 'cs' ? 'dark' : 'light' });
       const writes: unknown[] = [];
       const queries: URL[] = [];
+      const inventoryQueries: URL[] = [];
       let limited = false;
       let fail = false;
       const children = Array.from({ length: 27 }, (_, i) => ({
@@ -48,6 +49,10 @@ for (const language of ['cs', 'en'] as const) {
           'GET ip_addresses': () => ({ ip_addresses: [] }),
           'GET transaction_chains': () => ({ transaction_chains: [] }),
           'GET datasets': ({ url }) => {
+            if (!url.searchParams.has('_meta[includes]')) {
+              inventoryQueries.push(url);
+              return { datasets: [] };
+            }
             queries.push(url);
             if (url.searchParams.get('dataset[dataset]') === '2') return { datasets: [child] };
             return fail
@@ -101,6 +106,14 @@ for (const language of ['cs', 'en'] as const) {
       expect(firstQuery.searchParams.get('dataset[limit]')).toBe('1000');
       expect(firstQuery.searchParams.get('dataset[user]')).toBe(level === 99 ? '1' : null);
       expect(firstQuery.searchParams.has('dataset[from_id]')).toBe(false);
+      expect(inventoryQueries.length).toBeGreaterThanOrEqual(1);
+      for (const query of inventoryQueries) {
+        expect(Object.fromEntries(query.searchParams)).toEqual({
+          'dataset[dataset]': '10',
+          'dataset[role]': 'hypervisor',
+          'dataset[limit]': '50',
+        });
+      }
       await modal.getByTestId('vps.storage.dataset_picker.next').click();
       await expect(modal.getByTestId('vps.storage.dataset_picker.candidate.24')).toBeVisible();
       expect(queries).toHaveLength(1);
@@ -167,13 +180,18 @@ for (const level of [1, 21]) {
     if (process.env['CAPTURE_SIDE'] === 'baseline') return;
     await bootstrapVpsAdminWindow(page);
     let queries = 0;
+    const inventoryQueries: URL[] = [];
     await installHaveApiMock(page, {
       user: { id: 1, login: 'member', level },
       handlers: {
         'GET vpses/123': () => ({ vps: { ...vps, node: { id: 1 } } }),
         'GET datasets/10': () => ({ dataset: root }),
         'GET vpses/123/mounts': () => ({ mounts: [] }),
-        'GET datasets': () => {
+        'GET datasets': ({ url }) => {
+          if (!url.searchParams.has('_meta[includes]')) {
+            inventoryQueries.push(url);
+            return { datasets: [] };
+          }
           queries++;
           return { datasets: [child] };
         },
@@ -193,5 +211,13 @@ for (const level of [1, 21]) {
       await expect(page.getByTestId('vps.storage.mounts.create.submit')).toBeDisabled();
     }
     expect(queries).toBe(0);
+    expect(inventoryQueries.length).toBeGreaterThanOrEqual(1);
+    for (const query of inventoryQueries) {
+      expect(Object.fromEntries(query.searchParams)).toEqual({
+        'dataset[dataset]': '10',
+        'dataset[role]': 'hypervisor',
+        'dataset[limit]': '50',
+      });
+    }
   });
 }
