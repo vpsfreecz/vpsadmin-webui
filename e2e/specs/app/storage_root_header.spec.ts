@@ -169,7 +169,7 @@ for (const language of ['cs', 'en'] as const) {
       await root.getByTestId('vps.storage.root_dataset.resize').click();
       const modal = page.getByTestId('vps.storage.resize.modal');
       const size = modal.getByTestId('vps.storage.resize.size');
-      await size.fill('4');
+      await size.fill('3');
       const validation = modal.getByText(
         language === 'cs'
           ? 'Nová velikost nesmí být menší než aktuálně využité místo.'
@@ -188,6 +188,9 @@ for (const language of ['cs', 'en'] as const) {
           scale: 'css',
         });
       }
+      await size.fill('4');
+      await expect(validation).toHaveCount(0);
+      await expect(modal.getByTestId('vps.storage.resize.submit')).toBeEnabled();
       await size.fill('32');
       await expect(validation).toHaveCount(0);
       await expect(modal.getByTestId('vps.storage.resize.submit')).toBeEnabled();
