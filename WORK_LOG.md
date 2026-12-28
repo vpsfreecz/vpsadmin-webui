@@ -1,3 +1,8 @@
+
+## 2026-12-28 — Restore VPS subdataset inventory
+
+See [implementation and verification](docs/work-log/2026-12-28-storage-post24.md). REQ-018; prepared, qualification pending.
+
 ## 2026-12-15 — Save each account’s default theme
 
 [Scope, terminology and verification](docs/work-log/2026-12-15-account-theme.md).

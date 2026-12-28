@@ -25,4 +25,8 @@ export const csVps = {
   ...csVps_storage,
   ...csVps_features,
   ...csVps_maintenance,
+  'vps.storage.subdatasets.title': 'Subdatasety',
+  'vps.storage.subdatasets.subtitle': 'Datasety pod kořenem VPS, jejich vlastní využití a limity.',
+  'vps.storage.subdatasets.error': 'Subdatasety se nepodařilo načíst',
+  'vps.storage.subdatasets.empty': 'Na této stránce nejsou žádné subdatasety.',
 } as const;

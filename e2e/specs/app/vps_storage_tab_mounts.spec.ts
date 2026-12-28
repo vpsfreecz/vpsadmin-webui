@@ -86,17 +86,22 @@ test.describe('@smoke VPS storage tab mounts', () => {
 
       await page.goto('/admin/vps/123/storage?resize=ssd');
       await expect(page.getByTestId('vps.storage.root_dataset.plans')).toHaveAttribute('href', '/admin/datasets/10/plans?recursive=true');
-      await expect(page).toHaveURL(/\/admin\/vps\/123\/storage$/);
+      await expect.poll(() => new URL(page.url()).pathname).toBe('/admin/vps/123/storage');
+      await expect.poll(() => new URL(page.url()).searchParams.has('resize')).toBe(false);
+      await expect.poll(() => new URL(page.url()).searchParams.get('ds_limit')).toBe('50');
+      await expect.poll(() => new URL(page.url()).searchParams.get('ds_page')).toBe('1');
       const modal = page.getByTestId('vps.storage.resize.modal');
       await expect(modal).toBeVisible();
       await expect(modal).toContainText('No VPS restart');
       await expect(modal).toContainText('Current size: 20 GiB');
       await expect(modal.getByTestId('vps.storage.resize.submit')).toBeDisabled();
 
-      await modal.getByTestId('vps.storage.resize.size').fill('4');
+      await modal.getByTestId('vps.storage.resize.size').fill('3');
       await expect(modal).toContainText('cannot be smaller than the currently used space');
       await expect(modal.getByTestId('vps.storage.resize.submit')).toBeDisabled();
 
+      await modal.getByTestId('vps.storage.resize.size').fill('4');
+      await expect(modal.getByTestId('vps.storage.resize.submit')).toBeEnabled();
       await modal.getByTestId('vps.storage.resize.size').fill('32');
       await expect(modal.getByTestId('vps.storage.resize.admin_override')).not.toBeChecked();
       if (override) await modal.getByTestId('vps.storage.resize.admin_override').check();
@@ -269,7 +274,7 @@ test.describe('@smoke VPS storage tab mounts', () => {
 
     await expect(page.getByTestId('vps.storage.page')).toBeVisible();
     await expect(page.getByTestId('vps.storage.root_dataset')).toBeVisible();
-    await expect(page.getByTestId('vps.storage.root_dataset.metadata')).toContainText('5.0 GiB');
+    await expect(page.getByTestId('vps.storage.root_dataset.metadata')).toContainText('4.0 GiB');
     await expect(page.getByTestId('vps.storage.root_dataset.metadata')).toContainText('15 GiB');
     await expect(page.getByTestId('vps.storage.root_dataset.metadata')).toContainText('20 GiB');
     await expect(page.getByTestId('vps.storage.no_backup_cta_note')).toHaveCount(0);
@@ -497,7 +502,7 @@ for (const language of ['cs', 'en'] as const) {
     const root = page.getByTestId('vps.storage.root_dataset');
     const technical = root.getByTestId('vps.storage.root_dataset.details');
     const create = root.getByTestId('vps.storage.root_dataset.create_subdataset');
-    await expect(summary.getByTestId('vps.storage.summary.capacity')).toContainText(language === 'cs' ? 'Využito 5.0 GiB z 20 GiB' : '5.0 GiB used of 20 GiB');
+    await expect(summary.getByTestId('vps.storage.summary.capacity')).toContainText(language === 'cs' ? 'Využito 4.0 GiB z 20 GiB' : '4.0 GiB used of 20 GiB');
     await expect(summary.getByRole('link', { name: language === 'cs' ? 'Ruční mounty (3)' : 'Manual mounts (3)' })).toHaveAttribute('href', '#vps-storage-mounts');
     await expect(summary).toContainText(language === 'cs' ? '2 povoleno · 1 vypnuto' : '2 enabled · 1 disabled');
     await expect(access).toContainText(language === 'cs' ? '1 čtení a zápis · 1 pouze čtení' : '1 read/write · 1 read-only');
@@ -509,7 +514,9 @@ for (const language of ['cs', 'en'] as const) {
     await expect(create).toHaveAttribute('href', '/app/datasets/10?create=subdataset');
     await expect(root.getByTestId('vps.storage.root_dataset.snapshots')).toHaveAttribute('href', '/app/datasets/10/snapshots');
     await expect(root.getByTestId('vps.storage.root_dataset.downloads')).toHaveAttribute('href', '/app/datasets/10/downloads');
-    await expect(technical.getByText('4.0 GiB', { exact: true })).toBeVisible();
+    await expect(root.getByTestId('vps.storage.root_dataset.metadata').getByText('4.0 GiB', { exact: true })).toBeVisible();
+    await expect(technical.getByText('5.0 GiB', { exact: true })).toBeVisible();
+    await expect(summary.getByTestId('vps.storage.summary.capacity')).toContainText('(20%)');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
       await page.evaluate(() => document.documentElement.clientWidth + 1),
     );

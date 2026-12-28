@@ -36,6 +36,7 @@ export function VpsStorageRootDatasetCard(props: {
 }) {
   const { t } = useI18n();
   const root = props.root;
+  const referenceCapacity = root.referenceQuota !== null;
 
   if (!root.id) {
     return (
@@ -121,7 +122,7 @@ export function VpsStorageRootDatasetCard(props: {
           className="mb-4 grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4"
           data-testid="vps.storage.root_dataset.metadata"
         >
-          <MetadataItem label={t('dataset.field.used')} value={formatMiB(root.used)} />
+          <MetadataItem label={t(referenceCapacity ? 'dataset.field.referenced' : 'dataset.field.used')} value={formatMiB(referenceCapacity ? root.referenced : root.used)} />
           <MetadataItem label={t('dataset.field.available')} value={formatMiB(root.available)} />
           <MetadataItem
             label={t('vps.storage.root_dataset.effective_limit')}
@@ -142,7 +143,7 @@ export function VpsStorageRootDatasetCard(props: {
         ) : null}
 
         <div className="mt-4 grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4" data-testid="vps.storage.root_dataset.details">
-          <MetadataItem label={t('dataset.field.referenced')} value={formatMiB(root.referenced)} />
+          <MetadataItem label={t(referenceCapacity ? 'dataset.field.used' : 'dataset.field.referenced')} value={formatMiB(referenceCapacity ? root.used : root.referenced)} />
           <MetadataItem label={t('dataset.field.reference_quota')} value={root.referenceQuota !== null ? formatMiB(root.referenceQuota) : '∞'} />
           <MetadataItem label={t('dataset.field.quota')} value={formatMiB(root.quota)} />
           <MetadataItem label={t('common.state')} value={root.state ?? t('common.na')} />
