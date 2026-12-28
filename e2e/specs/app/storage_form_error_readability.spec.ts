@@ -93,6 +93,7 @@ for (const actor of [
         const errors: string[] = [],
           writes: string[] = [],
           queries: { path: string; params: Record<string, string> }[] = [];
+        const inventoryQueries: Record<string, string>[] = [];
         page.on('pageerror', (e) => errors.push(String(e)));
         page.on('request', (r) => {
           if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(r.method())) writes.push(r.method());
@@ -145,6 +146,10 @@ for (const actor of [
             'GET ip_addresses': () => ({ ip_addresses: [] }),
             'GET transaction_chains': () => ({ transaction_chains: [] }),
             'GET datasets': ({ url }) => {
+              if (!url.searchParams.has('_meta[includes]')) {
+                inventoryQueries.push(Object.fromEntries(url.searchParams));
+                return { datasets: [] };
+              }
               queries.push({ path: 'index', params: Object.fromEntries(url.searchParams) });
               return failed ? response : { datasets: [child], _meta: { total_count: 1 } };
             },
@@ -202,11 +207,20 @@ for (const actor of [
           await expect(modal).toContainText(child.name);
         }
         expect(queries).toHaveLength(2);
+        expect(inventoryQueries.length).toBeGreaterThanOrEqual(1);
+        for (const params of inventoryQueries) {
+          expect(params).toEqual({
+            'dataset[dataset]': '10',
+            'dataset[role]': 'hypervisor',
+            'dataset[limit]': '50',
+          });
+        }
         for (const query of queries) {
           if (current) {
             expect(query.path).toBe('index');
             expect(query.params['dataset[dataset]']).toBe('10');
             expect(query.params['dataset[role]']).toBe('hypervisor');
+            expect(query.params['dataset[limit]']).toBe('1000');
             expect(query.params['dataset[user]']).toBe(actor.base === '/admin' ? '42' : undefined);
           } else {
             expect(query.path).toBe('find');
@@ -219,7 +233,15 @@ for (const actor of [
         expect(writes).toEqual([]);
         expect(errors).toEqual([]);
         await info.attach('lookup-recovery-contract', {
-          body: JSON.stringify({ currentPicker: current, queries, samples, fixtureOnly: true, writes, errors }),
+          body: JSON.stringify({
+            currentPicker: current,
+            queries,
+            inventoryQueries,
+            samples,
+            fixtureOnly: true,
+            writes,
+            errors,
+          }),
           contentType: 'application/json',
         });
       });
