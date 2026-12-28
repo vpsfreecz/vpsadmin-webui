@@ -19,3 +19,16 @@ test('OAuth recovery page gives a plain bilingual retry without provider details
     assert.doesNotMatch(page, /error_description|provider response|OAuth state/iu);
   }
 });
+
+test('temporary renewal recovery is localized and escapes its same-origin retry link', () => {
+  for (const language of ['cs', 'en']) {
+    const html = renderOAuthErrorPage(language, 'dark', { temporary: true,
+      retryPath: '/oauth/login?next=%2Fadmin&theme=dark&unused="<unsafe>' });
+    assert.match(html, language === 'cs' ? /dočasně nedostupné/ : /temporarily unavailable/);
+    assert.match(html, /next=%2Fadmin&amp;theme=dark/);
+    assert.ok(!html.includes('<unsafe>'));
+    assert.ok(!html.includes('unused="'));
+    const hostile = renderOAuthErrorPage(language, 'dark', { temporary: true, retryPath: '//evil.example/' });
+    assert.ok(!hostile.includes('evil.example'));
+  }
+});
