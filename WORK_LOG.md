@@ -4230,3 +4230,10 @@ REQ-016: restore the reference desktop card pairing in My/member view and keep
 usage history below it in both views. Preserve data, guards and graph loading.
 [Scope and verification](docs/work-log/2026-12-15-vps-overview-activity.md).
 Prepared; qualification and preview activation remain pending.
+
+### 2026-12-28 — Impersonation without a reason prompt
+
+REQ-040: remove the extra reason requirement from both impersonation entries,
+matching PHP context switching. Preserve the target confirmation, API-issued
+token and operator return. [Scope and verification](docs/work-log/2026-12-28-impersonation-without-reason.md).
+Prepared; exact-head qualification and paired preview activation pending.

@@ -362,14 +362,16 @@ This preview and a successful settings response do not prove delivery.
 ### Impersonation
 
 Available from the administrative user security surface, subject to API permissions.
-The panel requires OAuth2 auth, no existing impersonation and a nonblank reason.
+The header and Security entries require OAuth2 auth and no existing impersonation.
+Their confirmation names the target and does not request a reason.
 It POSTs /user_sessions for the target user with scope=all,
-token_lifetime=renewable_auto, token_interval=1200 seconds, and a label beginning
-“Impersonation: ” truncated to 180 characters. A parsed full token/session identity
+token_lifetime=renewable_auto, token_interval=1200 seconds, and the automatic label
+“vpsAdmin WebUI (context switch)”. A parsed full token/session identity
 is required before switching. **This is renewable, not a fixed 20-minute cap.**
 
 The [session record](../../src/lib/auth/impersonation.ts) stores the full token,
-target/session IDs, reason, start time and return context in sessionStorage.
+target/session IDs, start time and return context in sessionStorage. Existing stored
+records may retain an optional legacy reason; new switches do not collect one.
 [Auth selection](../../src/app/config.ts) selects it only when its base-session
 fingerprint matches the validated BFF session. Reload preserves it through token
 rotation; a new login, logout or malformed/unbound record clears it. The explicit

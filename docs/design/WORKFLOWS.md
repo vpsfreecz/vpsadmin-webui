@@ -2394,7 +2394,9 @@ This is a browser/account preference, not a new server-side setting or privilege
 
 REQ-040. Provide Sign in as user on an administrator's selected-member header as well as
 the existing Security tab. Both reuse one control and confirmation, with the target
-login/ID and required reason. The API issues and authorizes the target user_session;
+login/ID. Following the maintainer’s 28 December correction, neither entry requests
+a reason; an automatic session label matches the PHP context-switch workflow.
+The API issues and authorizes the target user_session;
 retain the existing 20-minute renewable token and all base-session binding checks.
 Clear operator query caches before loading the target My overview. The banner ends
 the borrowed session, clears its state/cache and returns to the saved operator path.

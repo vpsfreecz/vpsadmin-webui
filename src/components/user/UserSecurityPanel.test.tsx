@@ -165,8 +165,6 @@ describe('UserSecurityPanel BFF impersonation binding', () => {
     renderPanel({ id: 42, login: 'member', level: 20, lockout: false, password_reset: false });
 
     fireEvent.click(screen.getByTestId('admin.user.security.impersonation.open'));
-    fireEvent.change(screen.getByTestId('admin.user.security.impersonation.modal.reason_input'),
-      { target: { value: 'support request' } });
     fireEvent.click(screen.getByTestId('admin.user.security.impersonation.modal.confirm'));
     await waitFor(() => expect(mocks.createUserSessionToken).toHaveBeenCalledTimes(1));
 
@@ -204,17 +202,14 @@ describe('UserImpersonationControl member-header entry', () => {
     expect(screen.queryByTestId('admin.user.impersonation.modal')).not.toBeInTheDocument();
     expect(mocks.createUserSessionToken).not.toHaveBeenCalled();
   });
-  it('requires a reason and submits only the selected user with existing scope/lifetime', async () => {
+  it('submits the selected user without a reason, preserving scope and lifetime', async () => {
     openHeader();
-    fireEvent.click(screen.getByTestId('admin.user.impersonation.modal.confirm'));
-    await waitFor(() => expect(mocks.pushToast).toHaveBeenCalled());
-    expect(mocks.createUserSessionToken).not.toHaveBeenCalled();
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
     const request = deferred<{ data: { id: number; token_full: string } }>();
     mocks.createUserSessionToken.mockReturnValueOnce(request.promise);
-    fireEvent.change(screen.getByTestId('admin.user.impersonation.modal.reason_input'), { target: { value: 'member support request' } });
     fireEvent.click(screen.getByTestId('admin.user.impersonation.modal.confirm'));
     await waitFor(() => expect(mocks.createUserSessionToken).toHaveBeenCalledExactlyOnceWith({
-      userId: 42, label: 'Impersonation: member support request',
+      userId: 42, label: 'vpsAdmin WebUI (context switch)',
       token_lifetime: 'renewable_auto', token_interval: 1200, scope: 'all',
     }));
     expect(screen.getByTestId('admin.user.impersonation.modal.confirm')).toBeDisabled();

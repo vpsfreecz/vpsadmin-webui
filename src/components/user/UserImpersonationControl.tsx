@@ -21,8 +21,7 @@ import { Alert } from '../ui/Alert';
 import { Button } from '../ui/Button';
 import { Card, CardBody, CardHeader } from '../ui/Card';
 import { Modal } from '../ui/Modal';
-import { Textarea } from '../ui/Textarea';
-import { parseCreatedSessionToken, truncateLabel } from './UserSecurityModel';
+import { parseCreatedSessionToken } from './UserSecurityModel';
 
 /** Shared entry point; the API issues the borrowed identity and enforces its permissions. */
 export function UserImpersonationControl(props: {
@@ -38,7 +37,6 @@ export function UserImpersonationControl(props: {
   const mode = useAppMode();
   const user = props.user;
   const [impOpen, setImpOpen] = useState(false);
-  const [impReason, setImpReason] = useState('');
 
   const storage = browserSessionStorage();
   const alreadyImpersonating = isImpersonating(storage);
@@ -55,14 +53,9 @@ export function UserImpersonationControl(props: {
       if (selectedRuntimeMode() === 'bff' && (!bffSessionKey || !storage)) {
         throw new Error('BFF base session is unavailable');
       }
-      const reason = impReason.trim();
-      if (!reason) throw new Error(t('security.impersonation.validation.reason_required'));
-
-      const label = truncateLabel(`Impersonation: ${reason}`, 180);
-
       const res = await createUserSessionToken({
         userId: props.userId,
-        label,
+        label: 'vpsAdmin WebUI (context switch)',
         token_lifetime: 'renewable_auto',
         token_interval: 20 * 60,
         scope: 'all',
@@ -92,7 +85,6 @@ export function UserImpersonationControl(props: {
           sessionToken: parsedSession.tokenFull,
           targetUserId: props.userId,
           targetLogin: user?.login ? String(user.login) : undefined,
-          reason,
           startedAt: Date.now(),
           returnPath: `${location.pathname}${location.search}${location.hash}`,
           returnMode: mode.mode,
@@ -176,30 +168,19 @@ export function UserImpersonationControl(props: {
         onClose={() => {
           if (impM.isPending) return;
           setImpOpen(false);
-          setImpReason('');
         }}
         testId={`${prefix}.impersonation.modal`}
       >
         <div className="space-y-3">
-          <div className="text-sm font-semibold [overflow-wrap:anywhere]" data-testid={prefix + '.impersonation.modal.target'}>
+          <div
+            className="text-sm font-semibold [overflow-wrap:anywhere]"
+            data-testid={prefix + '.impersonation.modal.target'}
+          >
             {user?.login ?? t('common.na')} <span className="text-muted">#{props.userId}</span>
           </div>
           <Alert variant="warn" title={t('security.impersonation.modal.warning.title')}>
             {t('security.impersonation.modal.warning.body')}
           </Alert>
-
-          <div>
-            <div className="text-xs font-medium text-muted">{t('security.impersonation.modal.reason')}</div>
-            <div className="mt-1">
-              <Textarea
-                value={impReason}
-                onChange={(e) => setImpReason(e.target.value)}
-                rows={4}
-                testId={`${prefix}.impersonation.modal.reason_input`}
-              />
-            </div>
-            <div className="mt-1 text-xs text-faint">{t('security.impersonation.modal.reason_hint')}</div>
-          </div>
 
           {impM.isError ? (
             <Alert variant="danger" title={t('security.impersonation.toast.failed.title')}>
@@ -222,7 +203,6 @@ export function UserImpersonationControl(props: {
               onClick={() => {
                 if (impM.isPending) return;
                 setImpOpen(false);
-                setImpReason('');
               }}
               disabled={impM.isPending}
               testId={`${prefix}.impersonation.modal.cancel`}
