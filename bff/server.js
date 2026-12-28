@@ -8,6 +8,7 @@
  * This service does NOT proxy HaveAPI calls. The SPA calls https://api.vpsfree.cz directly.
  */
 
+const { isInvalidRefreshGrant } = require('./refresh-failure');
 const { createHmac } = require('node:crypto');
 const { accountLoginHint, registerAccountSwitch } = require('./account-switch');
 const express = require('express');
@@ -89,6 +90,7 @@ async function oauthTokenRequest(params, clientIp) {
     const err = new Error('OAuth token request rejected');
     err.code = 'oauth_token_http_error';
     err.status = res.status;
+    err.invalidRefreshGrant = params.grant_type === 'refresh_token' && isInvalidRefreshGrant(res.status, text);
     throw err;
   }
 
@@ -183,9 +185,33 @@ async function ensureFreshToken(req) {
 
     req.session.oauth = nextOauth;
     return nextOauth;
-  } catch {
-    // If refresh fails, drop tokens and force re-login
-    req.session.oauth = undefined;
+  } catch (error) {
+    if (error?.invalidRefreshGrant === true) {
+      req.session.oauth = undefined;
+      return undefined;
+    }
+    // Network/provider outages do not revoke this login. Keep the refresh
+    // credential for an explicit later retry, without serving an expired token.
+    throw Object.assign(new Error('OAuth renewal temporarily unavailable'), { code: 'oauth_refresh_unavailable' });
+  }
+}
+
+async function freshTokenOrRespond(req, res, json = false) {
+  try { return await ensureFreshToken(req); }
+  catch (error) {
+    if (error?.code !== 'oauth_refresh_unavailable') throw error;
+    res.setHeader('retry-after', '5');
+    if (json) {
+      setRuntimeSessionSecurityHeaders(res);
+      res.status(503).send(JSON.stringify({ error: 'session_refresh_unavailable' }));
+    } else {
+      const language = preferredLanguage(req.get('accept-language'));
+      setOAuthRecoverySecurityHeaders(res);
+      res.setHeader('content-language', language);
+      res.vary('Accept-Language');
+      res.status(503).type('html').send(renderOAuthErrorPage(language, req.query.theme,
+        { temporary: true, retryPath: req.originalUrl }));
+    }
     return undefined;
   }
 }
@@ -246,7 +272,8 @@ app.get('/oauth/passkey', async (req, res) => {
   if (!isSameOriginRequest(req, new URL(OAUTH_REDIRECT_URI).origin)) {
     return res.status(403).type('text/plain').send('Forbidden');
   }
-  const oauth = await ensureFreshToken(req);
+  const oauth = await freshTokenOrRespond(req, res);
+  if (res.headersSent) return;
   if (!oauth) return res.redirect(303, '/oauth/login?next=%2Fapp%2Fprofile%2Fmfa');
   const language = ['cs', 'en'].includes(req.query.lang)
     ? req.query.lang : preferredLanguage(req.get('accept-language'));
@@ -262,7 +289,8 @@ app.get('/session.json', async (req, res) => {
     return res.status(403).send(JSON.stringify({ error: 'same_origin_required' }));
   }
 
-  const oauth = await ensureFreshToken(req);
+  const oauth = await freshTokenOrRespond(req, res, true);
+  if (res.headersSent) return;
   setRuntimeSessionSecurityHeaders(res);
   return res.send(JSON.stringify({
     accessToken: oauth?.access_token || null,
@@ -328,7 +356,8 @@ app.get('/oauth/login', loginRateLimit, async (req, res) => {
   // healthy login (or shorten its lifetime) just to open another destination.
   // A rejected API credential must still be able to request a fresh login.
   if (req.query.reauth !== '1') {
-    const oauth = await ensureFreshToken(req);
+    const oauth = await freshTokenOrRespond(req, res);
+  if (res.headersSent) return;
     if (oauth?.access_token && Number.isFinite(oauth.expires_at) && Date.now() < oauth.expires_at) {
       return res.redirect(303, nextPath);
     }

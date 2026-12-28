@@ -7,6 +7,9 @@ const COPY = {
     message: 'Přihlášení se nepodařilo dokončit. Zkus se přihlásit znovu.',
     retry: 'Přihlásit znovu',
     status: 'Přejít na stav služeb',
+    temporaryTitle: 'Obnovení přihlášení je dočasně nedostupné',
+    temporaryMessage: 'Přihlášení zůstává uložené. Zkus obnovení za chvíli znovu.',
+    temporaryRetry: 'Zkusit znovu',
   },
   en: {
     lang: 'en',
@@ -14,6 +17,9 @@ const COPY = {
     message: 'Sign-in could not be completed. Try signing in again.',
     retry: 'Sign in again',
     status: 'Go to service status',
+    temporaryTitle: 'Session renewal is temporarily unavailable',
+    temporaryMessage: 'Your login is still saved. Try renewing it again shortly.',
+    temporaryRetry: 'Try again',
   },
 };
 
@@ -74,10 +80,17 @@ function setOAuthRecoverySecurityHeaders(res) {
   );
 }
 
-function renderOAuthErrorPage(language, _preference, accountSwitch = false) {
+function renderOAuthErrorPage(language, _preference, switchOrOptions = false) {
+  const accountSwitch = switchOrOptions === true;
+  const options = switchOrOptions && typeof switchOrOptions === 'object' ? switchOrOptions : {};
   const copies = accountSwitch ? SWITCH_COPY : COPY;
-  const copy = copies[language] || copies.en;
-  const retryHref = accountSwitch ? '/app' : '/oauth/login?next=%2Fapp';
+  const baseCopy = copies[language] || copies.en;
+  const copy = options.temporary ? { ...baseCopy, title: baseCopy.temporaryTitle,
+    message: baseCopy.temporaryMessage, retry: baseCopy.temporaryRetry } : baseCopy;
+  const retryPath = options.temporary && typeof options.retryPath === 'string'
+    && /^\/oauth\/(?:login|passkey)(?:\?|$)/.test(options.retryPath)
+    ? options.retryPath : accountSwitch ? '/app' : '/oauth/login?next=%2Fapp';
+  const retryHref = retryPath.replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 
   return `<!doctype html>
 <html lang="${copy.lang}">

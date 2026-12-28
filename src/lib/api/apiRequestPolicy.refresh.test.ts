@@ -101,7 +101,8 @@ describe('BFF request recovery', () => {
     });
     installHaveApiXhr(fetchMock);
     vi.stubGlobal('fetch', fetchMock);
-    await expect(policyRequest({ path: '/things' })).rejects.toMatchObject({ httpStatus: 401 });
+    await expect(policyRequest({ path: '/things' })).rejects.toMatchObject(
+      mode === 'malformed' || mode === 'offline' ? { name: 'BffSessionRecoveryUnavailable' } : { httpStatus: 401 });
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(window.vpsAdmin?.accessToken).toBe('old');
   });
@@ -222,5 +223,32 @@ describe('BFF request recovery', () => {
     vi.stubGlobal('fetch', fetchMock);
     await expect(policyRequest({ path: '/things' })).rejects.toMatchObject({ httpStatus: 401 });
     expect(window.vpsAdmin?.accessToken).toBeUndefined();
+  });
+});
+
+describe('temporary BFF outages do not expire an established session', () => {
+  it.each(['503', '429', 'malformed', 'network'])('retains the identity and allows an explicit retry after %s', async failure => {
+    setup(); const expired = vi.fn(); window.addEventListener(SESSION_EXPIRED_EVENT, expired);
+    let unavailable = true;
+    const respond = vi.fn(async (url: string, init?: RequestInit) => {
+      if (url === sessionUrl) {
+        if (unavailable) {
+          if (failure === 'network') throw new TypeError('Fixture offline');
+          if (failure === 'malformed') return new Response('bad', { headers: { 'Content-Type': 'application/json' } });
+          return json({ error: 'unavailable' }, Number(failure));
+        }
+        return json({ sessionKey: key, accessToken: 'new' });
+      }
+      return (init?.headers as Record<string, string>)['X-Token'] === 'old'
+        ? denied() : json({ status: true, response: { things: [1] } });
+    });
+    installHaveApiXhr(respond); vi.stubGlobal('fetch', respond);
+    try {
+      await expect(policyRequest({ path: '/things' })).rejects.toMatchObject({ name: 'BffSessionRecoveryUnavailable' });
+      expect(expired).not.toHaveBeenCalled(); expect(window.vpsAdmin?.accessToken).toBe('old');
+      unavailable = false;
+      await expect(policyRequest({ path: '/things' })).resolves.toMatchObject({ data: { things: [1] } });
+      expect(window.vpsAdmin?.accessToken).toBe('new'); expect(expired).not.toHaveBeenCalled();
+    } finally { window.removeEventListener(SESSION_EXPIRED_EVENT, expired); }
   });
 });

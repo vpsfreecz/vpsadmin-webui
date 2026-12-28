@@ -1,3 +1,8 @@
+
+## 2026-12-28 — Capacity units and Discourse post24
+
+Integrated selected resource-unit, VPS subdataset and OAuth renewal outage changes. See dated notes for scope and qualification limits. Preview not activated at this commit.
+
 ## 2026-12-15 — Account feedback preview integration
 
 [Selected scope, conflict decisions and verification limits](docs/work-log/2026-12-15-account-feedback-preview.md).
