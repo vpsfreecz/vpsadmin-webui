@@ -37,6 +37,7 @@ import { positiveId } from './mountDatasetPickerModel';
 import { VpsStorageMountsCard } from './VpsStorageMountsCard';
 import { VpsStorageOverviewCard } from './VpsStorageOverviewCard';
 import { VpsStorageRootDatasetCard } from './VpsStorageRootDatasetCard';
+import { VpsStorageSubdatasetsCard } from './VpsStorageSubdatasetsCard';
 import { VpsStorageResizeDialog } from './VpsStorageResizeDialog';
 
 function validationIssueKey(issue: MountValidationIssue): string {
@@ -395,6 +396,8 @@ export function VpsStoragePage() {
         onResize={openResize}
       />
 
+      {rootDatasetId !== null ? <VpsStorageSubdatasetsCard key={rootDatasetId} rootId={rootDatasetId} basePath={basePath} /> : null}
+
       <VpsStorageMountsCard
         basePath={basePath}
         canAdmin={canAdmin}
@@ -462,7 +465,7 @@ export function VpsStoragePage() {
           open={resizeOpen}
           objectLabel={objectLabel}
           currentMiB={root.referenceQuota}
-          usedMiB={root.used}
+          usedMiB={root.referenced ?? root.used}
           gate={resizeGate}
           pending={resizeM.isPending}
           error={resizeError}
