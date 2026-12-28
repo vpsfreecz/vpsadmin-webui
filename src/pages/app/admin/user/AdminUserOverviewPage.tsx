@@ -1,3 +1,5 @@
+import { USER_STATE_OPTIONS } from './AdminUserLifecycleStateOptions';
+import { AdminUserLifecyclePrediction } from './AdminUserLifecyclePrediction';
 import { buildLifecyclePayload } from '../../../../components/lifetimes/lifecyclePayload';
 import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -49,34 +51,6 @@ import { AdminUserDetailsActions } from './AdminUserDetailsActions';
 import { AdminUserContactDetails } from './AdminUserContactDetails';
 import { canViewGlobalFinance } from '../FinanceGlobalAdminGate';
 
-const USER_STATE_OPTIONS = [
-  {
-    value: 'active',
-    labelKey: 'admin.user.lifecycle.state.active',
-    descriptionKey: 'admin.user.lifecycle.state.active.description',
-  },
-  {
-    value: 'suspended',
-    labelKey: 'admin.user.lifecycle.state.suspended',
-    descriptionKey: 'admin.user.lifecycle.state.suspended.description',
-  },
-  {
-    value: 'soft_delete',
-    labelKey: 'admin.user.lifecycle.state.soft_delete',
-    descriptionKey: 'admin.user.lifecycle.state.soft_delete.description',
-  },
-  {
-    value: 'hard_delete',
-    labelKey: 'admin.user.lifecycle.state.hard_delete',
-    descriptionKey: 'admin.user.lifecycle.state.hard_delete.description',
-  },
-  {
-    value: 'deleted',
-    labelKey: 'admin.user.lifecycle.state.deleted',
-    descriptionKey: 'admin.user.lifecycle.state.deleted.description',
-    disabled: true,
-  },
-] as const;
 
 interface LifecycleUpdateReceipt {
   actionStateId?: number;
@@ -502,18 +476,28 @@ export function AdminUserOverviewPage() {
                     {t(selectedStateOption.descriptionKey)}
                   </div>
                 </div>
-                <label className="block">
-                  <span className="mb-1 block text-xs font-semibold text-muted">{t('lifetimes.field.expiration')}</span>
-                  <Input
-                    value={stateDraft.expirationDate}
-                    onChange={(e) => {
-                      setStateField('expirationDate', e.target.value);
-                      if (!e.target.value.trim()) setStateField('remindAfterDate', '');
-                    }}
-                    placeholder={t('common.datetime.placeholder')}
-                    testId="admin.user.lifecycle.expiration"
+                <div>
+                  <label className="block">
+                    <span className="mb-1 block text-xs font-semibold text-muted">{t('lifetimes.field.expiration')}</span>
+                    <Input
+                      value={stateDraft.expirationDate}
+                      onChange={(e) => {
+                        setStateField('expirationDate', e.target.value);
+                        if (!e.target.value.trim()) setStateField('remindAfterDate', '');
+                      }}
+                      placeholder={t('common.datetime.placeholder')}
+                      testId="admin.user.lifecycle.expiration"
+                      ariaDescribedBy="admin-user-expiration-forecast"
+                    />
+                  </label>
+                  <AdminUserLifecyclePrediction
+                    state={stateDraft.objectState}
+                    expiration={expirationParsed.iso}
+                    createdAt={u.created_at}
+                    valid={expirationParsed.valid}
+                    unsaved={stateHasChanges}
                   />
-                </label>
+                </div>
 
                 <div className="min-w-0">
                   <div className="mb-1 text-xs font-semibold text-muted">{t('lifetimes.field.remind_after')}</div>
