@@ -94,6 +94,7 @@ export function VpsStorageResizeDialog(props: {
             label={t('vps.storage.resize.field.size')}
             onChange={setSizeMiB}
             disabled={props.pending}
+            ariaInvalid={!validation.ok}
             testId="vps.storage.resize.size"
           />
           <span className="mt-1 block text-xs text-muted">{t('vps.storage.resize.field.size_help')}</span>

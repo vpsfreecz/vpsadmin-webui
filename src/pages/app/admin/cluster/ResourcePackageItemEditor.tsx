@@ -85,6 +85,7 @@ export function ResourcePackageItemEditor(props: {
               <CapacityInput
                 key={props.resourceId}
                 value={props.value}
+                ariaInvalid={props.invalidCapacityItem}
                 onChange={props.onValueChange}
                 label={String(
                   props.capacityResource?.label ??

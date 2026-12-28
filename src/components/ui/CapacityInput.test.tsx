@@ -79,4 +79,16 @@ describe('CapacityInput', () => {
     expect(screen.getByTestId('capacity')).toBeDisabled();
     expect(screen.getByTestId('capacity.unit')).toBeDisabled();
   });
+  it('preserves a parent validator rejection independently of numeric precision and unit choice', () => {
+    const change = vi.fn();
+    const view = render(<CapacityInput value="4096" onChange={change} label="Disk" testId="capacity" ariaInvalid />);
+    expect(screen.getByTestId('capacity')).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    fireEvent.change(screen.getByTestId('capacity.unit'), { target: { value: 'GiB' } });
+    expect(screen.getByTestId('capacity')).toHaveValue(4);
+    expect(screen.getByTestId('capacity')).toHaveAttribute('aria-invalid', 'true');
+    expect(change).not.toHaveBeenCalled();
+    view.rerender(<CapacityInput value="4096" onChange={change} label="Disk" testId="capacity" ariaInvalid={false} />);
+    expect(screen.getByTestId('capacity')).toHaveAttribute('aria-invalid', 'false');
+  });
 });

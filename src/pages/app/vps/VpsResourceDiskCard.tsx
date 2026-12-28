@@ -128,7 +128,7 @@ export function VpsResourceDiskCard(props: { vpsPending: boolean; onPendingChang
             </div>
             <div className="space-y-1 text-sm font-medium">
               <div>{t('vps.storage.resize.field.size')}</div>
-              <CapacityInput value={input} minMiB={1} defaultUnit="GiB" label={t('vps.storage.resize.field.size')} onChange={edit} disabled={resize.isPending || props.vpsPending} testId="vps.resources.disk.size" />
+              <CapacityInput value={input} minMiB={1} defaultUnit="GiB" label={t('vps.storage.resize.field.size')} onChange={edit} ariaInvalid={size !== null && !validation.ok && validation.issue !== 'unchanged'} disabled={resize.isPending || props.vpsPending} testId="vps.resources.disk.size" />
             </div>
             {size !== null && validation.issue && validation.issue !== 'unchanged' ? <Alert variant="warn">{t(`vps.storage.resize.validation.${validation.issue}`)}</Alert> : null}
             <Checkbox checked={override} onChange={value => { setOverride(value); resize.reset(); }} label={t('vps.config.field.admin_override')} description={t('vps.config.help.admin_override')} disabled={resize.isPending} testId="vps.resources.disk.override" />
