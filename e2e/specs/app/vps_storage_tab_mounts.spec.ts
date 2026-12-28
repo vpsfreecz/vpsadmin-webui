@@ -92,10 +92,12 @@ test.describe('@smoke VPS storage tab mounts', () => {
       await expect(modal).toContainText('Current size: 20 GiB');
       await expect(modal.getByTestId('vps.storage.resize.submit')).toBeDisabled();
 
-      await modal.getByTestId('vps.storage.resize.size').fill('4');
+      await modal.getByTestId('vps.storage.resize.size').fill('3');
       await expect(modal).toContainText('cannot be smaller than the currently used space');
       await expect(modal.getByTestId('vps.storage.resize.submit')).toBeDisabled();
 
+      await modal.getByTestId('vps.storage.resize.size').fill('4');
+      await expect(modal.getByTestId('vps.storage.resize.submit')).toBeEnabled();
       await modal.getByTestId('vps.storage.resize.size').fill('32');
       await expect(modal.getByTestId('vps.storage.resize.admin_override')).not.toBeChecked();
       if (override) await modal.getByTestId('vps.storage.resize.admin_override').check();
