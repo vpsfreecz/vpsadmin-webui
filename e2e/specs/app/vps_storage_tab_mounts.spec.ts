@@ -85,7 +85,10 @@ test.describe('@smoke VPS storage tab mounts', () => {
       });
 
       await page.goto('/admin/vps/123/storage?resize=ssd');
-      await expect(page).toHaveURL(/\/admin\/vps\/123\/storage$/);
+      await expect.poll(() => new URL(page.url()).pathname).toBe('/admin/vps/123/storage');
+      await expect.poll(() => new URL(page.url()).searchParams.has('resize')).toBe(false);
+      await expect.poll(() => new URL(page.url()).searchParams.get('ds_limit')).toBe('50');
+      await expect.poll(() => new URL(page.url()).searchParams.get('ds_page')).toBe('1');
       const modal = page.getByTestId('vps.storage.resize.modal');
       await expect(modal).toBeVisible();
       await expect(modal).toContainText('No VPS restart');
