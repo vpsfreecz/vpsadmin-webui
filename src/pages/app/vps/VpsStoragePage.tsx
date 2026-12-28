@@ -1,8 +1,10 @@
 import type { Vps__Mount__CreateInput } from 'vpsadmin-typescript-client';
 import React, { useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { getRuntimeConfig } from '../../../app/config';
+import { withRouterBasename } from '../../../lib/routerPaths';
 import { useAppMode } from '../../../app/appMode';
 import { useAuth } from '../../../app/auth';
 import { useI18n } from '../../../app/i18n';
@@ -67,6 +69,8 @@ export function VpsStoragePage() {
   const { t } = useI18n();
   const { vps, canMutateVps, busyTransaction, busyLocalLock } = useVps();
   const [searchParams, setSearchParams] = useSearchParams();
+  const location = useLocation();
+  const browserPath = withRouterBasename(location.pathname, getRuntimeConfig().routerBasename);
 
   const canAdmin = mode === 'admin' && auth.role === 'admin';
   const vpsId = vps.id;
@@ -361,11 +365,16 @@ export function VpsStoragePage() {
 
   useEffect(() => {
     if (searchParams.get('resize') !== 'ssd' || !canAdmin || !rootDatasetQ.data) return;
+    // The subtree pager may already have published its URL normalization in a
+    // layout effect. Consume only this flag from the current browser URL, and
+    // never publish stale parameters after navigation leaves this page.
+    if (typeof window !== 'undefined' && window.location.pathname !== browserPath) return;
+    const next = new URLSearchParams(typeof window === 'undefined' ? searchParams : window.location.search);
+    if (next.get('resize') !== 'ssd') return;
     openResize();
-    const next = new URLSearchParams(searchParams);
     next.delete('resize');
     setSearchParams(next, { replace: true });
-  }, [canAdmin, rootDatasetQ.data, searchParams, setSearchParams]);
+  }, [browserPath, canAdmin, rootDatasetQ.data, searchParams, setSearchParams]);
   const overview = storageOverviewSummary(mounts);
 
   return (
