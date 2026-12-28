@@ -9,6 +9,9 @@ const COPY = {
     message: 'Přihlášení se nepodařilo dokončit. Zkus se přihlásit znovu.',
     retry: 'Přihlásit znovu',
     status: 'Přejít na stav služeb',
+    temporaryTitle: 'Obnovení přihlášení je dočasně nedostupné',
+    temporaryMessage: 'Přihlášení zůstává uložené. Zkus obnovení za chvíli znovu.',
+    temporaryRetry: 'Zkusit znovu',
   },
   en: {
     lang: 'en',
@@ -16,6 +19,9 @@ const COPY = {
     message: 'Sign-in could not be completed. Try signing in again.',
     retry: 'Sign in again',
     status: 'Go to service status',
+    temporaryTitle: 'Session renewal is temporarily unavailable',
+    temporaryMessage: 'Your login is still saved. Try renewing it again shortly.',
+    temporaryRetry: 'Try again',
   },
 };
 
@@ -61,9 +67,15 @@ function setOAuthRecoverySecurityHeaders(res) {
   );
 }
 
-function renderOAuthErrorPage(language, preference) {
+function renderOAuthErrorPage(language, preference, options = {}) {
   const theme = parseTheme(preference) || 'auto';
-  const copy = COPY[language] || COPY.en;
+  const baseCopy = COPY[language] || COPY.en;
+  const copy = options.temporary ? { ...baseCopy, title: baseCopy.temporaryTitle,
+    message: baseCopy.temporaryMessage, retry: baseCopy.temporaryRetry } : baseCopy;
+  const retryPath = options.temporary && typeof options.retryPath === 'string'
+    && /^\/oauth\/(?:login|passkey)(?:\?|$)/.test(options.retryPath)
+    ? options.retryPath : `/oauth/login?next=%2Fapp&theme=${theme}&theme_return=1`;
+  const retryHref = retryPath.replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 
   return `<!doctype html>
 <html lang="${copy.lang}" data-theme="${theme}">
@@ -192,7 +204,7 @@ function renderOAuthErrorPage(language, preference) {
       <h1 id="oauth-error-title">${copy.title}</h1>
       <p>${copy.message}</p>
       <nav class="actions" aria-label="${copy.title}">
-        <a class="primary" href="/oauth/login?next=%2Fapp&amp;theme=${theme}&amp;theme_return=1">${copy.retry}</a>
+        <a class="primary" href="${retryHref}">${copy.retry}</a>
         <a href="/">${copy.status}</a>
       </nav>
     </main>

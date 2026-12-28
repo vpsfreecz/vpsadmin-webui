@@ -1,3 +1,8 @@
+
+## 2026-12-28 — Preserve logins across temporary OAuth renewal outages
+
+See [implementation and verification](docs/work-log/2026-12-28-session-post24.md). REQ-040; prepared, qualification pending.
+
 ## 2026-12-15 — Save each account’s default theme
 
 [Scope, terminology and verification](docs/work-log/2026-12-15-account-theme.md).

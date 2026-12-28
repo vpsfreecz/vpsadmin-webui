@@ -2084,3 +2084,11 @@ Migration acceptance receipts distinguish immediate work from maintenance-window
 custom scheduled completion using the captured submitted payload. Acceptance is
 not completion; preparation can begin before the window. The user may leave and
 track Tasks, while duplicate-operation and uncertain-request locks remain intact.
+
+## 2026-12-28: Preserve logins across temporary OAuth renewal outages
+
+Discourse post 372/24 reports idle logout despite a disabled inactivity timeout. Inspection confirms that preferred_session_length=0 already disables the browser timer. A separate reproducible BFF bug destroyed the stored login on every failed OAuth refresh, including temporary provider/network outages. Only a bounded standard invalid_grant response with HTTP400/401 now clears that login. Other renewal failures retain credentials server-side and return a no-store503 with a localized retry page or JSON, without exposing stale access tokens or provider bodies. Login/passkey failures do not shorten the authenticated cookie lifetime.
+
+An established frontend treats an unavailable session lookup as a recoverable localized error instead of dispatching session-expired. Identity binding, revoked-grant handling, single-flight recovery, read-only retry and no mutation replay remain intact. Existing disabled-idle tests and new provider/transport regressions are required. This reproduces a concrete route to the symptom; the reporter's production session/provider logs are unavailable, so its original cause is not certified.
+
+See [dated evidence](../work-log/2026-12-28-session-post24.md).
