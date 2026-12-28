@@ -28,3 +28,8 @@ reviewed separately during integration. SDK manifests and API adapters are uncha
 
 Prepared; relevant tests, exact-head quick/full suites/build, browser qualification,
 CI and paired preview activation outcomes will be recorded in the scoped QA review.
+
+Extract creation resource cards and the package item editor/labels to keep the changed
+files within the existing structural ratchet. Remove three now-unneeded historical
+waivers after reducing the parent sizes and pre-existing casts. No budget or test
+assertion is relaxed; routes, selectors and unrelated item actions stay intact.
