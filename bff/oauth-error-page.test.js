@@ -30,3 +30,16 @@ test('recovery uses the initiating preference and bounds retry appearance', () =
   }
   assert.doesNotMatch(renderOAuthErrorPage('en', '<script>'), /<script>/);
 });
+
+test('temporary renewal recovery is localized and escapes its same-origin retry link', () => {
+  for (const language of ['cs', 'en']) {
+    const html = renderOAuthErrorPage(language, 'dark', { temporary: true,
+      retryPath: '/oauth/login?next=%2Fadmin&theme=dark&unused="<unsafe>' });
+    assert.match(html, language === 'cs' ? /dočasně nedostupné/ : /temporarily unavailable/);
+    assert.match(html, /next=%2Fadmin&amp;theme=dark/);
+    assert.ok(!html.includes('<unsafe>'));
+    assert.ok(!html.includes('unused="'));
+    const hostile = renderOAuthErrorPage(language, 'dark', { temporary: true, retryPath: '//evil.example/' });
+    assert.ok(!hostile.includes('evil.example'));
+  }
+});
