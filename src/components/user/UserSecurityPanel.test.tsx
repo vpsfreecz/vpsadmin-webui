@@ -1,3 +1,4 @@
+import { UserImpersonationControl } from './UserImpersonationControl';
 // i18n-ignore-file
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -164,8 +165,6 @@ describe('UserSecurityPanel BFF impersonation binding', () => {
     renderPanel({ id: 42, login: 'member', level: 20, lockout: false, password_reset: false });
 
     fireEvent.click(screen.getByTestId('admin.user.security.impersonation.open'));
-    fireEvent.change(screen.getByTestId('admin.user.security.impersonation.modal.reason_input'),
-      { target: { value: 'support request' } });
     fireEvent.click(screen.getByTestId('admin.user.security.impersonation.modal.confirm'));
     await waitFor(() => expect(mocks.createUserSessionToken).toHaveBeenCalledTimes(1));
 
@@ -176,6 +175,45 @@ describe('UserSecurityPanel BFF impersonation binding', () => {
     await waitFor(() => expect(mocks.pushToast).toHaveBeenCalledWith(expect.objectContaining({
       variant: 'danger', title: 'security.impersonation.toast.failed.title',
     })));
+    expect(mocks.writeImpersonationState).not.toHaveBeenCalled();
+  });
+});
+
+
+describe('UserImpersonationControl member-header entry', () => {
+  beforeEach(() => {
+    vi.clearAllMocks(); vi.stubEnv('VITE_RUNTIME_MODE', 'bff');
+    mocks.authKind = 'oauth2'; mocks.bffKey = 'a'.repeat(64);
+  });
+  function openHeader() {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+    render(<MemoryRouter initialEntries={['/admin/users/42']}>
+      <QueryClientProvider client={client}>
+        <UserImpersonationControl userId={42} user={{ id: 42, login: 'selected-member', level: 1 }}
+          testIdPrefix="admin.user" view="button" />
+      </QueryClientProvider>
+    </MemoryRouter>);
+    fireEvent.click(screen.getByTestId('admin.user.impersonation.open'));
+  }
+  it('names the selected member and cancels without issuing a borrowed token', () => {
+    openHeader();
+    expect(screen.getByTestId('admin.user.impersonation.modal.target')).toHaveTextContent('selected-member #42');
+    fireEvent.click(screen.getByTestId('admin.user.impersonation.modal.cancel'));
+    expect(screen.queryByTestId('admin.user.impersonation.modal')).not.toBeInTheDocument();
+    expect(mocks.createUserSessionToken).not.toHaveBeenCalled();
+  });
+  it('submits the selected user without a reason, preserving scope and lifetime', async () => {
+    openHeader();
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+    const request = deferred<{ data: { id: number; token_full: string } }>();
+    mocks.createUserSessionToken.mockReturnValueOnce(request.promise);
+    fireEvent.click(screen.getByTestId('admin.user.impersonation.modal.confirm'));
+    await waitFor(() => expect(mocks.createUserSessionToken).toHaveBeenCalledExactlyOnceWith({
+      userId: 42, label: 'vpsAdmin WebUI (context switch)',
+      token_lifetime: 'renewable_auto', token_interval: 1200, scope: 'all',
+    }));
+    expect(screen.getByTestId('admin.user.impersonation.modal.confirm')).toBeDisabled();
+    await act(async () => { request.reject(new Error('API rejected the borrowed session')); });
     expect(mocks.writeImpersonationState).not.toHaveBeenCalled();
   });
 });
