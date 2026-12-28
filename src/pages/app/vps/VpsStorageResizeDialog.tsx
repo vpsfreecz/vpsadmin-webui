@@ -5,11 +5,11 @@ import { ActionButton } from '../../../components/ui/ActionButton';
 import { Alert } from '../../../components/ui/Alert';
 import { Button } from '../../../components/ui/Button';
 import { Checkbox } from '../../../components/ui/Checkbox';
-import { Input } from '../../../components/ui/Input';
+import { CapacityInput } from '../../../components/ui/CapacityInput';
 import { Modal } from '../../../components/ui/Modal';
 import { formatMiB } from '../../../lib/format';
 import type { GateDecision } from '../../../lib/gates/types';
-import { ssdSizeGiBInput, validateSsdResize } from './VpsStorageModel';
+import { validateSsdResizeMiB } from './VpsStorageModel';
 
 export function VpsStorageResizeDialog(props: {
   open: boolean;
@@ -23,18 +23,18 @@ export function VpsStorageResizeDialog(props: {
   onSubmit: (valueMiB: number, adminOverride: boolean) => void;
 }) {
   const { t } = useI18n();
-  const [sizeGiB, setSizeGiB] = useState('');
+  const [sizeMiB, setSizeMiB] = useState('');
   const [adminOverride, setAdminOverride] = useState(false);
 
   useEffect(() => {
     if (!props.open) return;
-    setSizeGiB(ssdSizeGiBInput(props.currentMiB));
+    setSizeMiB(props.currentMiB === null ? '' : String(props.currentMiB));
     setAdminOverride(false);
   }, [props.currentMiB, props.open]);
 
   const validation = useMemo(
-    () => validateSsdResize(sizeGiB, props.currentMiB, props.usedMiB),
-    [props.currentMiB, props.usedMiB, sizeGiB]
+    () => validateSsdResizeMiB(sizeMiB, props.currentMiB, props.usedMiB),
+    [props.currentMiB, props.usedMiB, sizeMiB]
   );
   const validationMessage = validation.issue ? t(`vps.storage.resize.validation.${validation.issue}`) : null;
   const disabled = props.pending || !props.gate.allowed || !validation.ok;
@@ -85,19 +85,15 @@ export function VpsStorageResizeDialog(props: {
           </div>
         </div>
 
-        <label className="block">
+        <div className="block">
           <span className="mb-1 block text-xs font-semibold text-muted">{t('vps.storage.resize.field.size')}</span>
-          <Input
-            value={sizeGiB}
-            type="number"
-            min={0.01}
-            step={1}
-            inputMode="decimal"
-            onChange={(event) => {
-              setSizeGiB(event.target.value);
-            }}
+          <CapacityInput
+            value={sizeMiB}
+            minMiB={1}
+            defaultUnit="GiB"
+            label={t('vps.storage.resize.field.size')}
+            onChange={setSizeMiB}
             disabled={props.pending}
-            ariaInvalid={!validation.ok}
             testId="vps.storage.resize.size"
           />
           <span className="mt-1 block text-xs text-muted">{t('vps.storage.resize.field.size_help')}</span>
@@ -106,7 +102,7 @@ export function VpsStorageResizeDialog(props: {
               {validationMessage}
             </span>
           ) : null}
-        </label>
+        </div>
 
         <Checkbox
           checked={adminOverride}

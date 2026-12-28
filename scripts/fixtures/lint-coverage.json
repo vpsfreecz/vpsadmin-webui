@@ -17,6 +17,7 @@
     "src/app/uiSettings.tsx",
     "src/app/uiSettingsBrowser.ts",
     "src/app/uiSettingsModel.ts",
+    "src/components/ui/CapacityInput.tsx",
     "src/components/ui/Card.tsx",
     "src/components/ui/Checkbox.tsx",
     "src/components/ui/ConfirmDialog.tsx",

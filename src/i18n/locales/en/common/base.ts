@@ -1,5 +1,12 @@
 // Common base actions, states, and object labels
 export const enCommon_base = {
+  'common.capacity.memory': 'Memory',
+  'common.capacity.swap': 'Swap',
+  'common.capacity.disk': 'Disk',
+  'common.capacity.unit_label': '{field}: unit',
+  'common.capacity.value_label': '{field} ({unit})',
+  'common.capacity.conversion': '1 GiB = 1024 MiB',
+  'common.capacity.invalid': 'Enter a valid size corresponding to a whole number of MiB.',
   'common.datetime.placeholder': 'YYYY-MM-DD HH:MM:SS',
   'common.close': 'Close',
   'common.cancel': 'Cancel',

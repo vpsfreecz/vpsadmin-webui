@@ -186,7 +186,7 @@ export function validateForm(
 
   for (const [key, min, max, msg] of numeric) {
     const n = Number(form[key]);
-    if (!Number.isInteger(n) || n < min || n > max) errors.push(msg);
+    if ((['memory', 'diskspace', 'swap'].includes(key) && !String(form[key]).trim()) || !Number.isSafeInteger(n) || n < min || n > max) errors.push(msg);
   }
 
   const initError = initializationError(form, isAdmin ? optionalResource(form.userId) : hiddenAdminTarget?.userId ?? memberId);

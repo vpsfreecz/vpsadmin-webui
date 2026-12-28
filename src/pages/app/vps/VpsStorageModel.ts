@@ -148,6 +148,20 @@ export function validateSsdResize(
   return { ok: true, valueMiB, issue: null };
 }
 
+/** Exact canonical-MiB validation for the unit-selectable capacity editors. */
+export function validateSsdResizeMiB(
+  rawMiB: string,
+  currentMiB: number | null,
+  usedMiB: number | null
+): SsdResizeValidationResult {
+  if (!rawMiB.trim()) return { ok: false, valueMiB: null, issue: 'required' };
+  const valueMiB = Number(rawMiB);
+  if (!Number.isSafeInteger(valueMiB) || valueMiB <= 0) return { ok: false, valueMiB: null, issue: 'invalid' };
+  if (currentMiB !== null && valueMiB === currentMiB) return { ok: false, valueMiB, issue: 'unchanged' };
+  if (usedMiB !== null && valueMiB < Math.ceil(usedMiB)) return { ok: false, valueMiB, issue: 'below_used' };
+  return { ok: true, valueMiB, issue: null };
+}
+
 export function datasetId(dataset: unknown): number | null {
   const id = recordNumber(dataset, 'id');
   return id !== null && Number.isInteger(id) && id > 0 ? id : null;

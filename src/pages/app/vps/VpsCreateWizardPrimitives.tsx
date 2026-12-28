@@ -6,6 +6,7 @@ import { Badge } from '../../../components/ui/Badge';
 import { Button } from '../../../components/ui/Button';
 import { Card, CardBody, CardHeader } from '../../../components/ui/Card';
 import { Checkbox } from '../../../components/ui/Checkbox';
+import { CapacityInput } from '../../../components/ui/CapacityInput';
 import { Input } from '../../../components/ui/Input';
 import { Select } from '../../../components/ui/Select';
 import { Textarea } from '../../../components/ui/Textarea';
@@ -316,9 +317,9 @@ export function CreateResourcesCard(props: { form: FormState; onApplyPreset: (pr
         </div>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <NumberField label={t('vps.create.field.cpu')} value={props.form.cpu} min="1" max="32" testId="vps.create.cpu" onChange={(v) => props.onUpdate('cpu', v)} />
-          <NumberField label={t('vps.create.field.memory')} value={props.form.memory} min="1024" max="131072" testId="vps.create.memory" onChange={(v) => props.onUpdate('memory', v)} />
-          <NumberField label={t('vps.create.field.diskspace')} value={props.form.diskspace} min="1024" max="10485760" testId="vps.create.diskspace" onChange={(v) => props.onUpdate('diskspace', v)} />
-          <NumberField label={t('vps.create.field.swap')} value={props.form.swap} min="0" max="12288" testId="vps.create.swap" onChange={(v) => props.onUpdate('swap', v)} />
+          <div><div className="mb-1 text-sm font-medium text-fg">{t('common.capacity.memory')}</div><CapacityInput label={t('common.capacity.memory')} value={props.form.memory} minMiB={1024} maxMiB={131072} testId="vps.create.memory" onChange={(v) => props.onUpdate('memory', v)} /></div>
+          <div><div className="mb-1 text-sm font-medium text-fg">{t('common.capacity.disk')}</div><CapacityInput label={t('common.capacity.disk')} value={props.form.diskspace} minMiB={1024} maxMiB={10485760} testId="vps.create.diskspace" onChange={(v) => props.onUpdate('diskspace', v)} /></div>
+          <div><div className="mb-1 text-sm font-medium text-fg">{t('common.capacity.swap')}</div><CapacityInput label={t('common.capacity.swap')} value={props.form.swap} minMiB={0} maxMiB={12288} testId="vps.create.swap" onChange={(v) => props.onUpdate('swap', v)} /></div>
         </div>
       </CardBody>
     </Card>
