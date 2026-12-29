@@ -181,7 +181,7 @@ export function VpsLifecyclePage() {
   const locationsQ = useQuery({
     queryKey: ['locations', 'vps-lifecycle', { limit: 500, hasHypervisor: true, hypervisorType: 'vpsadminos', includes: 'environment' }],
     queryFn: async () => (await fetchLocations({ limit: 500, hasHypervisor: true, hypervisorType: 'vpsadminos', includes: 'environment' })).data,
-    enabled: canUseSelfService && requestedAction === 'clone',
+    enabled: canMutateVps && requestedAction === 'clone',
     staleTime: 60_000,
   });
 
@@ -564,6 +564,8 @@ export function VpsLifecyclePage() {
       locations={locationsQ.data ?? []}
       selectedLocation={cloneLocation}
       locationsLoading={locationsQ.isLoading}
+      locationsError={locationsQ.isError}
+      onRetryLocations={() => { void locationsQ.refetch(); }}
       targetReady={cloneTargetReady}
       gate={gate}
       pending={cloneM.isPending}
@@ -743,9 +745,11 @@ export function VpsLifecyclePage() {
               </Button>
             }
           />
-          <CardBody>
-            <Alert variant="neutral">{t('vps.lifecycle.user_lifecycle.summary')}</Alert>
-          </CardBody>
+          {requestedAction !== 'clone' ? (
+            <CardBody>
+              <Alert variant="neutral">{t('vps.lifecycle.user_lifecycle.summary')}</Alert>
+            </CardBody>
+          ) : null}
         </Card>
 
         {requestedAction === 'start' ? renderPowerCard('start') : null}
@@ -792,7 +796,7 @@ export function VpsLifecyclePage() {
             </Button>
           }
         />
-        {requestedAction !== 'migrate' ? (
+        {requestedAction !== 'migrate' && requestedAction !== 'clone' ? (
           <CardBody>
             <div className="mt-3 text-xs text-faint">
               {t('vps.lifecycle.current_target', {

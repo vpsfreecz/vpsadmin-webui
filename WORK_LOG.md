@@ -1,3 +1,9 @@
+## 2026-12-29 — Make VPS cloning follow PHP placement choices
+
+REQ-023: select a named target owner, location and node; edit the new hostname
+without numeric-ID entry or repeated technical summaries.
+[Scope, PHP/API parity and verification](docs/work-log/2026-12-29-vps-clone-placement.md).
+
 ## 2026-12-29 — Keep the administrator lifecycle forecast compact
 
 [Maintainer feedback, retained calculation rules and verification scope](docs/work-log/2026-12-29-member-lifecycle-summary.md).

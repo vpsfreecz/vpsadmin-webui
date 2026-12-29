@@ -19,12 +19,15 @@ export type ClonePayloadContext = {
   location?: Location;
 };
 
-export function defaultCloneForm(vps: Pick<Vps, 'id' | 'hostname'>, opts: { ownerId: number | null; nodeId: number | null; locationId: number | null }): CloneForm {
+export function defaultCloneForm(
+  vps: Pick<Vps, 'id' | 'hostname'>,
+  opts: { ownerId: number | null; nodeId: number | null; locationId: number | null }
+): CloneForm {
   return {
     user: opts.ownerId ? String(opts.ownerId) : '',
     node: opts.nodeId ? String(opts.nodeId) : '',
     location: opts.locationId ? String(opts.locationId) : '',
-    hostname: `${vpsHostname(vps)}-${vps.id}-clone`,
+    hostname: `${vpsHostname(vps)}-clone`,
     datasetPlans: true,
     resources: true,
     features: true,
@@ -34,7 +37,16 @@ export function defaultCloneForm(vps: Pick<Vps, 'id' | 'hostname'>, opts: { owne
 }
 
 export function isCloneTargetReady(form: Pick<CloneForm, 'user' | 'node' | 'location'>, isAdminMode: boolean): boolean {
-  return isAdminMode ? Boolean(form.user.trim() && form.node.trim()) : Boolean(form.location.trim());
+  try {
+    if (isAdminMode) {
+      parseRequiredId(form.user);
+      parseRequiredId(form.node);
+    }
+    parseRequiredId(form.location);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export function buildVpsClonePayload(form: CloneForm, context: ClonePayloadContext): VpsClonePayload {
@@ -58,7 +70,10 @@ export function buildVpsClonePayload(form: CloneForm, context: ClonePayloadConte
   return payload;
 }
 
-export function cloneTargetDescription(form: CloneForm, context: ClonePayloadContext): { owner?: string; node?: string; location?: string; environment?: string } {
+export function cloneTargetDescription(
+  form: CloneForm,
+  context: ClonePayloadContext
+): { owner?: string; node?: string; location?: string; environment?: string } {
   if (context.isAdminMode) {
     return {
       owner: form.user.trim() || '—',
