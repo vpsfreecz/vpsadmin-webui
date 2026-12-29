@@ -41,29 +41,10 @@ export function AdminUserLifecyclePrediction(props: {
           <div className="font-semibold text-fg" data-testid="admin.user.lifecycle.forecast.date">
             {formatDateTimeInTimeZone(forecast.expectedAt ?? forecast.eligibleAt, timeZone, lang)} ({timeZone})
           </div>
-          {forecast.expectedAt ? (
-            <div>
-              {t('admin.user.lifecycle.forecast.eligible', {
-                date: formatDateTimeInTimeZone(forecast.eligibleAt, timeZone, lang),
-              })}
-            </div>
-          ) : null}
-          {forecast.graceDays > 0 ? (
-            <div>{t('admin.user.lifecycle.forecast.grace', { days: forecast.graceDays })}</div>
-          ) : null}
-          {forecast.nextState === 'hard_delete' ? (
-            <div>{t('admin.user.lifecycle.forecast.no_timer')}</div>
-          ) : (
-            <div>
-              {t('admin.user.lifecycle.forecast.schedule', {
-                schedule: t(`admin.user.lifecycle.forecast.schedule.${forecast.nextState}`),
-              })}
-            </div>
-          )}
+          {forecast.nextState === 'hard_delete' ? <div>{t('admin.user.lifecycle.forecast.no_timer')}</div> : null}
           {forecast.expectedAt && Date.parse(forecast.eligibleAt) < now ? (
             <div className="font-semibold text-fg">{t('admin.user.lifecycle.forecast.overdue')}</div>
           ) : null}
-          <div>{t('admin.user.lifecycle.forecast.reason')}</div>
         </>
       ) : null}
     </div>

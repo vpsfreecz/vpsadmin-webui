@@ -1,6 +1,5 @@
 // Admin locale chunk: user
 export const csAdmin_user = {
-  "admin.user.lifecycle.forecast.eligible": "Lhůta: {date}",
   "admin.user.lifecycle.forecast.unsaved": "Náhled neuložených změn",
   "admin.user.lifecycle.forecast.suspended": "Očekávané pozastavení účtu",
   "admin.user.lifecycle.forecast.soft_delete": "Očekávaná deaktivace (soft_delete)",
@@ -9,13 +8,8 @@ export const csAdmin_user = {
   "admin.user.lifecycle.forecast.invalid": "Pro zobrazení dalšího přechodu zadej platnou expiraci.",
   "admin.user.lifecycle.forecast.none": "Bez expirace není naplánovaný automatický přechod.",
   "admin.user.lifecycle.forecast.unknown": "Z dostupných údajů účtu nelze další přechod vypočítat.",
-  "admin.user.lifecycle.forecast.grace": "Expirace + {days} dní. Účty starší než 180 dní mají odklad pozastavení 30 dní, ostatní 14 dní.",
   "admin.user.lifecycle.forecast.no_timer": "Výchozí rozvrh backendu nemá zapnuté automatické trvalé odstranění. Jde o uplynutí lhůty, ne o potvrzený termín odstranění.",
-  "admin.user.lifecycle.forecast.schedule": "Odhad podle výchozího rozvrhu backendu: {schedule}, v uvedeném časovém pásmu. Zpracování může proběhnout později nebo podle upraveného rozvrhu.",
-  "admin.user.lifecycle.forecast.schedule.suspended": "úterý–pátek v 09:15",
-  "admin.user.lifecycle.forecast.schedule.soft_delete": "denně v 09:20",
   "admin.user.lifecycle.forecast.overdue": "Lhůta již uplynula; načtený účet má stále dosavadní stav.",
-  "admin.user.lifecycle.forecast.reason": "Text důvodu ani datum připomenutí tento přechod neodkládají.",
 
   "admin.user.password.saved": "Heslo uživatele {login} bylo změněno.",
   "admin.user.password.open": "Změnit heslo",
