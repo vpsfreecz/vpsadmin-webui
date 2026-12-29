@@ -598,14 +598,19 @@ test.describe('@pr-smoke VPS lifecycle tab', () => {
     });
   });
 
-  test('admin clone posts owner and node payload, not location', async ({ page }) => {
+  test('admin clone posts owner and node payload, not location', async ({ page, hasTouch }) => {
     await bootstrapVpsAdminWindow(page, { sessionToken: 'TEST' });
     await installLifecycleMock(page);
 
     await page.goto('/admin/vps/123/lifecycle/clone');
 
-    await page.getByTestId('vps.lifecycle.clone.user').fill('clone-owner');
-    await page.getByRole('option', { name: /clone-owner/ }).click();
+    const owner = page.getByTestId('vps.lifecycle.clone.user');
+    if (hasTouch) await owner.tap();
+    else await owner.click();
+    await owner.fill('clone-owner');
+    const choice = page.getByRole('option', { name: /clone-owner/ });
+    if (hasTouch) await choice.tap();
+    else await choice.click();
     await page.getByTestId('vps.lifecycle.clone.node').selectOption({ label: 'node2.example' });
     await page.getByTestId('vps.lifecycle.clone.hostname').fill('admin-clone');
     await page.getByTestId('vps.lifecycle.clone.confirm').check();
