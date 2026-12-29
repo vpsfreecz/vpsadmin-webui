@@ -1,3 +1,7 @@
+## 2026-12-28 — Show administrator member lifecycle dates
+
+[Verified rules, default-schedule estimate and verification boundaries](docs/work-log/2026-12-28-member-lifecycle-dates.md).
+
 
 ## 2026-12-28 — Capacity units and Discourse post24
 
