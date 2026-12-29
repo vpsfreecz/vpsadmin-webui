@@ -1811,6 +1811,27 @@ mobile cards and detail headings explicitly name the dataset, and both surfaces
 label the internal ID. Links and API requests use that ID, never the displayed
 name. Role and owner gates, filters and mutations remain unchanged.
 
+## Clone a VPS (REQ-023)
+
+Administrators choose the target owner by login/name, then a location and a
+named node in that location, following the PHP clone placement order. The node
+list reads every ID-cursor page, including short capped pages; failed or
+mismatched inventories block confirmation and expose Retry. Changing location
+clears the previous node. Members choose only a location and never query the
+administrative node inventory. The API still receives user/node for admins and
+location/environment for members; the location picker is not a new admin API
+parameter. Backend authorization and placement validation remain authoritative.
+
+The new hostname is an ordinary editable field, defaulting to SOURCE-clone as
+in PHP. Submission retains the typed value; an empty value keeps the existing
+backend-selected hostname contract. Copy flags and the stop-source consistency
+choice remain explicit. A short source summary replaces repeated technical
+alerts and six impact boxes; optional resource/copy details are collapsed.
+Changes to owner, location, node, hostname or copy/stop choices clear the final
+confirmation. Existing role/state/transaction locks, preflight, accepted-action
+tracking and owner-context navigation remain unchanged. Browser tests use
+isolated API fixtures and do not create a real VPS.
+
 ## Find VPS actions on the page (DET-02; REQ-023)
 
 The VPS header offers All actions alongside its existing controls. It opens the

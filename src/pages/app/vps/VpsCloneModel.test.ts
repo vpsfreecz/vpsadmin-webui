@@ -22,6 +22,14 @@ function form(overrides: Partial<CloneForm> = {}): CloneForm {
 }
 
 describe('VPS clone model', () => {
+  it('uses the PHP hostname default and rejects unresolved target text', () => {
+    expect(form().hostname).toBe('prod.example-clone');
+    expect(isCloneTargetReady(form({ user: 'someone' }), true)).toBe(false);
+    expect(isCloneTargetReady(form({ node: 'node.example' }), true)).toBe(false);
+    expect(isCloneTargetReady(form({ location: '' }), true)).toBe(false);
+    expect(isCloneTargetReady(form({ location: '0' }), false)).toBe(false);
+  });
+
   it('builds the admin clone payload without changing legacy field names', () => {
     expect(
       buildVpsClonePayload(
@@ -105,7 +113,9 @@ describe('VPS clone model', () => {
 
   it('rejects missing or invalid required clone IDs', () => {
     expect(() => buildVpsClonePayload(form({ user: '', node: '12' }), { isAdminMode: true })).toThrow('required-id');
-    expect(() => buildVpsClonePayload(form({ user: '45', node: 'node-12' }), { isAdminMode: true })).toThrow('invalid-id');
+    expect(() => buildVpsClonePayload(form({ user: '45', node: 'node-12' }), { isAdminMode: true })).toThrow(
+      'invalid-id'
+    );
     expect(() => buildVpsClonePayload(form({ location: '0' }), { isAdminMode: false })).toThrow('invalid-id');
   });
 });

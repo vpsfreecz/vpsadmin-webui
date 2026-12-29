@@ -72,6 +72,8 @@ async function installLifecycleMock(page: Page, options?: {
         ],
       }),
       'GET vpses/123': () => ({ vps }),
+      'GET users': () => ({ users: [{ id: 8, login: 'clone-owner' }] }),
+      'GET locations': () => ({ locations: [{ id: 2, label: 'Praha-2', environment: { id: 1, label: 'prod' } }, { id: 5, label: 'Brno', environment: { id: 2, label: 'staging' } }] }),
       'GET vpses/321': () => ({
         vps: {
           ...vps,
@@ -100,7 +102,7 @@ async function installLifecycleMock(page: Page, options?: {
           { id: 1, domain_name: 'node1.example', location: { id: 2, label: 'Praha-2', environment: { id: 1, label: 'prod' } } },
           { id: 2, domain_name: 'node2.example', location: { id: 2, label: 'Praha-2', environment: { id: 1, label: 'prod' } } },
           { id: 5, domain_name: 'node5.example', location: { id: 5, label: 'Brno', environment: { id: 2, label: 'staging' } } },
-        ].filter((node) => node.id > Number(ctx.url.searchParams.get('node[from_id]') ?? ctx.url.searchParams.get('from_id') ?? 0)),
+        ].filter((node) => node.id > Number(ctx.url.searchParams.get('node[from_id]') ?? ctx.url.searchParams.get('from_id') ?? 0) && (!ctx.url.searchParams.has('node[location]') && !ctx.url.searchParams.has('location') || node.location.id === Number(ctx.url.searchParams.get('node[location]') ?? ctx.url.searchParams.get('location')))),
       }),
       'PUT vpses/123': options?.updateVps ?? (() => ({ vps, _meta: { action_state_id: 506 } })),
       'POST vpses/123/start': () => ({ vps: {}, _meta: { action_state_id: 503 } }),
@@ -602,8 +604,9 @@ test.describe('@pr-smoke VPS lifecycle tab', () => {
 
     await page.goto('/admin/vps/123/lifecycle/clone');
 
-    await page.getByTestId('vps.lifecycle.clone.user').fill('#8');
-    await page.getByTestId('vps.lifecycle.clone.node').fill('#3');
+    await page.getByTestId('vps.lifecycle.clone.user').fill('clone-owner');
+    await page.getByRole('option', { name: /clone-owner/ }).click();
+    await page.getByTestId('vps.lifecycle.clone.node').selectOption({ label: 'node2.example' });
     await page.getByTestId('vps.lifecycle.clone.hostname').fill('admin-clone');
     await page.getByTestId('vps.lifecycle.clone.confirm').check();
 
@@ -622,7 +625,7 @@ test.describe('@pr-smoke VPS lifecycle tab', () => {
         features: true,
         stop: true,
         user: 8,
-        node: 3,
+        node: 2,
       },
     });
     await expect(page).toHaveURL(/\/admin\/vps\/456\?user=8$/);

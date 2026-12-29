@@ -1,3 +1,9 @@
+## 2026-12-29 — Make VPS cloning follow PHP placement choices
+
+REQ-023: select a named target owner, location and node; edit the new hostname
+without numeric-ID entry or repeated technical summaries.
+[Scope, PHP/API parity and verification](docs/work-log/2026-12-29-vps-clone-placement.md).
+
 ## 2026-12-15 — Save each account’s default theme
 
 [Scope, terminology and verification](docs/work-log/2026-12-15-account-theme.md).
