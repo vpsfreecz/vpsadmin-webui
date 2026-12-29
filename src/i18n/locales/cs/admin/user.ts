@@ -1,5 +1,16 @@
 // Admin locale chunk: user
 export const csAdmin_user = {
+  "admin.user.lifecycle.forecast.unsaved": "Náhled neuložených změn",
+  "admin.user.lifecycle.forecast.suspended": "Očekávané pozastavení účtu",
+  "admin.user.lifecycle.forecast.soft_delete": "Očekávaná deaktivace (soft_delete)",
+  "admin.user.lifecycle.forecast.hard_delete": "Lhůta pro trvalé odstranění (hard_delete)",
+  "admin.user.lifecycle.forecast.terminal": "Žádný další automatický přechod stavu",
+  "admin.user.lifecycle.forecast.invalid": "Pro zobrazení dalšího přechodu zadej platnou expiraci.",
+  "admin.user.lifecycle.forecast.none": "Bez expirace není naplánovaný automatický přechod.",
+  "admin.user.lifecycle.forecast.unknown": "Z dostupných údajů účtu nelze další přechod vypočítat.",
+  "admin.user.lifecycle.forecast.no_timer": "Výchozí rozvrh backendu nemá zapnuté automatické trvalé odstranění. Jde o uplynutí lhůty, ne o potvrzený termín odstranění.",
+  "admin.user.lifecycle.forecast.overdue": "Lhůta již uplynula; načtený účet má stále dosavadní stav.",
+
   "admin.user.password.saved": "Heslo uživatele {login} bylo změněno.",
   "admin.user.password.open": "Změnit heslo",
   "admin.user.password.title": "Změnit heslo: {login}",
