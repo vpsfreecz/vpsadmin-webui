@@ -1,3 +1,7 @@
+## 2026-12-29 — Keep the administrator lifecycle forecast compact
+
+[Maintainer feedback, retained calculation rules and verification scope](docs/work-log/2026-12-29-member-lifecycle-summary.md).
+
 ## 2026-12-28 — Show administrator member lifecycle dates
 
 [Verified rules, default-schedule estimate and verification boundaries](docs/work-log/2026-12-28-member-lifecycle-dates.md).

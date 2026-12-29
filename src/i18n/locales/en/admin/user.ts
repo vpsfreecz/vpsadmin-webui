@@ -1,6 +1,5 @@
 // Admin locale chunk: user
 export const enAdmin_user = {
-  "admin.user.lifecycle.forecast.eligible": "Eligibility deadline: {date}",
   "admin.user.lifecycle.forecast.unsaved": "Unsaved preview",
   "admin.user.lifecycle.forecast.suspended": "Expected account suspension",
   "admin.user.lifecycle.forecast.soft_delete": "Expected deactivation (soft_delete)",
@@ -9,13 +8,8 @@ export const enAdmin_user = {
   "admin.user.lifecycle.forecast.invalid": "Enter a valid expiration to show the next transition.",
   "admin.user.lifecycle.forecast.none": "No automatic transition without an expiration.",
   "admin.user.lifecycle.forecast.unknown": "The next transition cannot be calculated from the available account data.",
-  "admin.user.lifecycle.forecast.grace": "Expiration + {days} days. Accounts older than 180 days have a 30-day suspension grace period; others have 14 days.",
   "admin.user.lifecycle.forecast.no_timer": "The default backend schedule does not enable automatic permanent removal. This is the eligibility deadline, not a confirmed removal appointment.",
-  "admin.user.lifecycle.forecast.schedule": "Estimate using the default backend schedule: {schedule}, in the time zone above. Actual processing may be later or use an overridden schedule.",
-  "admin.user.lifecycle.forecast.schedule.suspended": "Tuesday–Friday at 09:15",
-  "admin.user.lifecycle.forecast.schedule.soft_delete": "daily at 09:20",
   "admin.user.lifecycle.forecast.overdue": "The eligibility deadline has passed; the loaded account still has its current state.",
-  "admin.user.lifecycle.forecast.reason": "The reason text and reminder date do not postpone this transition.",
 
   "admin.user.password.saved": "Password changed for {login}.",
   "admin.user.password.open": "Change password",

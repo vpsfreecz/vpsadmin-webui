@@ -32,7 +32,8 @@ describe('administrator lifecycle prediction', () => {
     vi.setSystemTime(new Date('2026-12-01T00:00:00Z'));
     const view = render(<AdminUserLifecyclePrediction {...props} />);
     expect(screen.getByTestId('admin.user.lifecycle.forecast')).toHaveTextContent('Expected account suspension');
-    expect(screen.getByTestId('admin.user.lifecycle.forecast')).toHaveTextContent('Tuesday–Friday at 09:15');
+    expect(screen.getByTestId('admin.user.lifecycle.forecast').children).toHaveLength(2);
+    expect(screen.getByTestId('admin.user.lifecycle.forecast.date')).toHaveTextContent('Europe/Prague');
     expect(screen.queryByText('Unsaved preview')).not.toBeInTheDocument();
     view.rerender(<AdminUserLifecyclePrediction {...props} unsaved state="suspended" />);
     expect(screen.getByText('Unsaved preview')).toBeInTheDocument();

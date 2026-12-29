@@ -894,6 +894,9 @@ Suspended accounts become eligible for soft deletion at their stored expiration
 (default daily 09:20). Soft-deleted accounts show hard-delete eligibility without
 promising execution: the default hard-delete service has no enabled timer.
 These are explicitly default-schedule estimates, not live timer/queue receipts.
+The card stays compact: transition title and estimated date/time zone, without
+extra deadline, grace, schedule or reason/reminder explanation. Keep unsaved,
+invalid/absent data, overdue and disabled hard-delete timer notices where relevant.
 See [rules and limits](../work-log/2026-12-28-member-lifecycle-dates.md).
 
 
