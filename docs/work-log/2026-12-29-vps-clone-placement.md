@@ -44,6 +44,17 @@ do not certify external KB, its current publication or the live API.
 
 ## Verification status
 
+A compiled 320px WebKit run exposed a test interaction issue: fill focused an
+owner field at y809 below the 780px viewport, so the existing clipping hook
+correctly hid its popover. A separate unchanged-build diagnostic proved one
+real tap scrolls it to y368, exposes the option to hit testing and submits the
+exact selected owner/node/hostname. Browser regressions now first click/tap the
+input and then select the exposed option, retaining all payload/confirmation
+assertions and zero retries. Original 46/48 report and diagnostic are retained;
+they are not a passing certificate for the final revision. The source-stop
+choice also omits its redundant description; the label already states its
+impact. No shared lookup positioning behavior was changed.
+
 Owner-search fixtures carry the required numeric user level, matching the
 strict published SDK reader used by the compiled application.
 

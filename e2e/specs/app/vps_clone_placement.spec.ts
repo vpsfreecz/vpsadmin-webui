@@ -78,14 +78,30 @@ async function setup(
 }
 
 test.describe('@pr-smoke @pr-smoke-mobile named clone placement and editable hostname', () => {
-  test('admin selects named owner and node and submits the typed hostname', async ({ page }) => {
+  test('admin selects named owner and node and submits the typed hostname', async ({ page, hasTouch }) => {
     const state = await setup(page);
     const node = page.getByTestId('vps.lifecycle.clone.node');
     await expect(node).toHaveValue('1');
     await expect(node.locator('option[value="3"]')).toHaveText('node3.prg.example');
     await expect(page.getByTestId('vps.lifecycle.clone.user')).toHaveValue('source-owner');
-    await page.getByTestId('vps.lifecycle.clone.user').fill('target-owner');
-    await page.getByRole('option', { name: /target-owner/ }).click();
+    const owner = page.getByTestId('vps.lifecycle.clone.user');
+    // Real users first expose/focus the field. WebKit fill alone can focus an
+    // offscreen input, whose popover correctly remains hidden by its viewport.
+    if (hasTouch) await owner.tap();
+    else await owner.click();
+    await owner.fill('target-owner');
+    const choice = page.getByRole('option', { name: /target-owner/ });
+    await expect(choice).toBeVisible();
+    await expect
+      .poll(() =>
+        choice.evaluate((element) => {
+          const box = element.getBoundingClientRect();
+          return element.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+        })
+      )
+      .toBe(true);
+    if (hasTouch) await choice.tap();
+    else await choice.click();
     await expect(page.getByTestId('vps.lifecycle.clone.user')).toHaveValue('target-owner');
     await node.selectOption({ label: 'node3.prg.example' });
     const hostname = page.getByTestId('vps.lifecycle.clone.hostname');

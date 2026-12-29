@@ -154,7 +154,6 @@ export function VpsCloneCard(props: {
         checked={props.form.stop}
         onChange={(stop) => setForm({ stop, confirm: false })}
         label={t('vps.lifecycle.clone.option.stop')}
-        description={t('vps.lifecycle.clone.option.stop_help')}
         testId="vps.lifecycle.clone.stop"
         disabled={props.pending}
       />
