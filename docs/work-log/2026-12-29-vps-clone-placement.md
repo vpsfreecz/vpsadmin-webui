@@ -44,6 +44,9 @@ do not certify external KB, its current publication or the live API.
 
 ## Verification status
 
+Owner-search fixtures carry the required numeric user level, matching the
+strict published SDK reader used by the compiled application.
+
 Prepared implementation. Component/model tests cover named choices, owner
 search, character-level hostname editing, location reset, retry, pagination,
 scope rejection and member placement. Compiled desktop/mobile CS/EN evidence,

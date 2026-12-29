@@ -41,7 +41,7 @@ async function setup(
       'GET vpses/123': () => ({ vps: { ...source, hostname: opts.sourceHostname ?? source.hostname } }),
       'GET vpses/456': () => ({ vps: { ...source, id: 456, hostname: 'staging.example' } }),
       'GET locations': () => ({ locations }),
-      'GET users': () => ({ users: [{ id: 8, login: 'target-owner', full_name: 'Synthetic target owner' }] }),
+      'GET users': () => ({ users: [{ id: 8, login: 'target-owner', level: 1, full_name: 'Synthetic target owner' }] }),
       'GET cluster/search': () => ({ objects: [] }),
       'GET nodes': (ctx) => {
         nodeQueries.push(ctx.url);
