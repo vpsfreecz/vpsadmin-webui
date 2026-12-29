@@ -73,7 +73,7 @@ async function installLifecycleMock(page: Page, options?: {
         ],
       }),
       'GET vpses/123': () => ({ vps }),
-      'GET users': () => ({ users: [{ id: 8, login: 'clone-owner' }] }),
+      'GET users': () => ({ users: [{ id: 8, login: 'clone-owner', level: 1 }] }),
       'GET locations': () => ({ locations: [{ id: 2, label: 'Praha-2', environment: { id: 1, label: 'prod' } }, { id: 5, label: 'Brno', environment: { id: 2, label: 'staging' } }] }),
       'GET vpses/321': () => ({
         vps: {

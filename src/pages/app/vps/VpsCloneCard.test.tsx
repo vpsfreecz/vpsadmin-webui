@@ -70,7 +70,7 @@ describe('clone form', () => {
           data: nodes.filter((node) => node.location.id === opts?.location && node.id > (opts?.fromId ?? 0)),
         }) as never
     );
-    vi.mocked(searchUsers).mockResolvedValue({ data: [{ id: 8, login: 'new-owner' }] } as never);
+    vi.mocked(searchUsers).mockResolvedValue({ data: [{ id: 8, login: 'new-owner', level: 1 }] } as never);
   });
 
   it('selects named targets, edits the full hostname and posts the chosen values', async () => {
