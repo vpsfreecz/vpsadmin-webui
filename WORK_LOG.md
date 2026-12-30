@@ -1,3 +1,7 @@
+## 2026-12-30 — Remove repetitive capacity conversion help
+
+[Scope and preserved behavior](docs/work-log/2026-12-30-capacity-hint.md).
+
 ## 2026-12-15 — Save each account’s default theme
 
 [Scope, terminology and verification](docs/work-log/2026-12-15-account-theme.md).

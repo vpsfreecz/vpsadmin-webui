@@ -20,7 +20,6 @@ export function CapacityInput(props: {
   const [unit, setUnit] = useState<CapacityUnit>(props.defaultUnit ?? 'MiB');
   const [draft, setDraft] = useState<{ raw: string; mib: string; unit: CapacityUnit } | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const hintId = useId();
   const errorId = useId();
   const precisionInvalid = Boolean(props.value.trim()) && !isWholeMiB(props.value);
   const invalid = precisionInvalid || props.ariaInvalid === true;
@@ -44,7 +43,7 @@ export function CapacityInput(props: {
             inputMode="decimal"
             value={value}
             ariaLabel={t('common.capacity.value_label', { field: props.label, unit })}
-            ariaDescribedBy={precisionInvalid ? `${hintId} ${errorId}` : hintId}
+            ariaDescribedBy={precisionInvalid ? errorId : undefined}
             ariaInvalid={invalid}
             min={props.minMiB === undefined ? undefined : props.minMiB / factor}
             max={props.maxMiB === undefined ? undefined : props.maxMiB / factor}
@@ -72,9 +71,6 @@ export function CapacityInput(props: {
             testId={`${props.testId}.unit`}
           />
         </div>
-      </div>
-      <div id={hintId} className="text-xs text-muted">
-        {t('common.capacity.conversion')}
       </div>
       {precisionInvalid ? (
         <div id={errorId} className="text-xs text-danger" role="alert">
