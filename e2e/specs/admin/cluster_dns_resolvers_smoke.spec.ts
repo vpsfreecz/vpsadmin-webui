@@ -49,10 +49,12 @@ test.describe('@smoke @pr-smoke @pr-smoke-mobile Admin cluster DNS resolvers', (
     await expect(page.getByTestId('admin.cluster.dns_resolvers.search.input')).toHaveCount(0);
     await expect(page.getByTestId('admin.cluster.dns_resolvers.advanced')).toHaveCount(0);
 
-    await expect.poll(() => {
-      const url = new URL(page.url());
-      return [url.searchParams.has('q'), url.searchParams.has('is_universal'), url.searchParams.has('location')];
-    }).toEqual([false, false, false]);
+    await expect
+      .poll(() => {
+        const url = new URL(page.url());
+        return [url.searchParams.has('q'), url.searchParams.has('is_universal'), url.searchParams.has('location')];
+      })
+      .toEqual([false, false, false]);
 
     expect(reqs.length).toBeGreaterThan(0);
     for (const url of reqs) {
@@ -85,20 +87,26 @@ test.describe('@smoke @pr-smoke @pr-smoke-mobile Admin cluster DNS resolvers', (
 
     await page.getByTestId('admin.cluster.dns_resolvers.editor.label').fill('New resolver');
     await page.getByTestId('admin.cluster.dns_resolvers.editor.ip').fill('9.9.9.9');
-    await page.getByTestId('admin.cluster.dns_resolvers.editor.save').click({ force: true });
+    await page.getByTestId('admin.cluster.dns_resolvers.editor.save').click();
 
-    expect(posts.length).toBeGreaterThan(0);
-    expect(posts[posts.length - 1]).toEqual({ dns_resolver: { ip_addr: '9.9.9.9', label: 'New resolver', is_universal: true } });
+    await expect.poll(() => posts.length).toBeGreaterThan(0);
+    expect(posts[posts.length - 1]).toEqual({
+      dns_resolver: { ip_addr: '9.9.9.9', label: 'New resolver', is_universal: true },
+    });
+
+    await expect(page.getByTestId('admin.cluster.dns_resolvers.editor')).toHaveCount(0);
 
     // Edit first resolver
     await page.getByTestId('admin.cluster.dns_resolvers.row.1.edit').click();
     await page.getByTestId('admin.cluster.dns_resolvers.editor.label').fill('Universal edited');
-    await page.getByTestId('admin.cluster.dns_resolvers.editor.save').click({ force: true });
+    await page.getByTestId('admin.cluster.dns_resolvers.editor.save').click();
 
-    expect(puts.length).toBeGreaterThan(0);
+    await expect.poll(() => puts.length).toBeGreaterThan(0);
     expect(puts[puts.length - 1]).toEqual({
       dns_resolver: { ip_addr: '1.1.1.1,8.8.8.8', label: 'Universal edited', is_universal: true },
     });
+
+    await expect(page.getByTestId('admin.cluster.dns_resolvers.editor')).toHaveCount(0);
 
     await page.getByTestId('admin.cluster.dns_resolvers.row.1.delete').click();
     await expect(page.getByTestId('admin.cluster.dns_resolvers.delete')).toBeVisible();
@@ -106,8 +114,9 @@ test.describe('@smoke @pr-smoke @pr-smoke-mobile Admin cluster DNS resolvers', (
     await page.getByTestId('admin.cluster.dns_resolvers.delete.force').click();
     await page.getByTestId('admin.cluster.dns_resolvers.delete.confirm').click();
 
-    expect(dels.length).toBeGreaterThan(0);
+    await expect.poll(() => dels.length).toBeGreaterThan(0);
     expect(dels[dels.length - 1]).toEqual({ dns_resolver: { force: true } });
+    await expect(page.getByTestId('admin.cluster.dns_resolvers.delete')).toHaveCount(0);
   });
 });
 
@@ -142,7 +151,7 @@ test('@pr-smoke @pr-smoke-mobile keeps rejected DNS resolver changes in context 
         updateAttempts += 1;
         if (updateAttempts === 1) return failEnvelope('Resolver configuration changed on the server');
         const changes = (reqJson as any)?.dns_resolver ?? {};
-        resolvers = resolvers.map((resolver) => resolver.id === 3 ? { ...resolver, ...changes } : resolver);
+        resolvers = resolvers.map((resolver) => (resolver.id === 3 ? { ...resolver, ...changes } : resolver));
         return { dns_resolver: resolvers.find((resolver) => resolver.id === 3), _meta: { state_id: 123 } };
       },
       'DELETE dns_resolvers/3': () => {
@@ -162,7 +171,7 @@ test('@pr-smoke @pr-smoke-mobile keeps rejected DNS resolver changes in context 
   await page.getByTestId('admin.cluster.dns_resolvers.editor.save').click();
 
   await expect(page.getByTestId('admin.cluster.dns_resolvers.editor.error')).toContainText(
-    'Resolver address changed on the server',
+    'Resolver address changed on the server'
   );
   await expect(page.getByTestId('admin.cluster.dns_resolvers.editor.label')).toHaveValue('Retry resolver');
   await expect(page.getByTestId('admin.cluster.dns_resolvers.editor.ip')).toHaveValue('9.9.9.9');
@@ -175,7 +184,7 @@ test('@pr-smoke @pr-smoke-mobile keeps rejected DNS resolver changes in context 
   await page.getByTestId('admin.cluster.dns_resolvers.editor.save').click();
 
   await expect(page.getByTestId('admin.cluster.dns_resolvers.editor.error')).toContainText(
-    'Resolver configuration changed on the server',
+    'Resolver configuration changed on the server'
   );
   await expect(page.getByTestId('admin.cluster.dns_resolvers.editor.label')).toHaveValue('Retry resolver edited');
   await page.getByTestId('admin.cluster.dns_resolvers.editor.save').click();

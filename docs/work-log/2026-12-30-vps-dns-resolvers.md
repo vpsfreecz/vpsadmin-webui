@@ -47,3 +47,17 @@ VPS. Do not bypass the resource gate or relax any draft/payload assertion.
 All 12 affected scenarios across four projects passed on the unchanged compiled
 artifact before this fixture correction. Final head qualification remains
 separate. The focused main-based source and its CI head are unchanged.
+
+## CI DNS catalog mutation synchronization
+
+The original broad Chromium CI job for the first focused head passed only after
+retrying the catalog create/edit/delete test. Preserve its original log and
+trace: the test synchronously read the captured request counter immediately
+after a forced Save click, while request observation was asynchronous.
+Use native actionable Save clicks, wait for the observed POST/PUT/DELETE,
+and wait for each editor to close before advancing. Keep every exact payload
+assertion and the explicit deletion-force choice; no product behavior,
+assertion, retry, timeout or budget is relaxed. The corrected scenario passed
+three independent repetitions in each of four projects on the unchanged
+compiled artifact before the source update. Final exact-head qualification
+and fresh CI remain required.
