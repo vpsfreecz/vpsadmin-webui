@@ -59,3 +59,10 @@ retry. The source tests now use that role; the collapsed-field check also
 requires a real matching label before asserting hidden. Original failures and
 interrupted cases remain retained; no timeout, payload or geometry assertion
 was weakened. Final exact-head qualification is still pending.
+
+The cumulative preview's structural audit caught its configuration page
+crossing the existing 500-line boundary after layout formatting. Extract the
+performance view into a typed component on both bases; keep the mutation state
+and preview availability hook in the page, passing their current values into
+the view. Preserve all original CPU/capacity/override controls and JSX behavior.
+No structural budget or accepted exception is changed.
