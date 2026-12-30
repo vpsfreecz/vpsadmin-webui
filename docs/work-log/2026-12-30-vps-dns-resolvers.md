@@ -22,3 +22,16 @@ Czech/English, mobile, shared-draft and long-label cases remain intact.
 
 Prepared as a follow-up to draft PR356. Exact-source checks, CI and paired preview
 delivery must be recorded separately after completion; production is excluded.
+
+## Local browser assertion correction
+
+Playwright 1.61 retargets enabled/disabled matchers from an option inside a
+label to that label's select. The first local run therefore reported enabled
+while its own trace and accessibility snapshot showed the option disabled.
+Use the actual native option `disabled` property for eligible and unavailable
+choices, and verify that ArrowDown cannot select the unavailable final option.
+The full missing-current/unrelated-update case passed on the unchanged compiled
+artifact in desktop Chromium/WebKit and mobile Chrome/WebKit before changing
+this test. Preserve the original failure and trace; no product behavior,
+asserted eligibility/payload contract, timeout, retry or budget is relaxed.
+Final exact-head qualification remains separate from that diagnostic.
