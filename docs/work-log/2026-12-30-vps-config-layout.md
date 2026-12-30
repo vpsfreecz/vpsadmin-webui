@@ -66,3 +66,10 @@ performance view into a typed component on both bases; keep the mutation state
 and preview availability hook in the page, passing their current values into
 the view. Preserve all original CPU/capacity/override controls and JSX behavior.
 No structural budget or accepted exception is changed.
+
+Local compiled regressions caught insufficient DNS shortcut scroll range in
+the shorter form. Reserve only the missing trailing distance on that focused
+route, before the shared action bar; preserve the existing focus, upper-half
+visibility and exact full-draft request assertions. Ordinary configuration
+layout gets no spacer. Test adapters also cover specs importing the shared
+bootstrap test export; this does not change application session behavior.
