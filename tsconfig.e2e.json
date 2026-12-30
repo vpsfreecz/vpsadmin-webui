@@ -1,8 +1,15 @@
 {
   "extends": "./tsconfig.json",
   "compilerOptions": {
-    "lib": ["ES2022", "DOM", "DOM.Iterable"],
-    "types": ["node", "@playwright/test"]
+    "lib": [
+      "ES2022",
+      "DOM",
+      "DOM.Iterable"
+    ],
+    "types": [
+      "node",
+      "@playwright/test"
+    ]
   },
   "files": [
     "e2e/fixtures/adminIncidentPolicies.ts",
@@ -32,8 +39,8 @@
     "e2e/specs/admin/ip_addresses_empty_clear_filters.spec.ts",
     "e2e/specs/admin/ip_addresses_filters_pagination.spec.ts",
     "e2e/specs/admin/ip_addresses_primary_location.spec.ts",
-    "e2e/specs/admin/ip_addresses_suggested_request_budget.spec.ts",
     "e2e/specs/admin/ip_addresses_subnet_family.spec.ts",
+    "e2e/specs/admin/ip_addresses_suggested_request_budget.spec.ts",
     "e2e/specs/admin/ip_assignment_vps_first.spec.ts",
     "e2e/specs/admin/mailer_log_smoke.spec.ts",
     "e2e/specs/admin/mailer_template_crud.spec.ts",
@@ -72,6 +79,7 @@
     "e2e/specs/admin/user_security_delete_failures.spec.ts",
     "e2e/specs/admin/user_security_status_badges.spec.ts",
     "e2e/specs/admin/users_keyset_pagination.spec.ts",
+    "e2e/specs/admin/vps_map_mode.spec.ts",
     "e2e/specs/app/account_controls_direct.spec.ts",
     "e2e/specs/app/action_filter_rhythm.spec.ts",
     "e2e/specs/app/action_state_detail_page.spec.ts",
@@ -253,6 +261,7 @@
     "e2e/specs/app/vps_admin_modifications.spec.ts",
     "e2e/specs/app/vps_all_actions.spec.ts",
     "e2e/specs/app/vps_clone_placement.spec.ts",
+    "e2e/specs/app/vps_configuration_layout.spec.ts",
     "e2e/specs/app/vps_console_controls.spec.ts",
     "e2e/specs/app/vps_console_lifetime.spec.ts",
     "e2e/specs/app/vps_console_page.spec.ts",

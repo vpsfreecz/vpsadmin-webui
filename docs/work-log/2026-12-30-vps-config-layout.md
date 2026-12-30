@@ -40,3 +40,8 @@ advanced drafts/reset, keyboard disclosure, DNS deep links, permissions and
 separate disk drafts. Full exact-source quick/unit/script/BFF/build checks,
 compiled desktop/mobile CS/EN evidence, CI and hosted fixture verification are
 pending. No merge or production/newadmin activation is claimed.
+
+The full local quick check caught the new spec and modified deferred map-mode
+spec missing from strict E2E adoption. Both complete files are now registered
+in the existing strict project; no compiler flags, baseline hashes, assertions
+or test budgets changed. Original failed local logs are retained before push.
