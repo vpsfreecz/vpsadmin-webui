@@ -95,9 +95,9 @@ test.describe('@pr-smoke @pr-smoke-mobile VPS configuration layout', () => {
       await expect(page.getByRole('heading', { name: 'DNS resolver', exact: true })).toBeVisible();
       const advanced = page.getByTestId('vps.config.advanced');
       await expect(advanced).not.toHaveAttribute('open', '');
-      await expect(
-        page.getByLabel(language === 'cs' ? 'Verze cgroup' : 'Cgroup version', { exact: true })
-      ).toBeHidden();
+      const cgroupLabel = advanced.getByText(language === 'cs' ? 'Verze cgroup' : 'Cgroup version', { exact: true });
+      await expect(cgroupLabel).toHaveCount(1);
+      await expect(cgroupLabel).toBeHidden();
       expect(state.writes).toEqual([]);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       await page.screenshot({ path: info.outputPath(`configuration-${language}.png`), fullPage: true, scale: 'css' });
@@ -112,7 +112,7 @@ test.describe('@pr-smoke @pr-smoke-mobile VPS configuration layout', () => {
       await page.getByRole('spinbutton', { name: 'CPU', exact: true }).fill('3');
       const advanced = page.getByTestId('vps.config.advanced');
       await advanced.locator('summary').click();
-      await page.getByLabel('Cgroup version', { exact: true }).selectOption('cgroup_v2');
+      await page.getByRole('combobox', { name: 'Cgroup version', exact: true }).selectOption('cgroup_v2');
       await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
       const scrollY = await page.evaluate(() => window.scrollY);
       const save = await visibleSave(page);
@@ -138,14 +138,14 @@ test.describe('@pr-smoke @pr-smoke-mobile VPS configuration layout', () => {
     await page.goto('/app/vps/123/config');
     const advanced = page.getByTestId('vps.config.advanced');
     await advanced.locator('summary').click();
-    await page.getByLabel('Cgroup version', { exact: true }).selectOption('cgroup_v2');
+    await page.getByRole('combobox', { name: 'Cgroup version', exact: true }).selectOption('cgroup_v2');
     await advanced.locator('summary').click();
     await expect(advanced.locator('summary')).toContainText('Unsaved changes: 1');
     await expect(page.getByTestId('vps.config.review')).toContainText('cgroup v2');
     await page.getByTestId('vps.config.header.reset').click();
     await expect(advanced.locator('summary')).not.toContainText('Unsaved changes');
     await advanced.locator('summary').click();
-    await expect(page.getByLabel('Cgroup version', { exact: true })).toHaveValue('cgroup_any');
+    await expect(page.getByRole('combobox', { name: 'Cgroup version', exact: true })).toHaveValue('cgroup_any');
     await expect(page.getByTestId('vps.config.header.save')).toBeDisabled();
     expect(state.writes).toEqual([]);
   });
@@ -154,7 +154,7 @@ test.describe('@pr-smoke @pr-smoke-mobile VPS configuration layout', () => {
     const state = await setup(page, { level: 21 });
     await page.goto('/admin/vps/123/config');
     await page.getByTestId('vps.config.advanced').locator('summary').click();
-    await expect(page.getByLabel('Cgroup version', { exact: true })).toBeDisabled();
+    await expect(page.getByRole('combobox', { name: 'Cgroup version', exact: true })).toBeDisabled();
     await expect(page.getByTestId('vps.config.header.save')).toBeDisabled();
     expect(state.writes).toEqual([]);
   });
