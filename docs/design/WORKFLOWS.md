@@ -2104,3 +2104,13 @@ Migration acceptance receipts distinguish immediate work from maintenance-window
 custom scheduled completion using the captured submitted payload. Acceptance is
 not completion; preparation can begin before the window. The user may leave and
 track Tasks, while duplicate-operation and uncertain-request locks remain intact.
+
+### Administrator resource change reason
+
+The performance editor exposes an optional multiline change reason beside the
+administrator resource options (REQ-017). The help explains that the API emails
+a supplied reason to the VPS owner. Clearing a CPU limit uses `cpu_limit: null`;
+the existing change review includes the trimmed `change_reason` before submission.
+A reason alone does not submit a write and unrelated configuration or disk saves
+do not acquire it. Member and support views do not expose this administrator
+option. Cancellation and API rejection preserve the draft; Reset clears it.
