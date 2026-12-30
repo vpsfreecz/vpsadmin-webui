@@ -49,3 +49,13 @@ or test budgets changed. Original failed local logs are retained before push.
 Existing member/admin detail-navigation and namespace-owner-scope regressions
 now explicitly open Advanced settings before inspecting its fields. Their
 visibility, role and exact request-filter assertions remain unchanged.
+
+The first compiled geometry probe retained two exact-label locator timeouts.
+The native select's label text includes its option text; its accessible role
+and name are correct. A separate unchanged-build diagnostic passed the full
+member save/review/payload/scroll assertions in all four projects after changing
+only that locator to the same role/name used by existing regressions, with no
+retry. The source tests now use that role; the collapsed-field check also
+requires a real matching label before asserting hidden. Original failures and
+interrupted cases remain retained; no timeout, payload or geometry assertion
+was weakened. Final exact-head qualification is still pending.
