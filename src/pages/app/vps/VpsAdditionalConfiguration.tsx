@@ -91,11 +91,29 @@ export function VpsAdditionalConfiguration({
   ];
   const advancedChangeCount = changedKeys.filter((key) => advancedKeys.includes(key)).length;
   const dnsRef = useRef<HTMLElement>(null);
+  const dnsScrollSpaceRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!focusedDns) return;
     const frame = window.requestAnimationFrame(() => {
-      dnsRef.current?.scrollIntoView({ block: 'start' });
-      dnsRef.current?.focus({ preventScroll: true });
+      const target = dnsRef.current;
+      const space = dnsScrollSpaceRef.current;
+      if (!target || !space) return;
+      space.style.height = '0px';
+      let scrollPort = target.parentElement;
+      while (scrollPort && !/auto|scroll/.test(getComputedStyle(scrollPort).overflowY)) {
+        scrollPort = scrollPort.parentElement;
+      }
+      const scroller = scrollPort ?? document.scrollingElement;
+      if (!scroller) return;
+      const viewportTop = scrollPort?.getBoundingClientRect().top ?? 0;
+      const margin = Number.parseFloat(getComputedStyle(target).scrollMarginTop) || 0;
+      const remainingScroll = Math.max(0, scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop);
+      // A short form needs trailing room to expose the deep-link target near
+      // the top. Add only the missing distance, before the shared actions.
+      const missingScroll = target.getBoundingClientRect().top - viewportTop - margin - remainingScroll;
+      space.style.height = `${Math.max(0, Math.ceil(missingScroll))}px`;
+      target.scrollIntoView({ block: 'start' });
+      target.focus({ preventScroll: true });
     });
     return () => window.cancelAnimationFrame(frame);
   }, [focusedDns, key]);
@@ -332,6 +350,7 @@ export function VpsAdditionalConfiguration({
           ) : null}
         </div>
       </details>
+      {focusedDns ? <div ref={dnsScrollSpaceRef} aria-hidden="true" /> : null}
     </div>
   );
 }
