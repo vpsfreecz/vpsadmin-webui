@@ -359,6 +359,7 @@ export function VpsConfigurationPage() {
 
           <VpsConfigActionBar
             changeCount={result.changedKeys.length}
+            validationError={result.validationError}
             pending={saveM.isPending}
             saveDisabled={saveDisabled}
             disabledReason={!gate.allowed ? gate.reason : undefined}

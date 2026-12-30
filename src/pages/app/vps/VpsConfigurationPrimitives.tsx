@@ -16,6 +16,7 @@ const SECTION_ORDER: readonly VpsConfigSection[] = ['identity', 'resources', 'ne
 
 export function VpsConfigActionBar(props: {
   changeCount: number;
+  validationError?: string | null;
   pending: boolean;
   saveDisabled: boolean;
   disabledReason?: DisabledReason;
@@ -25,13 +26,19 @@ export function VpsConfigActionBar(props: {
   const { t } = useI18n();
   return (
     <div
-      className={clsx('border-t border-border bg-bg py-3', props.changeCount > 0 && 'sticky bottom-0 z-[9]')}
+      className={clsx(
+        'border-t border-border bg-bg py-3',
+        (props.changeCount > 0 || props.validationError) && 'sticky bottom-0 z-[9]'
+      )}
       data-testid="vps.config.actions"
     >
       <div className="grid gap-2 rounded-lg border border-border bg-overlay-surface p-3 shadow-panel sm:flex sm:items-center sm:justify-between">
         <div className="min-w-0 text-sm" role="status">
           <div className="font-medium text-fg">
-            {props.changeCount > 0 ? t('vps.config.unsaved', { n: props.changeCount }) : t('vps.config.actions.clean')}
+            {props.validationError ??
+              (props.changeCount > 0
+                ? t('vps.config.unsaved', { n: props.changeCount })
+                : t('vps.config.actions.clean'))}
           </div>
           {props.changeCount > 0 ? <div className="text-xs text-muted">{t('vps.config.actions.scope')}</div> : null}
         </div>
