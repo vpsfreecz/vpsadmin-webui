@@ -173,3 +173,14 @@ complete.
 See [configuration and storage](../docs/design/CONFIGURATION.md),
 [local setup](../docs/design/DEVELOPMENT.md), and
 [troubleshooting](../docs/design/TROUBLESHOOTING.md).
+
+
+## Explicit account switching
+
+POST /oauth/switch-user is same-origin only and differs from ordinary logout.
+It closes provider SSO using the existing close_sso=1 revoke contract before
+starting fresh authorization; an optional bounded user hint preselects the login
+field as in PHP. Failed revocation preserves the local session and renders a
+localized recovery page. No browser credential history is introduced: remembered
+menu entries are expiring login names/timestamps only. See REQ-007 and the dated
+account-switch work log. Runtime package allowlist includes account-switch.js.
