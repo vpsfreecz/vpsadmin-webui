@@ -12,7 +12,7 @@ import { Button } from '../../../components/ui/Button';
 import { Card, CardBody, CardHeader } from '../../../components/ui/Card';
 import { Checkbox } from '../../../components/ui/Checkbox';
 import { ConfirmDialog } from '../../../components/ui/ConfirmDialog';
-import { Input } from '../../../components/ui/Input';
+import { CapacityInput } from '../../../components/ui/CapacityInput';
 import { Spinner } from '../../../components/ui/Spinner';
 import { fetchDataset, updateDataset } from '../../../lib/api/datasets';
 import { getMetaActionStateId, isMissingActionStateError, requireActionStateResult } from '../../../lib/api/apiErrors';
@@ -22,7 +22,7 @@ import { formatMiB } from '../../../lib/format';
 import { objectRef } from '../../../lib/objectRef';
 import { hasActiveChains } from '../../../lib/taskStatus';
 import { useVps } from './VpsContext';
-import { datasetId, rootDatasetSummary, ssdSizeGiBInput, validateSsdResize } from './VpsStorageModel';
+import { datasetId, rootDatasetSummary, validateSsdResizeMiB } from './VpsStorageModel';
 import { preflightVpsNotBusy } from './vpsPreflight';
 
 /** Root disk edits stay independent of the VPS draft and its save operation. */
@@ -60,8 +60,8 @@ export function VpsResourceDiskCard(props: { vpsPending: boolean; onPendingChang
     busyTransaction: busyTransaction || hasActiveChains(chainsQ.data ?? []),
     busyLocal: busyLocalLock || props.vpsPending || Boolean(ref && chrome.isLocallyLocked(ref)),
   }) : null;
-  const input = size ?? ssdSizeGiBInput(root.referenceQuota);
-  const validation = validateSsdResize(input, root.referenceQuota, root.used);
+  const input = size ?? (root.referenceQuota === null ? '' : String(root.referenceQuota));
+  const validation = validateSsdResizeMiB(input, root.referenceQuota, root.used);
   const resize = useMutation({
     mutationFn: async (variables: { id: number; vpsId: number; value: number; override: boolean }) => {
       if (!canEdit) throw new Error(t('gate.blocked.permission.body'));
@@ -71,7 +71,7 @@ export function VpsResourceDiskCard(props: { vpsPending: boolean; onPendingChang
       const freshGate = gateDatasetAction('dataset.update', { dataset: fresh, permission: canEdit, busyTransaction: hasActiveChains(chains) });
       if (!freshGate.allowed) throw new Error(t(freshGate.reason.titleKey));
       const freshRoot = rootDatasetSummary(fresh, vps.dataset ?? null);
-      const checked = validateSsdResize(String(variables.value / 1024), freshRoot.referenceQuota, freshRoot.used);
+      const checked = validateSsdResizeMiB(String(variables.value), freshRoot.referenceQuota, freshRoot.used);
       if (!checked.ok) throw new Error(t(`vps.storage.resize.validation.${checked.issue}`));
       return requireActionStateResult(await updateDataset(variables.id, {
         refquota: variables.value,
@@ -126,10 +126,10 @@ export function VpsResourceDiskCard(props: { vpsPending: boolean; onPendingChang
               <div><div className="text-xs text-muted">{t('vps.resources.disk.current')}</div><strong>{root.referenceQuota === null ? t('common.na') : formatMiB(root.referenceQuota)}</strong></div>
               <div><div className="text-xs text-muted">{t('vps.resources.disk.used')}</div><strong>{root.used === null ? t('common.na') : formatMiB(root.used)}</strong></div>
             </div>
-            <label className="block text-sm font-medium">
-              {t('vps.storage.resize.field.size')}
-              <Input value={input} type="number" min={0.01} step={1} onChange={event => edit(event.target.value)} disabled={resize.isPending || props.vpsPending} testId="vps.resources.disk.size" />
-            </label>
+            <div className="space-y-1 text-sm font-medium">
+              <div>{t('vps.storage.resize.field.size')}</div>
+              <CapacityInput value={input} minMiB={1} defaultUnit="GiB" label={t('vps.storage.resize.field.size')} onChange={edit} ariaInvalid={size !== null && !validation.ok && validation.issue !== 'unchanged'} disabled={resize.isPending || props.vpsPending} testId="vps.resources.disk.size" />
+            </div>
             {size !== null && validation.issue && validation.issue !== 'unchanged' ? <Alert variant="warn">{t(`vps.storage.resize.validation.${validation.issue}`)}</Alert> : null}
             <Checkbox checked={override} onChange={value => { setOverride(value); resize.reset(); }} label={t('vps.config.field.admin_override')} description={t('vps.config.help.admin_override')} disabled={resize.isPending} testId="vps.resources.disk.override" />
             {gate && !gate.allowed ? <Alert variant="warn">{t(gate.reason.titleKey)}</Alert> : null}

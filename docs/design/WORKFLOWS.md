@@ -2084,3 +2084,23 @@ Migration acceptance receipts distinguish immediate work from maintenance-window
 custom scheduled completion using the captured submitted payload. Acceptance is
 not completion; preparation can begin before the window. The user may leave and
 track Tasks, while duplicate-operation and uncertain-request locks remain intact.
+
+
+### Select capacity input units (2026-12-28)
+
+REQ-017 / REQ-040. VPS creation, resource configuration and SSD resize, plus
+administrator resource-package capacity items, offer independent MiB/GiB selectors.
+Do not repeat a conversion-equation helper below those controls. The selected unit labels the value; validation errors keep their accessible description.
+The canonical value remains API MiB. Unit changes are presentation only: no draft
+edit, request, implicit resize or loss of low MiB bits. VPS forms keep their existing
+MiB default and disk editors their GiB default. Presets, server defaults and Reset
+render through the current unit. CPU and address counts retain their own semantics.
+
+Fractional GiB is allowed when it represents whole MiB (1.5 GiB is 1536 MiB).
+Fractional MiB, nonfinite and unsafe quantities are rejected, never rounded into a
+mutation. Disk resize preserves the exact current MiB quota, used-space check,
+confirmation, fresh preflight and independent save. Package item creation/editing
+uses API resource names to select capacity inputs; zero allocations and package
+identity remain unchanged. Preserve existing permission and availability guards,
+including PHP swap visibility in the integrated preview. This is not a backend,
+SDK or quota-policy change.

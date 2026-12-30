@@ -77,34 +77,6 @@
       }
     },
     {
-      "path": "src/pages/app/admin/cluster/ResourcePackageDetailPage.tsx",
-      "rule": "grown-over-500",
-      "sourceRevision": "e7ce3d73e799fc60e5933fe23bdb3a979eb4d6b9",
-      "contentHash": "e8f54890b68cd601a2015454c4b42a55d9e66244cea7cbe4a1dbc58b1a6185e1",
-      "old": 906,
-      "allowance": 979,
-      "rationale": "At the recorded source revision, this file already contained resource package details and form state; extract the coherent section with focused behavior coverage before removing this exception. Reviewed generated-client migration: only the total-count helper import moves to apiErrors. The pre-existing 20 casts and line allowance are unchanged; this review grants no additional cast or line capacity.",
-      "owner": "WebUI collection and page refactor implementer",
-      "removeWhen": {
-        "metric": "lines",
-        "atMost": 906
-      }
-    },
-    {
-      "path": "src/pages/app/admin/cluster/ResourcePackageDetailPage.tsx",
-      "rule": "increased-as-any",
-      "sourceRevision": "e7ce3d73e799fc60e5933fe23bdb3a979eb4d6b9",
-      "contentHash": "e8f54890b68cd601a2015454c4b42a55d9e66244cea7cbe4a1dbc58b1a6185e1",
-      "old": 19,
-      "allowance": 20,
-      "rationale": "At the recorded source revision, resource package detail had one additional cast. This file also exceeds its line baseline; type the form and extract its sections together during the page refactor. Reviewed generated-client migration: only the total-count helper import moves to apiErrors. The pre-existing 20 casts and line allowance are unchanged; this review grants no additional cast or line capacity.",
-      "owner": "WebUI collection and page refactor implementer",
-      "removeWhen": {
-        "metric": "asAny",
-        "atMost": 19
-      }
-    },
-    {
       "path": "src/pages/app/admin/cluster/ResourcePackagesPage.tsx",
       "rule": "grown-over-500",
       "sourceRevision": "e7ce3d73e799fc60e5933fe23bdb3a979eb4d6b9",
@@ -196,20 +168,6 @@
       "old": 0,
       "allowance": 521,
       "rationale": "At the recorded source revision, this file already contained VPS configuration form state and validation; extract the coherent section with focused behavior coverage before removing this exception.",
-      "owner": "WebUI collection and page refactor implementer",
-      "removeWhen": {
-        "metric": "lines",
-        "atMost": 500
-      }
-    },
-    {
-      "path": "src/pages/app/vps/VpsCreateWizardPrimitives.tsx",
-      "rule": "crossed-500",
-      "sourceRevision": "e7ce3d73e799fc60e5933fe23bdb3a979eb4d6b9",
-      "contentHash": "08e90203f833e4cd4e024d6b207caac3fcf9bce41e065ba57318245bbd7fc935",
-      "old": 0,
-      "allowance": 547,
-      "rationale": "At the recorded source revision, this file already contained shared creation wizard controls; extract the coherent section with focused behavior coverage before removing this exception. Reviewed generated-client migration: only the missing-action-state helper import moves to apiErrors; behavior, casts and line allowance are unchanged.",
       "owner": "WebUI collection and page refactor implementer",
       "removeWhen": {
         "metric": "lines",

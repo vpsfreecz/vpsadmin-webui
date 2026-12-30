@@ -1,3 +1,7 @@
+## 2026-12-30 — Remove repetitive capacity conversion help
+
+[Scope and preserved behavior](docs/work-log/2026-12-30-capacity-hint.md).
+
 ## 2026-12-15 — Save each account’s default theme
 
 [Scope, terminology and verification](docs/work-log/2026-12-15-account-theme.md).
@@ -3334,3 +3338,10 @@ Direct maintainer request, REQ-028. Distinguish accepted scheduling from complet
 migration using the frozen submitted request, with Tasks tracking and permission
 to leave the page. Preserve backend timing, mutation/duplicate/uncertainty gates.
 [Scope and verification](docs/work-log/2026-11-14-migration-scheduled-receipt.md).
+
+### 2026-12-28 — Select MiB/GiB in capacity editors
+
+REQ-017 / REQ-040: add capacity-preserving unit selection to VPS create/edit,
+SSD resize and administrator personal/package capacity items. API payloads remain
+integral MiB. [Scope and verification](docs/work-log/2026-12-28-resource-capacity-units.md).
+Prepared; exact-checkout qualification and paired preview activation pending.
