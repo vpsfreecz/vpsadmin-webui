@@ -87,8 +87,6 @@ export function VpsOverviewPage() {
         showPool={isAdminView}
       />
 
-      {!isAdminView ? <VpsOverviewMetricsCard vps={vps} collapsedByDefault /> : null}
-
       {showActivity ? (
         <VpsActivityCard
           vps={vps}
@@ -96,11 +94,11 @@ export function VpsOverviewPage() {
           chains={transactionChains}
           loading={transactionChainsLoading}
           error={transactionChainsError}
-          className={isAdminView ? 'lg:col-span-6' : undefined}
+          className="lg:col-span-6"
         />
       ) : null}
 
-      {isAdminView ? <VpsOverviewMetricsCard vps={vps} collapsedByDefault /> : null}
+      <VpsOverviewMetricsCard vps={vps} collapsedByDefault />
 
       {!isAdminView || auth.role === 'admin' ? <OverviewDiagnosticsCard vps={vps} basePath={basePath} /> : null}
 
