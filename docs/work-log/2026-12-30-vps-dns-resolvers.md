@@ -35,3 +35,17 @@ artifact in desktop Chromium/WebKit and mobile Chrome/WebKit before changing
 this test. Preserve the original failure and trace; no product behavior,
 asserted eligibility/payload contract, timeout, retry or budget is relaxed.
 Final exact-head qualification remains separate from that diagnostic.
+
+## CI DNS catalog mutation synchronization
+
+The original broad Chromium CI job for the first focused head passed only after
+retrying the catalog create/edit/delete test. Preserve its original log and
+trace: the test synchronously read the captured request counter immediately
+after a forced Save click, while request observation was asynchronous.
+Use native actionable Save clicks, wait for the observed POST/PUT/DELETE,
+and wait for each editor to close before advancing. Keep every exact payload
+assertion and the explicit deletion-force choice; no product behavior,
+assertion, retry, timeout or budget is relaxed. The corrected scenario passed
+three independent repetitions in each of four projects on the unchanged
+compiled artifact before the source update. Final exact-head qualification
+and fresh CI remain required.
