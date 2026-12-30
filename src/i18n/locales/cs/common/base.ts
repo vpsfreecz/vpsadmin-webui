@@ -5,7 +5,6 @@ export const csCommon_base = {
   'common.capacity.disk': 'Disk',
   'common.capacity.unit_label': '{field}: jednotka',
   'common.capacity.value_label': '{field} ({unit})',
-  'common.capacity.conversion': '1 GiB = 1024 MiB',
   'common.capacity.invalid': 'Zadej platnou velikost odpovídající celým MiB.',
   'common.datetime.placeholder': 'RRRR-MM-DD HH:MM:SS',
   'common.close': 'Zavřít',

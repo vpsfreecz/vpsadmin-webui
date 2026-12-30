@@ -1,3 +1,7 @@
+## 2026-12-30 — Remove repetitive capacity conversion help
+
+[Scope and preserved behavior](docs/work-log/2026-12-30-capacity-hint.md).
+
 ## 2026-12-30 — Offer DNS resolvers usable by the current VPS
 
 [VPS-scoped API choices, cache identity and regression scope](docs/work-log/2026-12-30-vps-dns-resolvers.md).

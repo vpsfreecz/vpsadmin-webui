@@ -2464,6 +2464,7 @@ No fabricated role switch, alternate credentials, API change or nested impersona
 
 REQ-017 / REQ-040. VPS creation, resource configuration and SSD resize, plus
 administrator resource-package capacity items, offer independent MiB/GiB selectors.
+Do not repeat a conversion-equation helper below those controls. The selected unit labels the value; validation errors keep their accessible description.
 The canonical value remains API MiB. Unit changes are presentation only: no draft
 edit, request, implicit resize or loss of low MiB bits. VPS forms keep their existing
 MiB default and disk editors their GiB default. Presets, server defaults and Reset
