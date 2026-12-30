@@ -1,3 +1,8 @@
+## 2026-12-30 — Clarify VPS configuration and keep Save reachable
+
+[Named cards, advanced disclosure and shared bottom actions](docs/work-log/2026-12-30-vps-config-layout.md).
+Prepared; exact-source qualification, CI and paired preview delivery pending.
+
 ## 2026-12-29 — Make VPS cloning follow PHP placement choices
 
 REQ-023: select a named target owner, location and node; edit the new hostname

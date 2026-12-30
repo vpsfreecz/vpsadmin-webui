@@ -1,5 +1,8 @@
 // VPS configuration copy
 export const csVps_config = {
+  "vps.config.actions.clean": "Bez neuložených změn.",
+  "vps.config.actions.scope": "Uloží se všechny změny konfigurace.",
+  "vps.config.section.advanced": "Pokročilé nastavení",
   'vps.config.section.resources_help_no_swap': 'Změny CPU a paměti se provádějí za běhu, bez restartu VPS.',
   'vps.config.resources_unavailable': 'Nepodařilo se ověřit limity prostředků. Před změnou prostředků VPS je načti znovu.',
   "vps.config.autostart.disabled": "Autostart neaktivní",

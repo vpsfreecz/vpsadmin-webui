@@ -358,11 +358,21 @@ in cs/en; it does not certify real provisioning or SSH delivery.
 
 ### Additional VPS configuration (REQ-023)
 
-Additional configuration groups the hostname, namespace, boot and administrator
-controls under short headings inside the existing disclosure. DNS uses its
-direct resolver label. Field help, errors and risk indicators stay with the
-settings they describe. The DNS shortcut still expands, scrolls to and focuses
-the resolver section and shares the same change review.
+Performance, hostname and DNS use separate named cards. Namespace mapping,
+boot preferences, the admin-team modification preference and privileged fields
+are grouped under Advanced settings, initially collapsed. Its summary reports
+hidden unsaved changes; collapsing or navigating through configuration shortcuts
+never discards them. Field help, errors and restart/role indicators remain next
+to the controls. The DNS shortcut scrolls to and focuses the always-visible
+resolver card without expanding unrelated settings.
+
+One shared footer is sticky at the bottom while there are changes, on desktop
+and mobile. Its count includes the whole configuration draft, and the final
+before/after review follows all inputs rather than being inserted above the
+field being edited. Save opens the existing target/risk confirmation and sends
+the same changed-key payload; reset discards the whole draft. Root dataset size
+keeps its independent save and confirmation. No autosave or combined compute/disk
+transaction is introduced. See the [layout regression](../../e2e/specs/app/vps_configuration_layout.spec.ts).
 
 ### Admin-team VPS configuration preference (REQ-023)
 
@@ -764,7 +774,7 @@ route guards remain authoritative. [Review evidence](../work-log/2026-10-28-ip-s
 
 VPS detail → More → DNS servers is the first daily shortcut in both member
 and administrator views. It opens the existing Configuration page with
-`section=dns`, expands Additional VPS configuration and scrolls/focuses the DNS
+`section=dns` and scrolls/focuses the always-visible DNS
 resolver section. Selecting the shortcut again reopens a manually collapsed
 section. Administrator member context (`user`) stays attached to the URL.
 This configures the VPS resolver, not authoritative zones or DNS publication.

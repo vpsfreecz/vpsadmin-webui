@@ -1,5 +1,8 @@
 // VPS configuration copy
 export const enVps_config = {
+  "vps.config.actions.clean": "No unsaved changes.",
+  "vps.config.actions.scope": "Save applies to all configuration changes.",
+  "vps.config.section.advanced": "Advanced settings",
   'vps.config.section.resources_help_no_swap': 'CPU and memory changes are applied while the VPS is running, without a restart.',
   'vps.config.resources_unavailable': 'Resource limits could not be verified. Reload them before changing VPS resources.',
   "vps.config.autostart.disabled": "Autostart inactive",

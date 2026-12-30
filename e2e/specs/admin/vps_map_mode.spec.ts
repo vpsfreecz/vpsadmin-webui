@@ -21,7 +21,9 @@ const vps = {
   user: { id: 42, login: 'owner' },
 };
 
-test('@pr-smoke @pr-smoke-mobile admin reviews and submits a restart-dependent VPS map-mode change', async ({ page }) => {
+test('@pr-smoke @pr-smoke-mobile admin reviews and submits a restart-dependent VPS map-mode change', async ({
+  page,
+}) => {
   await bootstrapVpsAdminWindow(page, { sessionToken: 'TEST' });
 
   await installHaveApiMock(page, {
@@ -40,6 +42,7 @@ test('@pr-smoke @pr-smoke-mobile admin reviews and submits a restart-dependent V
   });
 
   await page.goto('/admin/vps/123/config');
+  await page.getByTestId('vps.config.advanced').locator('summary').click();
   const mapMode = page.getByTestId('vps.config.map_mode');
   await expect(mapMode).toBeVisible();
   await expect(page.getByTestId('vps.config.autostart_status')).toHaveText('Autostart inactive');
