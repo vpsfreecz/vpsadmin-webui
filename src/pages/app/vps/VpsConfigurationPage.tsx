@@ -96,8 +96,13 @@ export function VpsConfigurationPage() {
   const [confirmOpen, setConfirmOpen] = useState(false);
 
   const dnsResolversQ = useQuery({
-    queryKey: ['dns_resolver', 'list', { limit: 250 }],
-    queryFn: async () => (await fetchDnsResolvers({ limit: 250 })).data,
+    queryKey: [
+      'dns_resolver',
+      'list',
+      { limit: 250, vpsId, nodeId: resourceId(vps.node), locationId: resourceId(vps.node?.location) },
+    ],
+    queryFn: async () => (await fetchDnsResolvers({ limit: 250, vpsId })).data,
+    enabled: canMutateVps,
     refetchOnWindowFocus: false,
   });
 
@@ -179,6 +184,8 @@ export function VpsConfigurationPage() {
       options,
       baseline.dnsResolver,
       currentResourceLabel(vps.dns_resolver, t('vps.config.option.current_dns_resolver'))
+    ).map((option) =>
+      options.some((available) => available.value === option.value) ? option : { ...option, disabled: true }
     );
   }, [baseline.dnsResolver, dnsResolversQ.data, t, vps.dns_resolver]);
 

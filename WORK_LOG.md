@@ -1,7 +1,13 @@
+## 2026-12-30 — Offer DNS resolvers usable by the current VPS
+
+[VPS-scoped API choices, cache identity and regression scope](docs/work-log/2026-12-30-vps-dns-resolvers.md).
+Prepared follow-up to draft PR356; exact-source qualification and delivery pending.
+
 ## 2026-12-30 — Clarify VPS configuration and keep Save reachable
 
 [Named cards, advanced disclosure and shared bottom actions](docs/work-log/2026-12-30-vps-config-layout.md).
-Prepared; exact-source qualification, CI and paired preview delivery pending.
+Layout delivered to both previews as `da7c1407fca8` through draft PR356.
+The resolver eligibility follow-up above has its own pending qualification.
 
 ## 2026-12-29 — Make VPS cloning follow PHP placement choices
 
