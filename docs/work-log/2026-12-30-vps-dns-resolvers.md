@@ -35,3 +35,15 @@ artifact in desktop Chromium/WebKit and mobile Chrome/WebKit before changing
 this test. Preserve the original failure and trace; no product behavior,
 asserted eligibility/payload contract, timeout, retry or budget is relaxed.
 Final exact-head qualification remains separate from that diagnostic.
+
+## Cumulative preview fixture preservation
+
+The cumulative preview retains quota-aware resource controls. Preserve its
+existing owner cluster-resource response and node-location environment metadata
+when extending the DNS fixture; the initial port omitted them and correctly
+triggered the fail-closed resource UI instead of rendering CPU editing. Restore
+the original synthetic capacity values and environment, also for the second
+VPS. Do not bypass the resource gate or relax any draft/payload assertion.
+All 12 affected scenarios across four projects passed on the unchanged compiled
+artifact before this fixture correction. Final head qualification remains
+separate. The focused main-based source and its CI head are unchanged.

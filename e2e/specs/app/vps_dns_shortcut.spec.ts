@@ -31,6 +31,15 @@ async function setup(
   await installHaveApiMock(page, {
     user: { id: 53, login: 'sample-member', level },
     handlers: {
+      'GET users/53/cluster_resources': () => ({
+        cluster_resources: ['cpu', 'memory', 'diskspace', 'swap'].map((name, i) => ({
+          id: i + 1,
+          cluster_resource: { id: i + 1, name },
+          environment: { id: 1 },
+          value: 1048576,
+          free: 1048576,
+        })),
+      }),
       'GET vpses/123': () => ({
         vps: {
           id: 123,
@@ -43,7 +52,7 @@ async function setup(
           swap: 0,
           manage_hostname: true,
           dns_resolver: resolver(resolverId),
-          node: { id: 1, location: { id: 1, label: 'Praha' } },
+          node: { id: 1, location: { id: 1, label: 'Praha', environment: { id: 1 } } },
         },
       }),
       'GET transaction_chains': () => ({ transaction_chains: [] }),
@@ -69,7 +78,7 @@ async function setup(
           swap: 0,
           manage_hostname: true,
           dns_resolver: resolver(8),
-          node: { id: 2, location: { id: 2, label: 'Brno' } },
+          node: { id: 2, location: { id: 2, label: 'Brno', environment: { id: 1 } } },
         },
       }),
       'GET user_namespace_maps': () => ({ user_namespace_maps: [] }),
