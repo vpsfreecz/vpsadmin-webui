@@ -34,7 +34,7 @@ export const csVps_config = {
   "vps.config.help.admin_override": "Povolí navýšení i při nedostatku přidělených prostředků uživatele. Ostatní kontroly zůstávají platné.",
   "vps.config.help.allow_admin_modifications": "Když je vypnuto, běžné administrátorské úpravy této VPS jsou blokované, dokud se nastavení znovu nepovolí.",
   "vps.config.help.autostart_priority": "Aktivní stav řídí backend. 0 je nejvyšší priorita; vyšší hodnoty startují později.",
-  "vps.config.help.change_reason": "Volitelná admin poznámka posílaná se změnou prostředků.",
+  "vps.config.help.change_reason": "Volitelný důvod změny prostředků. API jej odešle vlastníkovi VPS e-mailem.",
   "vps.config.help.cpu_limit_nullable": "Volitelné; nech prázdné pro vyčištění CPU limitu.",
   "vps.config.help.dns_resolver_nullable": "Vyber resolver, nebo ponech bez spravovaného resolveru.",
   "vps.config.help.hostname": "Použije se pouze při zapnuté správě hostname.",

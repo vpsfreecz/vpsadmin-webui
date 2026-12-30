@@ -3,6 +3,7 @@ import { useI18n } from '../../../app/i18n';
 import { Checkbox } from '../../../components/ui/Checkbox';
 import { Input } from '../../../components/ui/Input';
 import { Select } from '../../../components/ui/Select';
+import { Textarea } from '../../../components/ui/Textarea';
 import { Field, VpsConfigSectionCard } from './VpsConfigurationPrimitives';
 import { ADMIN_LOCK_TYPES, type VpsConfigDraft, type VpsConfigReviewKey } from './VpsConfigurationModel';
 import { Alert } from '../../../components/ui/Alert';
@@ -28,6 +29,7 @@ export function VpsConfigurationPerformance({
   resources,
 }: Props) {
   const { t } = useI18n();
+  const reasonHelpId = React.useId();
   return (
     <VpsConfigSectionCard
       title={t('vps.resources.performance')}
@@ -103,6 +105,21 @@ export function VpsConfigurationPerformance({
       ) : null}
       {canEditAdminConfig ? (
         <div className="sm:col-span-2 grid gap-4 rounded-md border border-border bg-surface-2 p-3 sm:grid-cols-1">
+          <Field
+            label={t('vps.config.field.change_reason')}
+            help={<span id={reasonHelpId}>{t('vps.config.help.change_reason')}</span>}
+            errors={fieldMessages('change_reason')}
+          >
+            <Textarea
+              ariaLabel={t('vps.config.field.change_reason')}
+              ariaDescribedBy={reasonHelpId}
+              value={effective.changeReason}
+              rows={3}
+              onChange={(e) => patchDraft({ changeReason: e.target.value })}
+              disabled={pending}
+              ariaInvalid={fieldMessages('change_reason').length > 0}
+            />
+          </Field>
           <Field
             label={t('vps.config.field.admin_lock_type')}
             help={t('vps.config.help.admin_lock_type')}

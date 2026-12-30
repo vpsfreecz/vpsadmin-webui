@@ -2494,3 +2494,13 @@ Discourse post 372/24 reports idle logout despite a disabled inactivity timeout.
 An established frontend treats an unavailable session lookup as a recoverable localized error instead of dispatching session-expired. Identity binding, revoked-grant handling, single-flight recovery, read-only retry and no mutation replay remain intact. Existing disabled-idle tests and new provider/transport regressions are required. This reproduces a concrete route to the symptom; the reporter's production session/provider logs are unavailable, so its original cause is not certified.
 
 See [dated evidence](../work-log/2026-12-28-session-post24.md).
+
+### Administrator resource change reason
+
+The performance editor exposes an optional multiline change reason beside the
+administrator resource options (REQ-017). The help explains that the API emails
+a supplied reason to the VPS owner. Clearing a CPU limit uses `cpu_limit: null`;
+the existing change review includes the trimmed `change_reason` before submission.
+A reason alone does not submit a write and unrelated configuration or disk saves
+do not acquire it. Member and support views do not expose this administrator
+option. Cancellation and API rejection preserve the draft; Reset clears it.

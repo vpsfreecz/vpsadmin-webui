@@ -1,3 +1,8 @@
+## 2026-12-30 — Restore the administrator resource change reason
+
+[Optional owner-facing reason, CPU-limit clearing and verification](docs/work-log/2026-12-30-vps-resource-reason.md).
+Prepared for review; exact-source qualification and paired preview delivery pending.
+
 ## 2026-12-30 — Remove repetitive capacity conversion help
 
 [Scope and preserved behavior](docs/work-log/2026-12-30-capacity-hint.md).
