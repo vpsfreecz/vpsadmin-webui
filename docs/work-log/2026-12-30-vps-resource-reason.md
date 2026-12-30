@@ -1,8 +1,9 @@
 # Administrator VPS resource change reason — 2026-12-30
 
 The maintainer could not enter a reason while removing an existing CPU limit.
-The model and review already supported `change_reason`, but the performance
-editor omitted its input. Restore an administrator-only multiline field beside
+The model and review already supported `change_reason`, but its single-line
+input lived in the collapsed advanced administrator settings, away from the
+performance editor. Move it to one administrator-only multiline field beside
 the resource options, with draft retention, Reset, pending-state disabling and
 existing field-error mapping. Keep the existing API contract: an empty CPU limit
 is an explicit `null`, a nonblank reason is trimmed and included only with an
@@ -25,6 +26,8 @@ existing semantic actions are unchanged. Leave contracts and their pin unchanged
 a green WebUI suite does not certify external KB pages. Production KB writes and
 production WebUI activation are outside this request.
 
-Qualification and delivery are pending. Tests use synthetic sessions and API
+The first local compiled browser run caught the old advanced input still present,
+so its removal is part of this move; retain the strict unique-help assertion and
+original failed logs. Qualification and delivery are pending. Tests use synthetic sessions and API
 responses, including explicit null clearing, exact reason payload, review,
 rejection retention, Reset and role exclusion. No real VPS limit is changed.
