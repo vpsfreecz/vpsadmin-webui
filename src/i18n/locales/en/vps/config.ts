@@ -1,5 +1,8 @@
 // VPS configuration copy
 export const enVps_config = {
+  "vps.config.actions.clean": "No unsaved changes.",
+  "vps.config.actions.scope": "Save applies to all configuration changes.",
+  "vps.config.section.advanced": "Advanced settings",
   "vps.config.autostart.disabled": "Autostart inactive",
   "vps.config.autostart.enabled": "Autostart active",
   "vps.config.confirm.description": "Only the {n} changed field(s) below will be sent.",
@@ -29,7 +32,7 @@ export const enVps_config = {
   "vps.config.help.admin_override": "Allow increases even when the user has no allocated resources left. Other checks still apply.",
   "vps.config.help.allow_admin_modifications": "When disabled, routine administrator changes to this VPS are blocked until this preference is enabled again.",
   "vps.config.help.autostart_priority": "The active state is managed by the backend. 0 is the highest priority; greater values start later.",
-  "vps.config.help.change_reason": "Optional admin note sent with resource changes.",
+  "vps.config.help.change_reason": "Optional reason for the resource change. The API emails it to the VPS owner.",
   "vps.config.help.cpu_limit_nullable": "Optional; leave empty to clear the CPU limit.",
   "vps.config.help.dns_resolver_nullable": "Select a resolver or leave unmanaged.",
   "vps.config.help.hostname": "Used only when hostname management is enabled.",

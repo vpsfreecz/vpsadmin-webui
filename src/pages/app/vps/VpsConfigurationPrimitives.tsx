@@ -8,18 +8,15 @@ import { Button } from '../../../components/ui/Button';
 import { Card, CardBody, CardHeader } from '../../../components/ui/Card';
 import { clsx } from '../../../components/ui/clsx';
 
-import type {
-  VpsConfigReviewKey,
-  VpsConfigRisk,
-  VpsConfigSection,
-} from './VpsConfigurationModel';
+import type { VpsConfigReviewKey, VpsConfigRisk, VpsConfigSection } from './VpsConfigurationModel';
 import type { VpsConfigFieldError } from './VpsConfigurationErrors';
 import type { VpsConfigChangeSummary } from './VpsConfigurationReviewModel';
 
 const SECTION_ORDER: readonly VpsConfigSection[] = ['identity', 'resources', 'network', 'namespace', 'boot', 'admin'];
 
-export function VpsConfigMobileActionBar(props: {
+export function VpsConfigActionBar(props: {
   changeCount: number;
+  validationError?: string | null;
   pending: boolean;
   saveDisabled: boolean;
   disabledReason?: DisabledReason;
@@ -27,37 +24,45 @@ export function VpsConfigMobileActionBar(props: {
   onSave: () => void;
 }) {
   const { t } = useI18n();
-  if (props.changeCount <= 0) return null;
-
   return (
     <div
-      className="sticky top-16 z-[9] lg:hidden"
-      data-testid="vps.config.mobile_actions"
-      aria-live="polite"
+      className={clsx(
+        'border-t border-border bg-bg py-3',
+        (props.changeCount > 0 || props.validationError) && 'sticky bottom-0 z-[9]'
+      )}
+      data-testid="vps.config.actions"
     >
-      <div className="flex items-center justify-between gap-2 rounded-lg border border-info-border bg-overlay-surface p-2 shadow-panel">
-        <div className="min-w-0 text-xs font-medium text-fg">
-          {t('vps.config.unsaved', { n: props.changeCount })}
+      <div className="grid gap-2 rounded-lg border border-border bg-overlay-surface p-3 shadow-panel sm:flex sm:items-center sm:justify-between">
+        <div className="min-w-0 text-sm" role="status">
+          <div className="font-medium text-fg">
+            {props.validationError ??
+              (props.changeCount > 0
+                ? t('vps.config.unsaved', { n: props.changeCount })
+                : t('vps.config.actions.clean'))}
+          </div>
+          {props.changeCount > 0 ? <div className="text-xs text-muted">{t('vps.config.actions.scope')}</div> : null}
         </div>
-        <div className="flex shrink-0 gap-2">
+        <div className="flex shrink-0 justify-end gap-2">
           <Button
-            size="sm"
+            className="min-h-11"
             variant="secondary"
             onClick={props.onReset}
             disabled={props.pending}
-            testId="vps.config.mobile_actions.reset"
+            testId="vps.config.header.reset"
           >
             {t('common.reset')}
           </Button>
           <ActionButton
-            size="sm"
+            className="min-h-11"
             onClick={props.onSave}
             loading={props.pending}
             disabled={props.saveDisabled}
             disabledReason={props.disabledReason}
-            testId="vps.config.mobile_actions.save"
+            testId="vps.config.header.save"
           >
-            {t('vps.config.save_changes', { n: props.changeCount })}
+            {props.changeCount > 0
+              ? t('vps.config.save_changes', { n: props.changeCount })
+              : t('vps.config.save_changes_empty')}
           </ActionButton>
         </div>
       </div>
@@ -127,7 +132,7 @@ export function VpsConfigSectionCard(props: {
   return (
     <Card className={props.className}>
       <CardHeader
-        title={props.title}
+        title={<h3>{props.title}</h3>}
         subtitle={props.subtitle}
         actions={props.risks && props.risks.length > 0 ? <VpsConfigRiskBadges risks={props.risks} /> : undefined}
       />
@@ -136,7 +141,9 @@ export function VpsConfigSectionCard(props: {
   );
 }
 
-function groupChanges(changes: readonly VpsConfigChangeSummary[]): Array<{ section: VpsConfigSection; changes: VpsConfigChangeSummary[] }> {
+function groupChanges(
+  changes: readonly VpsConfigChangeSummary[]
+): Array<{ section: VpsConfigSection; changes: VpsConfigChangeSummary[] }> {
   return SECTION_ORDER.map((section) => ({
     section,
     changes: changes.filter((change) => change.section === section),
@@ -161,14 +168,18 @@ function ChangeRow(props: { change: VpsConfigChangeSummary; compact?: boolean })
       <div className="min-w-0 grid gap-2 text-sm md:grid-cols-[1fr_auto_1fr] md:items-start">
         <div>
           <div className="text-xs font-medium uppercase tracking-wide text-muted">{t('vps.config.review.before')}</div>
-          <div className="mt-1 [overflow-wrap:anywhere] rounded-md border border-border bg-surface px-2 py-1 text-fg">{props.change.before}</div>
+          <div className="mt-1 [overflow-wrap:anywhere] rounded-md border border-border bg-surface px-2 py-1 text-fg">
+            {props.change.before}
+          </div>
         </div>
         <div className="hidden px-1 pt-6 text-muted md:block" aria-hidden="true">
           {t('vps.config.review.arrow')}
         </div>
         <div>
           <div className="text-xs font-medium uppercase tracking-wide text-muted">{t('vps.config.review.after')}</div>
-          <div className="mt-1 [overflow-wrap:anywhere] rounded-md border border-info-border bg-info-bg px-2 py-1 text-fg">{props.change.after}</div>
+          <div className="mt-1 [overflow-wrap:anywhere] rounded-md border border-info-border bg-info-bg px-2 py-1 text-fg">
+            {props.change.after}
+          </div>
         </div>
       </div>
     </div>
@@ -187,7 +198,9 @@ export function VpsConfigChangesList(props: { changes: readonly VpsConfigChangeS
     <div className="space-y-3">
       {groups.map((group) => (
         <section key={group.section} className="space-y-2">
-          <div className="text-xs font-semibold uppercase tracking-wide text-muted">{t(`vps.config.section_group.${group.section}`)}</div>
+          <div className="text-xs font-semibold uppercase tracking-wide text-muted">
+            {t(`vps.config.section_group.${group.section}`)}
+          </div>
           <div className="space-y-2">
             {group.changes.map((change) => (
               <ChangeRow key={change.key} change={change} compact={props.compact} />
@@ -211,7 +224,11 @@ export function VpsConfigReviewPanel(props: {
     <Card testId="vps.config.review">
       <CardHeader
         title={t('vps.config.review.title')}
-        subtitle={props.dirty ? t('vps.config.review.subtitle_dirty', { n: props.changes.length }) : t('vps.config.review.subtitle_clean')}
+        subtitle={
+          props.dirty
+            ? t('vps.config.review.subtitle_dirty', { n: props.changes.length })
+            : t('vps.config.review.subtitle_clean')
+        }
         actions={props.sensitive ? <Badge variant="warn">{t('vps.config.review.sensitive_badge')}</Badge> : undefined}
       />
       <CardBody className="space-y-3">

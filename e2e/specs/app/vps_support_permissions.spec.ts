@@ -121,6 +121,7 @@ test('@pr-smoke support account stays read-only inside the admin VPS shell', asy
   await expect(page.getByTestId('vps.actions.menu').locator('option[value="/admin/users/77/user-data"]')).toHaveCount(0);
 
   await page.goto('/admin/vps/123/config');
+  await page.getByTestId('vps.config.advanced').locator('summary').click();
 
   await expect(page.getByText('Boot preferences')).toBeVisible();
   await expect(page.getByText('Start menu timeout', { exact: true })).toHaveCount(0);

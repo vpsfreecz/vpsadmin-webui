@@ -67,6 +67,7 @@
     "e2e/specs/admin/user_security_delete_failures.spec.ts",
     "e2e/specs/admin/user_security_status_badges.spec.ts",
     "e2e/specs/admin/users_keyset_pagination.spec.ts",
+    "e2e/specs/admin/vps_map_mode.spec.ts",
     "e2e/specs/app/account_controls_direct.spec.ts",
     "e2e/specs/app/action_filter_rhythm.spec.ts",
     "e2e/specs/app/action_state_detail_page.spec.ts",
@@ -245,6 +246,7 @@
     "e2e/specs/app/vps_access_readability.spec.ts",
     "e2e/specs/app/vps_admin_modifications.spec.ts",
     "e2e/specs/app/vps_all_actions.spec.ts",
+    "e2e/specs/app/vps_configuration_layout.spec.ts",
     "e2e/specs/app/vps_console_controls.spec.ts",
     "e2e/specs/app/vps_console_lifetime.spec.ts",
     "e2e/specs/app/vps_console_page.spec.ts",
@@ -282,6 +284,7 @@
     "e2e/specs/app/vps_power_failures.spec.ts",
     "e2e/specs/app/vps_power_stop_confirm.spec.ts",
     "e2e/specs/app/vps_private_ip_availability.spec.ts",
+    "e2e/specs/app/vps_resource_reason.spec.ts",
     "e2e/specs/app/vps_resource_workspace.spec.ts",
     "e2e/specs/app/vps_resources_failures.spec.ts",
     "e2e/specs/app/vps_route_query_feedback.spec.ts",
@@ -544,13 +547,6 @@
     {
       "path": "e2e/specs/admin/users_empty_clear_filters.spec.ts",
       "sha256": "00b5b246da16c35cb258becfe249be153cb4efc182d9a855ab4e7cf58009a226",
-      "owner": "WebUI maintainers",
-      "reason": "Existing browser spec awaits reviewed strict TypeScript adoption; this is not a compiler-error allowance.",
-      "removalCondition": "Adopt this complete spec with zero TypeScript diagnostics and focused fixture review."
-    },
-    {
-      "path": "e2e/specs/admin/vps_map_mode.spec.ts",
-      "sha256": "129195c278c9f761b6aafa04d43fedc4d280a49361fa6efa06bc8aa3ee5277c9",
       "owner": "WebUI maintainers",
       "reason": "Existing browser spec awaits reviewed strict TypeScript adoption; this is not a compiler-error allowance.",
       "removalCondition": "Adopt this complete spec with zero TypeScript diagnostics and focused fixture review."

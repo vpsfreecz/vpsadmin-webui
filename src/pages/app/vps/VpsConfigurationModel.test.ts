@@ -78,12 +78,38 @@ describe('VpsConfigurationModel', () => {
       emptyValueLabel: 'none',
     });
 
-    expect(summaries.map((summary) => summary.key)).toEqual(['memory', 'change_reason', 'admin_override', 'admin_lock_type']);
+    expect(summaries.map((summary) => summary.key)).toEqual([
+      'memory',
+      'change_reason',
+      'admin_override',
+      'admin_lock_type',
+    ]);
     expect(summaries.filter((summary) => summary.requestOption).map((summary) => summary.key)).toEqual([
       'change_reason',
       'admin_override',
       'admin_lock_type',
     ]);
+  });
+
+  it('clears the CPU limit explicitly and includes the trimmed reason in review', () => {
+    const baseline = normalizeDraft(baseVps);
+    const draft = { ...baseline, cpuLimit: '', changeReason: '  Limit no longer needed  ' };
+    const result = buildPayload({ baseline, draft, isAdminMode: true, t });
+    expect(result.changedKeys).toEqual(['cpu_limit']);
+    expect(result.payload).toEqual({ cpu_limit: null, change_reason: 'Limit no longer needed' });
+    expect(getReviewRequestOptionKeys(result.payload)).toEqual(['change_reason']);
+  });
+
+  it('does not send a reason without a resource change or with unrelated configuration', () => {
+    const baseline = normalizeDraft(baseVps);
+    const draft = { ...baseline, changeReason: 'Resource note' };
+    expect(buildPayload({ baseline, draft, isAdminMode: true, t }).payload).toEqual({});
+    expect(
+      buildPayload({ baseline, draft: { ...draft, hostname: 'other.example' }, isAdminMode: true, t }).payload
+    ).toEqual({ hostname: 'other.example' });
+    expect(
+      buildPayload({ baseline, draft: { ...draft, cpuLimit: '', changeReason: '   ' }, isAdminMode: true, t }).payload
+    ).toEqual({ cpu_limit: null });
   });
 
   it('maps local validation errors to a specific field when possible', () => {
@@ -161,7 +187,9 @@ describe('VpsConfigurationModel', () => {
     const baseline = normalizeDraft(baseVps);
     const draft = { ...baseline, user: '9', memory: '4096' };
 
-    expect(() => buildPayload({ baseline, draft, isAdminMode: true, t })).toThrow('vps.config.validation.owner_resources');
+    expect(() => buildPayload({ baseline, draft, isAdminMode: true, t })).toThrow(
+      'vps.config.validation.owner_resources'
+    );
   });
 
   it('maps HaveAPI validation errors back to configuration fields', () => {

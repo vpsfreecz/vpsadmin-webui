@@ -352,11 +352,31 @@ in cs/en; it does not certify real provisioning or SSH delivery.
 
 ### Additional VPS configuration (REQ-023)
 
-Additional configuration groups the hostname, namespace, boot and administrator
-controls under short headings inside the existing disclosure. DNS uses its
-direct resolver label. Field help, errors and risk indicators stay with the
-settings they describe. The DNS shortcut still expands, scrolls to and focuses
-the resolver section and shares the same change review.
+Performance, hostname and DNS use separate named cards. Namespace mapping,
+boot preferences, the admin-team modification preference and privileged fields
+are grouped under Advanced settings, initially collapsed. Its summary reports
+hidden unsaved changes; collapsing or navigating through configuration shortcuts
+never discards them. Field help, errors and restart/role indicators remain next
+to the controls. The DNS shortcut scrolls to and focuses the always-visible
+resolver card without expanding unrelated settings.
+
+Resolver choices follow the PHP UI contract: `DnsResolver::Index(vps: currentId)`,
+not the global inventory. The API owns universal/location eligibility; the
+configuration query cache includes VPS, node and location identity. Keep an
+unavailable saved resolver as a disabled current-value option without silently
+changing the draft or sending it in an unrelated update. A failed scoped query
+shows its error without a global fallback. Read-only support retains the current
+value and does not request a scoped foreign-owner inventory. The existing manual
+DNS option, common review and changed-key save remain unchanged. See the
+[resolver eligibility follow-up](../work-log/2026-12-30-vps-dns-resolvers.md).
+
+One shared footer is sticky at the bottom while there are changes, on desktop
+and mobile. Its count includes the whole configuration draft, and the final
+before/after review follows all inputs rather than being inserted above the
+field being edited. Save opens the existing target/risk confirmation and sends
+the same changed-key payload; reset discards the whole draft. Root dataset size
+keeps its independent save and confirmation. No autosave or combined compute/disk
+transaction is introduced. See the [layout regression](../../e2e/specs/app/vps_configuration_layout.spec.ts).
 
 ### Admin-team VPS configuration preference (REQ-023)
 
@@ -731,7 +751,7 @@ route guards remain authoritative. [Review evidence](../work-log/2026-10-28-ip-s
 
 VPS detail → More → DNS servers is the first daily shortcut in both member
 and administrator views. It opens the existing Configuration page with
-`section=dns`, expands Additional VPS configuration and scrolls/focuses the DNS
+`section=dns` and scrolls/focuses the always-visible DNS
 resolver section. Selecting the shortcut again reopens a manually collapsed
 section. Administrator member context (`user`) stays attached to the URL.
 This configures the VPS resolver, not authoritative zones or DNS publication.
@@ -2084,3 +2104,13 @@ Migration acceptance receipts distinguish immediate work from maintenance-window
 custom scheduled completion using the captured submitted payload. Acceptance is
 not completion; preparation can begin before the window. The user may leave and
 track Tasks, while duplicate-operation and uncertain-request locks remain intact.
+
+### Administrator resource change reason
+
+The performance editor exposes an optional multiline change reason beside the
+administrator resource options (REQ-017). The help explains that the API emails
+a supplied reason to the VPS owner. Clearing a CPU limit uses `cpu_limit: null`;
+the existing change review includes the trimmed `change_reason` before submission.
+A reason alone does not submit a write and unrelated configuration or disk saves
+do not acquire it. Member and support views do not expose this administrator
+option. Cancellation and API rejection preserve the draft; Reset clears it.

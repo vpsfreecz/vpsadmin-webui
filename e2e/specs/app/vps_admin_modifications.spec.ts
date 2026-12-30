@@ -120,7 +120,9 @@ for (const outcome of ['rejected', 'malformed-receipt'] as const) {
         'GET vpses/123/maintenance_windows': () => ({ maintenance_windows: [] }),
         'PUT vpses/123': () => {
           writes += 1;
-          return outcome === 'rejected' ? failEnvelope('Example rejected change') : { vps: {}, _meta: { action_state_id: 'invalid' } };
+          return outcome === 'rejected'
+            ? failEnvelope('Example rejected change')
+            : { vps: {}, _meta: { action_state_id: 'invalid' } };
         },
       },
     });
@@ -181,16 +183,19 @@ for (const outcome of ['failed-action', 'readback-mismatch', 'unknown-action-sta
   });
 }
 
-
 for (const level of [1, 90]) {
-  test(`@pr-smoke @pr-smoke-mobile synchronous preference waits for read-back and leaves Sunday independent (${level})`, async ({ page }, testInfo) => {
+  test(`@pr-smoke @pr-smoke-mobile synchronous preference waits for read-back and leaves Sunday independent (${level})`, async ({
+    page,
+  }, testInfo) => {
     await bootstrapVpsAdminWindow(page, { sessionToken: 'TEST' });
     await setUiSettingsLocalStorage(page, { language: level === 90 ? 'cs' : 'en', theme: 'dark' });
     let allow = true;
     let submitted = false;
     let readBackRequested = false;
     let release = () => {};
-    const readBackGate = new Promise<void>((resolve) => { release = resolve; });
+    const readBackGate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
     const writes: unknown[] = [];
     const windowWrites: unknown[] = [];
     const sunday = { weekday: 0, is_open: true, opens_at: 120, closes_at: 240 };
@@ -202,20 +207,35 @@ for (const level of [1, 90]) {
       user: { id: 7, login: 'member', level },
       handlers: {
         'GET vpses/123': async () => {
-          if (submitted) { readBackRequested = true; await readBackGate; }
-          return { vps: { id: 123, hostname: 'sample.example', object_state: 'active', user: { id: 7 }, node: { id: 1 }, allow_admin_modifications: allow } };
+          if (submitted) {
+            readBackRequested = true;
+            await readBackGate;
+          }
+          return {
+            vps: {
+              id: 123,
+              hostname: 'sample.example',
+              object_state: 'active',
+              user: { id: 7 },
+              node: { id: 1 },
+              allow_admin_modifications: allow,
+            },
+          };
         },
         'GET transaction_chains': () => ({ transaction_chains: [] }),
         'GET vpses/123/maintenance_windows': () => ({ maintenance_windows: [sunday] }),
         'PUT vpses/123': (ctx) => {
           const body = ctx.request.postDataJSON() as { vps: { allow_admin_modifications: boolean } };
-          writes.push(body); allow = body.vps.allow_admin_modifications; submitted = true;
+          writes.push(body);
+          allow = body.vps.allow_admin_modifications;
+          submitted = true;
           // Empty successful output is the immediate-save API contract.
           return { vps: {} };
         },
         'PUT vpses/123/maintenance_windows/0': (ctx) => {
           const body = ctx.request.postDataJSON() as { maintenance_window: typeof sunday };
-          windowWrites.push(body); Object.assign(sunday, body.maintenance_window);
+          windowWrites.push(body);
+          Object.assign(sunday, body.maintenance_window);
           return { maintenance_window: sunday };
         },
       },
@@ -229,7 +249,9 @@ for (const level of [1, 90]) {
       await expect(save).toBeDisabled();
       await expect(page.getByTestId('vps.admin_modifications.saved')).toHaveCount(0);
       await expect(page.getByTestId('vps.mutation.uncertain')).toHaveCount(0);
-    } finally { release(); }
+    } finally {
+      release();
+    }
     await expect(page.getByTestId('vps.admin_modifications.saved')).toBeVisible();
     await expect(page.getByTestId('vps.admin_modifications.deny')).toBeChecked();
     expect(writes).toEqual([{ vps: { allow_admin_modifications: false } }]);
@@ -244,24 +266,44 @@ for (const level of [1, 90]) {
     await expect(page.getByTestId('vps.admin_modifications.deny')).toBeChecked();
     await expect(page.getByTestId('vps.maintenance.day.0.opens.h')).toHaveValue('3');
     await expect(page.getByTestId('vps.mutation.uncertain')).toHaveCount(0);
-    await page.screenshot({ path: testInfo.outputPath('synchronous-preference-and-sunday.png'), fullPage: true, scale: 'css' });
+    await page.screenshot({
+      path: testInfo.outputPath('synchronous-preference-and-sunday.png'),
+      fullPage: true,
+      scale: 'css',
+    });
   });
 }
 
 for (const outcome of ['mismatch', 'unavailable'] as const) {
-  test(`@pr-smoke @pr-smoke-mobile synchronous preference is not confirmed after read-back ${outcome}`, async ({ page }) => {
+  test(`@pr-smoke @pr-smoke-mobile synchronous preference is not confirmed after read-back ${outcome}`, async ({
+    page,
+  }) => {
     await bootstrapVpsAdminWindow(page, { sessionToken: 'TEST' });
     let submitted = false;
     let writes = 0;
     await installHaveApiMock(page, {
       user: { id: 7, login: 'member', level: 1 },
       handlers: {
-        'GET vpses/123': () => submitted && outcome === 'unavailable' ? failEnvelope('Synthetic read-back failure') : { vps: {
-          id: 123, hostname: 'sample.example', object_state: 'active', user: { id: 7 }, node: { id: 1 }, allow_admin_modifications: false,
-        } },
+        'GET vpses/123': () =>
+          submitted && outcome === 'unavailable'
+            ? failEnvelope('Synthetic read-back failure')
+            : {
+                vps: {
+                  id: 123,
+                  hostname: 'sample.example',
+                  object_state: 'active',
+                  user: { id: 7 },
+                  node: { id: 1 },
+                  allow_admin_modifications: false,
+                },
+              },
         'GET transaction_chains': () => ({ transaction_chains: [] }),
         'GET vpses/123/maintenance_windows': () => ({ maintenance_windows: [] }),
-        'PUT vpses/123': () => { submitted = true; writes += 1; return { vps: {} }; },
+        'PUT vpses/123': () => {
+          submitted = true;
+          writes += 1;
+          return { vps: {} };
+        },
       },
     });
     await page.goto('/app/vps/123/maintenance');
@@ -312,6 +354,7 @@ for (const known of [true, false]) {
       },
     });
     await page.goto('/app/vps/123/config');
+    await page.getByTestId('vps.config.advanced').locator('summary').click();
     const additional = page.getByTestId('vps.config.additional');
     await expect(additional.getByText(/does not access or modify your applications or data/)).toBeVisible();
     const allowChoice = additional.getByTestId('vps.admin_modifications.allow');

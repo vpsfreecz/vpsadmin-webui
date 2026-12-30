@@ -196,6 +196,7 @@ test('@workflow-matrix @smoke VPS detail tabs expose storage, access, lifecycle,
 
   await moreActions.selectOption('/app/vps/123/config');
   await expect(page).toHaveURL(/\/app\/vps\/123\/config$/);
+  await page.getByTestId('vps.config.advanced').locator('summary').click();
   await expect(page.getByText('Boot preferences')).toBeVisible();
   await expect(page.getByRole('combobox', { name: 'Cgroup version', exact: true })).toBeEnabled();
   await expect(page.getByRole('combobox', { name: 'Cgroup version', exact: true }).locator('option')).toHaveText([
@@ -479,6 +480,7 @@ test('@workflow-matrix @pr-smoke @pr-smoke-mobile VPS admin overview keeps each 
 
   await moreActions.selectOption('/admin/vps/123/config?user=10');
   await expect(page).toHaveURL(/\/admin\/vps\/123\/config\?user=10$/);
+  await page.getByTestId('vps.config.advanced').locator('summary').click();
   await expect(page.getByText('Start menu timeout', { exact: true })).toBeVisible();
   await expect(page.getByText('Owner', { exact: true })).toBeVisible();
   await expect(page.getByText('CPU limit', { exact: true })).toBeVisible();
