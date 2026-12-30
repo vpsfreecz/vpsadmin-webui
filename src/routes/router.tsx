@@ -1,3 +1,4 @@
+import { WorkspaceLandingPage } from './WorkspaceLandingPage';
 import React from 'react';
 import { Navigate, createBrowserRouter } from 'react-router-dom';
 import { getRuntimeConfig } from '../app/config';
@@ -153,7 +154,7 @@ export const router = createBrowserRouter([
           errorElement: <ErrorPage />,
           children: [
             ...statusReadingRoutes,
-            { index: true, element: <CoreRoutes.DashboardPage /> },
+            { index: true, element: <WorkspaceLandingPage /> },
             { path: 'nodes', element: <ForbiddenPage appBasePath="/app" /> },
             { path: 'nodes/:nodeId', element: <ForbiddenPage appBasePath="/app" /> },
             { path: 'nodes/:nodeId/history', element: <ForbiddenPage appBasePath="/app" /> },

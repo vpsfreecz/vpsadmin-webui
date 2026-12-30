@@ -2084,3 +2084,14 @@ Migration acceptance receipts distinguish immediate work from maintenance-window
 custom scheduled completion using the captured submitted payload. Acceptance is
 not completion; preparation can begin before the window. The user may leave and
 track Tasks, while duplicate-operation and uncertain-request locks remain intact.
+
+
+### Remember My and All objects for each browser account (2026-12-15)
+
+REQ-001. Remember explicit My/All choices in browser storage, separately for each API and
+authenticated account ID. On the neutral /app sign-in landing, restore All only
+when current capabilities permit administrator UI. Keep explicit deep links.
+Switching back to My, including the scope-toast action, updates that account choice.
+An impersonated context starts in My and never overwrites the operator preference;
+another login cannot inherit it. Blocked storage must not break manual navigation.
+This is a browser/account preference, not a new server-side setting or privilege.
