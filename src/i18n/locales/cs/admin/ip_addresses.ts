@@ -1,5 +1,7 @@
 // Admin locale chunk: ip_addresses
 export const csAdmin_ip_addresses = {
+  "admin.ip_addresses.quick.free_unowned": "Volné a bez vlastníka",
+  "admin.ip_addresses.chip.unowned": "Bez vlastníka",
   "admin.ip_addresses.action.assign_route": "Přiřadit k VPS",
   "admin.ip_addresses.action.assignments": "Historie přiřazení",
   "admin.ip_addresses.action.incidents": "Incidenty",

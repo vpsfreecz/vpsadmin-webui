@@ -46,6 +46,8 @@ export function IpAddressesPage() {
     prefixNum,
     vpsId,
     userId,
+    unowned,
+    setFreeUnownedFilter,
     networkId,
     ifaceId,
     locationId,
@@ -110,6 +112,7 @@ export function IpAddressesPage() {
       prefixNum,
       vpsId,
       userId,
+      unowned,
       networkId,
       ifaceId,
       locationId,
@@ -127,7 +130,7 @@ export function IpAddressesPage() {
     setLegacyCursorReset(true);
     setSp(next, { replace: true });
   }, [setSp, sp, unsafeCursor]);
-  const unsupportedUserFilter = userId !== undefined && auth.role !== 'admin';
+  const unsupportedUserFilter = (userId !== undefined || unowned) && auth.role !== 'admin';
   const scope = captureNetworkListScope(auth, basePath, filterKey);
 
   const locationsQ = useQuery({
@@ -164,7 +167,7 @@ export function IpAddressesPage() {
           addr: addr.trim() || undefined,
           prefix: prefixNum,
           vps: vpsId,
-          ...(auth.role === 'admin' && userId !== undefined ? { user: userId } : {}),
+          ...(auth.role === 'admin' && (userId !== undefined || unowned) ? { user: unowned ? null : userId } : {}),
           network: networkId,
           networkInterface: ifaceId,
           location: locationId,
@@ -213,7 +216,8 @@ export function IpAddressesPage() {
     versionNum === undefined;
   const pageData = useMemo(
     () => {
-      const visible = hideLegacyNetworksByDefault ? rawListData.filter((ip) => !isDefaultHiddenLegacyNetwork(ip)) : [...rawListData];
+      const ownedScope = unowned ? rawListData.filter((ip) => ip.user === null && (assignedToInterface !== false || (ip.network_interface === null && ip['vps'] == null))) : rawListData;
+      const visible = hideLegacyNetworksByDefault ? ownedScope.filter((ip) => !isDefaultHiddenLegacyNetwork(ip)) : [...ownedScope];
       if (!showingSuggestedFreeIps) visible.sort((a, b) => {
         if (order === 'interface') {
           const left = idFromResourceRef(a.network_interface);
@@ -224,7 +228,7 @@ export function IpAddressesPage() {
       });
       return visible;
     },
-    [hideLegacyNetworksByDefault, order, rawListData, showingSuggestedFreeIps]
+    [hideLegacyNetworksByDefault, order, rawListData, showingSuggestedFreeIps, unowned, assignedToInterface]
   );
   const locationFallback = useMemo(
     () => (showingSuggestedFreeIps ? null : environmentLocations.find((item) => Number(item.id) === locationId) ?? null),
@@ -274,6 +278,7 @@ export function IpAddressesPage() {
     }
     if (vpsId !== undefined) chips.push(<FilterChip key="vps" label={`vps:#${vpsId}`} onRemove={() => setIntParam('vps', undefined)} testId="admin.ip_addresses.chip.vps" />);
     if (userId !== undefined) chips.push(<FilterChip key="user" label={`user:#${userId}`} onRemove={() => setIntParam('user', undefined)} testId="admin.ip_addresses.chip.user" />);
+    if (unowned) chips.push(<FilterChip key="unowned" label={t('admin.ip_addresses.chip.unowned')} onRemove={() => setTextParam('unowned', undefined)} testId="admin.ip_addresses.chip.unowned" />);
     if (networkId !== undefined) {
       chips.push(<FilterChip key="network" label={`network:#${networkId}`} onRemove={() => setIntParam('network', undefined)} testId="admin.ip_addresses.chip.network" />);
     }
@@ -316,7 +321,7 @@ export function IpAddressesPage() {
     });
 
     return chips;
-  }, [addr, assignedFilterExplicit, assignedToInterface, dismissSmartErrors, ifaceId, locationId, networkId, prefixNum, setBoolParamInUrl, setIntParam, setTextParam, smartErrors, t, userId, versionNum, vpsId]);
+  }, [addr, assignedFilterExplicit, assignedToInterface, dismissSmartErrors, ifaceId, locationId, networkId, prefixNum, setBoolParamInUrl, setIntParam, setTextParam, smartErrors, t, userId, unowned, versionNum, vpsId]);
 
   const shareUrl = useMemo(() => (typeof window !== 'undefined' ? window.location.href : ''), [sp]);
   const hasActiveFilters = filtersActive || smartSearchBlocked;
@@ -365,6 +370,9 @@ export function IpAddressesPage() {
           environmentLocations={environmentLocations}
           versionNum={versionNum}
           assignedToInterface={assignedToInterface}
+          unowned={unowned}
+          canFilterOwner={auth.role === 'admin'}
+          setFreeUnownedFilter={setFreeUnownedFilter}
           order={order}
           setTextParam={setTextParam}
           setIntParam={setIntParam}
@@ -385,7 +393,7 @@ export function IpAddressesPage() {
       {unsupportedUserFilter ? (
         <Alert variant="danger" testId="admin.ip_addresses.unsupported_filter">
           {t('admin.network_list.user_filter_admin_only')}
-          <div className="mt-2"><Button variant="secondary" size="sm" onClick={() => setIntParam('user', undefined)}>{t('common.clear_filters')}</Button></div>
+          <div className="mt-2"><Button variant="secondary" size="sm" onClick={clearFilters}>{t('common.clear_filters')}</Button></div>
         </Alert>
       ) : unsafeCursor || locationsQ.isLoading || activeListLoading ? (
         <LoadingState testId="admin.ip_addresses.loading" />

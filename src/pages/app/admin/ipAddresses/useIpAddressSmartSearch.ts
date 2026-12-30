@@ -150,6 +150,7 @@ export function useIpAddressSmartSearch({
     cancelLookup();
     const next = new URLSearchParams(readCurrentSearchParamsSignature(searchParamsSignature));
     next.set('user', String(id));
+    next.delete('unowned');
     next.delete('q');
     next.delete('from_id');
     next.delete('page');
@@ -205,11 +206,14 @@ export function useIpAddressSmartSearch({
 
     const setNextText = (key: string, value: string | undefined) => {
       const trimmed = String(value ?? '').trim();
+      if (key === 'version' && next.get(key) !== (trimmed || null)) next.delete('network');
       if (trimmed) next.set(key, trimmed);
       else next.delete(key);
     };
 
     const setNextInt = (key: string, value: number | undefined) => {
+      if (key === 'user') next.delete('unowned');
+      if (key === 'location' && next.get(key) !== (value ? String(value) : null)) next.delete('network');
       if (value !== undefined && Number.isFinite(value) && value > 0) {
         next.set(key, String(Math.floor(value)));
       } else {

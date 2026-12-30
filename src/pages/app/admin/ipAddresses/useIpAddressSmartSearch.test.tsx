@@ -37,6 +37,15 @@ describe('IP inventory numeric owner search', () => {
     },
   );
 
+  it.each(['5008', 'q:5008', 'user:5008'])('clears the unowned filter when resolving %s', async (query) => {
+    const { result, setSearchParams } = setup('unowned=1&assigned_to_interface=0&location=8&version=4&network=41');
+    await act(async () => result.current.applySmartText(query));
+    const next = setSearchParams.mock.calls.at(-1)?.[0] as URLSearchParams;
+    expect(next.get('user')).toBe('5008');
+    expect(next.has('unowned')).toBe(false);
+    expect(next.get('network')).toBe('41');
+  });
+
   it('puts owner filtering first and retains the explicit IP suggestion', () => {
     const { result, setSearchParams, openIp } = setup('assigned_to_interface=1');
     act(() => result.current.setSmart('5008'));

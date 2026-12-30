@@ -37,6 +37,7 @@ export function useIpAddressListParams() {
   }, [searchParams]);
   const vpsId = useMemo(() => parsePositiveInt(searchParams.get('vps')), [searchParams]);
   const userId = useMemo(() => parsePositiveInt(searchParams.get('user')), [searchParams]);
+  const unowned = userId === undefined && parseBoolParam(searchParams.get('unowned')) === true;
   const networkId = useMemo(() => parsePositiveInt(searchParams.get('network')), [searchParams]);
   const ifaceId = useMemo(() => parsePositiveInt(searchParams.get('network_interface')), [searchParams]);
   const locationId = useMemo(() => parsePositiveInt(searchParams.get('location')), [searchParams]);
@@ -66,6 +67,7 @@ export function useIpAddressListParams() {
     const trimmed = String(value ?? '').trim();
     setSearchParams((previous) => {
       const next = new URLSearchParams(previous);
+      if (key === 'version' && previous.get(key) !== (trimmed || null)) next.delete('network');
       if (trimmed) next.set(key, trimmed);
       else next.delete(key);
       return next;
@@ -75,6 +77,8 @@ export function useIpAddressListParams() {
   const setIntParam = (key: string, value: number | undefined | null) => {
     setSearchParams((previous) => {
       const next = new URLSearchParams(previous);
+      if (key === 'location' && previous.get(key) !== (value ? String(value) : null)) next.delete('network');
+      if (key === 'user') next.delete('unowned');
       if (typeof value === 'number' && Number.isFinite(value) && value > 0) {
         next.set(key, String(Math.floor(value)));
       } else {
@@ -87,6 +91,7 @@ export function useIpAddressListParams() {
   const setResolvedUserFilter = (value: number | undefined | null) => {
     setSearchParams((previous) => {
       const next = new URLSearchParams(previous);
+      next.delete('unowned');
       if (typeof value === 'number' && Number.isFinite(value) && value > 0) {
         next.set('user', String(Math.floor(value)));
       } else {
@@ -98,6 +103,16 @@ export function useIpAddressListParams() {
       next.delete('q');
       next.delete('from_id');
       next.delete('page');
+      return next;
+    });
+  };
+
+  const setFreeUnownedFilter = () => {
+    setSearchParams((previous) => {
+      const next = new URLSearchParams(previous);
+      ['user', 'vps', 'network_interface', 'occupancy', 'q', 'from_id', 'page'].forEach((key) => next.delete(key));
+      next.set('unowned', '1');
+      next.set('assigned_to_interface', '0');
       return next;
     });
   };
@@ -141,6 +156,7 @@ export function useIpAddressListParams() {
         'prefix',
         'vps',
         'user',
+        'unowned',
         'network',
         'network_interface',
         'location',
@@ -160,6 +176,7 @@ export function useIpAddressListParams() {
       prefixNum !== undefined ||
       vpsId !== undefined ||
       userId !== undefined ||
+      unowned ||
       networkId !== undefined ||
       ifaceId !== undefined ||
       locationId !== undefined ||
@@ -175,6 +192,8 @@ export function useIpAddressListParams() {
     prefixNum,
     vpsId,
     userId,
+    unowned,
+    setFreeUnownedFilter,
     networkId,
     ifaceId,
     locationId,

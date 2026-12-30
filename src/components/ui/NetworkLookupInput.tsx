@@ -33,11 +33,13 @@ function networkMeta(network: Network): string {
 export function filterNetworkLookupOptions(
   networks: readonly Network[],
   needle: string,
-  limit = 25
+  limit = 25,
+  ipVersion?: 4 | 6
 ): Network[] {
   const normalized = needle.trim().toLowerCase();
+  const scoped = ipVersion === undefined ? networks : networks.filter((network) => network.ip_version === ipVersion);
   const matches = normalized
-    ? networks.filter((network) => {
+    ? scoped.filter((network) => {
         const id = String(network.id);
         const label = typeof network.label === 'string' ? network.label : '';
         const address = typeof network.address === 'string' ? network.address : '';
@@ -45,7 +47,7 @@ export function filterNetworkLookupOptions(
         const haystack = `${id} #${id} ${label} ${address}${prefix}`.toLowerCase();
         return haystack.includes(normalized);
       })
-    : networks;
+    : scoped;
 
   return matches.slice(0, Math.max(0, limit));
 }
@@ -55,6 +57,7 @@ export function NetworkLookupInput(props: {
   onChange: (networkId: number | null) => void;
   purpose?: NetworkPurpose;
   locationId?: number;
+  ipVersion?: 4 | 6;
   placeholder?: string;
   disabled?: boolean;
   ariaLabel?: string;
@@ -65,6 +68,17 @@ export function NetworkLookupInput(props: {
   const [open, setOpen] = useState(false);
   const [needleRaw, setNeedleRaw] = useState('');
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const blurTimerRef = useRef<number | null>(null);
+  const cancelBlur = () => {
+    if (blurTimerRef.current !== null) window.clearTimeout(blurTimerRef.current);
+    blurTimerRef.current = null;
+  };
+  useEffect(
+    () => () => {
+      if (blurTimerRef.current !== null) window.clearTimeout(blurTimerRef.current);
+    },
+    []
+  );
 
   const needle = useDebouncedValue(needleRaw, 150);
   const idLike = useMemo(() => parseLookupIdLike(needle), [needle]);
@@ -80,7 +94,11 @@ export function NetworkLookupInput(props: {
   }, [props.value, open, needleRaw]);
 
   const q = useQuery({
-    queryKey: ['networks', 'lookup', { purpose: props.purpose ?? null, locationId: props.locationId ?? null }],
+    queryKey: [
+      'networks',
+      'lookup',
+      { purpose: props.purpose ?? null, locationId: props.locationId ?? null, ipVersion: props.ipVersion ?? null },
+    ],
     queryFn: async () => {
       const res = await fetchNetworks({
         limit: 250,
@@ -104,7 +122,10 @@ export function NetworkLookupInput(props: {
     staleTime: 60_000,
   });
 
-  const suggestions = useMemo(() => filterNetworkLookupOptions(q.data ?? [], needle), [needle, q.data]);
+  const suggestions = useMemo(
+    () => filterNetworkLookupOptions(q.data ?? [], needle, 25, props.ipVersion),
+    [needle, q.data, props.ipVersion]
+  );
 
   useEffect(() => {
     if (props.value === null || open) return;
@@ -121,7 +142,8 @@ export function NetworkLookupInput(props: {
   };
 
   const onBlur = () => {
-    window.setTimeout(() => setOpen(false), 100);
+    cancelBlur();
+    blurTimerRef.current = window.setTimeout(() => setOpen(false), 100);
 
     const id = parseLookupIdLike(needleRaw);
     if (id !== null) {
@@ -175,7 +197,10 @@ export function NetworkLookupInput(props: {
 
           if (!value.trim()) props.onChange(null);
         }}
-        onFocus={() => setOpen(true)}
+        onFocus={() => {
+          cancelBlur();
+          setOpen(true);
+        }}
         onBlur={onBlur}
         onKeyDown={onKeyDown}
         disabled={props.disabled}

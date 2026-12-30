@@ -121,6 +121,28 @@ describe('IP address inventory', () => {
     expect(fetchIpAddresses).toHaveBeenCalledTimes(1);
   });
 
+  it('requests and displays only explicitly unowned and unassigned addresses', async () => {
+    const free = { id: 101, addr: '192.0.2.101', user: null, vps: null, network_interface: null };
+    vi.mocked(fetchIpAddresses).mockResolvedValue({ data: [free,
+      { ...free, id: 102, user: { id: 7 } },
+      { ...free, id: 103, network_interface: { id: 10 } },
+      { ...free, id: 104, vps: { id: 20 } },
+      { ...free, id: 105, user: undefined },
+      { ...free, id: 106, network_interface: undefined },
+    ], meta: { total_count: 6 } } as never);
+    renderPage('/admin/ip-addresses?unowned=1&assigned_to_interface=0&location=8&version=4');
+    expect(await screen.findByTestId('admin.ip_addresses.row.101')).toBeInTheDocument();
+    for (const id of [102, 103, 104, 105, 106]) expect(screen.queryByTestId(`admin.ip_addresses.row.${id}`)).not.toBeInTheDocument();
+    expect(fetchIpAddresses).toHaveBeenCalledWith(expect.objectContaining({ user: null, assignedToInterface: false, location: 8, version: 4 }));
+  });
+
+  it('blocks unowned inventory queries for a non-admin actor', async () => {
+    state.role = 'user';
+    renderPage('/admin/ip-addresses?unowned=1&assigned_to_interface=0');
+    expect(await screen.findByTestId('admin.ip_addresses.unsupported_filter')).toBeInTheDocument();
+    expect(fetchIpAddresses).not.toHaveBeenCalled();
+  });
+
   it('resets an unsafe cursor URL before issuing a fresh traversal', async () => {
     vi.mocked(fetchIpAddresses).mockResolvedValue({ data: [], meta: { total_count: 0 } } as never);
     renderPage('/admin/ip-addresses?vps=1&from_id=90');

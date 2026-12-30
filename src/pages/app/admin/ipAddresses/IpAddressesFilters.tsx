@@ -45,6 +45,9 @@ export function IpAddressesFilters({
   environmentLocations,
   versionNum,
   assignedToInterface,
+  unowned,
+  canFilterOwner,
+  setFreeUnownedFilter,
   order,
   setTextParam,
   setIntParam,
@@ -129,10 +132,12 @@ export function IpAddressesFilters({
             <label className="block">
               <span className="mb-1 block text-xs font-semibold text-muted">{t('admin.ip_addresses.quick.subnet')}</span>
               <NetworkLookupInput
+                  key={`${locationId ?? 'any'}:${versionNum ?? 'any'}`}
                 value={networkId ?? null}
                 onChange={(id) => setIntParam('network', id ?? undefined)}
                 purpose="vps"
                 locationId={locationId}
+                  ipVersion={versionNum}
                 placeholder={t('admin.ip_addresses.quick.subnet.placeholder')}
                 testId="admin.ip_addresses.quick.subnet"
                 loadingLabel={t('common.loading')}
@@ -186,6 +191,11 @@ export function IpAddressesFilters({
 
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <span className="text-xs font-semibold uppercase text-muted">{t('admin.ip_addresses.quick.shortcuts')}</span>
+          {canFilterOwner ? (
+            <Button variant={unowned && assignedToInterface === false ? 'primary' : 'secondary'} size="sm" onClick={setFreeUnownedFilter} testId="admin.ip_addresses.quick.shortcut.free_unowned">
+              {t('admin.ip_addresses.quick.free_unowned')}
+            </Button>
+          ) : null}
           <Button variant={versionNum === 4 ? 'primary' : 'secondary'} size="sm" onClick={() => setTextParam('version', '4')} testId="admin.ip_addresses.quick.shortcut.ipv4">
             IPv4
           </Button>
@@ -341,10 +351,12 @@ export function IpAddressesFilters({
               <div className="text-sm font-medium">{t('admin.ip_addresses.advanced.network')}</div>
               <div className="mt-1 max-w-xs">
                 <NetworkLookupInput
+                  key={`${locationId ?? 'any'}:${versionNum ?? 'any'}`}
                   value={networkId ?? null}
                   onChange={(id) => setIntParam('network', id ?? undefined)}
                   purpose="vps"
                   locationId={locationId}
+                  ipVersion={versionNum}
                   placeholder={t('admin.ip_addresses.advanced.network.placeholder')}
                   testId="admin.ip_addresses.advanced.network"
                   loadingLabel={t('common.loading')}

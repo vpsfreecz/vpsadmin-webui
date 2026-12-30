@@ -1,5 +1,7 @@
 // Admin locale chunk: ip_addresses
 export const enAdmin_ip_addresses = {
+  "admin.ip_addresses.quick.free_unowned": "Free and unowned",
+  "admin.ip_addresses.chip.unowned": "Unowned",
   "admin.ip_addresses.action.assign_route": "Assign to VPS",
   "admin.ip_addresses.action.assignments": "Assignment history",
   "admin.ip_addresses.action.incidents": "Incidents",
