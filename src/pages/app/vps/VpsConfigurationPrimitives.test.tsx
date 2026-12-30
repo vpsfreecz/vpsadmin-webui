@@ -42,6 +42,29 @@ describe('VpsConfigActionBar', () => {
     expect(onSave).toHaveBeenCalledTimes(1);
   });
 
+  it('shows invalid draft feedback without claiming the form is clean', async () => {
+    const user = userEvent.setup();
+    const onReset = vi.fn();
+    const onSave = vi.fn();
+    render(
+      <VpsConfigActionBar
+        changeCount={0}
+        validationError="CPU must be a positive number."
+        pending={false}
+        saveDisabled
+        onReset={onReset}
+        onSave={onSave}
+      />
+    );
+    expect(screen.getByRole('status')).toHaveTextContent('CPU must be a positive number.');
+    expect(screen.queryByText('vps.config.actions.clean')).not.toBeInTheDocument();
+    expect(screen.getByTestId('vps.config.header.save')).toBeDisabled();
+    await user.click(screen.getByTestId('vps.config.header.save'));
+    await user.click(screen.getByTestId('vps.config.header.reset'));
+    expect(onSave).not.toHaveBeenCalled();
+    expect(onReset).toHaveBeenCalledTimes(1);
+  });
+
   it('preserves the shared disabled-reason behavior', async () => {
     const user = userEvent.setup();
     const onSave = vi.fn();
