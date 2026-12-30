@@ -87,7 +87,6 @@ export function VpsAdditionalConfiguration({
     'allow_admin_modifications',
     'user',
     'autostart_priority',
-    'change_reason',
   ];
   const advancedChangeCount = changedKeys.filter((key) => advancedKeys.includes(key)).length;
   const dnsRef = useRef<HTMLElement>(null);
@@ -332,18 +331,6 @@ export function VpsAdditionalConfiguration({
                   step={1}
                   onChange={(e) => patchDraft({ autostartPriority: e.target.value })}
                   disabled={pending}
-                />
-              </Field>
-              <Field
-                label={t('vps.config.field.change_reason')}
-                help={t('vps.config.help.change_reason')}
-                errors={fieldMessages('change_reason')}
-              >
-                <Input
-                  value={effective.changeReason}
-                  onChange={(e) => patchDraft({ changeReason: e.target.value })}
-                  disabled={pending}
-                  autoComplete="off"
                 />
               </Field>
             </ConfigurationGroup>
