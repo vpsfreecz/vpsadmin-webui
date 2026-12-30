@@ -45,3 +45,7 @@ The full local quick check caught the new spec and modified deferred map-mode
 spec missing from strict E2E adoption. Both complete files are now registered
 in the existing strict project; no compiler flags, baseline hashes, assertions
 or test budgets changed. Original failed local logs are retained before push.
+
+Existing member/admin detail-navigation and namespace-owner-scope regressions
+now explicitly open Advanced settings before inspecting its fields. Their
+visibility, role and exact request-filter assertions remain unchanged.
