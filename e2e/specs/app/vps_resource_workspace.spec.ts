@@ -7,12 +7,36 @@ async function setup(page: Page, options: { level?: number; language?: 'cs' | 'e
   await bootstrapVpsAdminWindow(page, { sessionToken: 'TEST' });
   await setUiSettingsLocalStorage(page, { language: options.language ?? 'en' });
   const state = {
-    vps: { id: 123, hostname: 'example.test', object_state: 'active', is_running: true, manage_hostname: true,
-      cpu: 2, memory: 2048, swap: 0, cpu_limit: 100, diskspace: 20480, allow_admin_modifications: true,
-      dataset: { id: 10, name: 'root' }, user: { id: 42, login: 'member' }, node: { id: 1, domain_name: 'node.test' } },
-    dataset: { id: 10, name: 'root', full_name: 'tank/root', refquota: 20480, used: 5120, object_state: 'active', user: { id: 42 } },
-    diskWrites: [] as unknown[], vpsWrites: [] as unknown[],
-    failDisk: false, missingTask: false, busyDataset: false,
+    vps: {
+      id: 123,
+      hostname: 'example.test',
+      object_state: 'active',
+      is_running: true,
+      manage_hostname: true,
+      cpu: 2,
+      memory: 2048,
+      swap: 0,
+      cpu_limit: 100,
+      diskspace: 20480,
+      allow_admin_modifications: true,
+      dataset: { id: 10, name: 'root' },
+      user: { id: 42, login: 'member' },
+      node: { id: 1, domain_name: 'node.test' },
+    },
+    dataset: {
+      id: 10,
+      name: 'root',
+      full_name: 'tank/root',
+      refquota: 20480,
+      used: 5120,
+      object_state: 'active',
+      user: { id: 42 },
+    },
+    diskWrites: [] as unknown[],
+    vpsWrites: [] as unknown[],
+    failDisk: false,
+    missingTask: false,
+    busyDataset: false,
   };
   const mock = await installHaveApiMock(page, {
     user: { id: 42, login: 'admin', level: options.level ?? 99 },
@@ -22,21 +46,31 @@ async function setup(page: Page, options: { level?: number; language?: 'cs' | 'e
       'GET ip_addresses': () => ({ ip_addresses: [] }),
       'GET dns_resolvers': () => ({ dns_resolvers: [] }),
       'GET user_namespace_maps': () => ({ user_namespace_maps: [] }),
-      'GET transaction_chains': ctx => ({ transaction_chains: state.busyDataset && ctx.searchParams.get('transaction_chain[class_name]') === 'Dataset' ? [{ id: 1, state: 'queued' }] : [] }),
-      'PUT datasets/10': ctx => {
+      'GET transaction_chains': (ctx) => ({
+        transaction_chains:
+          state.busyDataset && ctx.searchParams.get('transaction_chain[class_name]') === 'Dataset'
+            ? [{ id: 1, state: 'queued' }]
+            : [],
+      }),
+      'PUT datasets/10': (ctx) => {
         state.diskWrites.push(ctx.json);
-        if (state.failDisk) return jsonFulfill({ status: false, message: 'Resource allocation failed', response: null }, 422);
+        if (state.failDisk)
+          return jsonFulfill({ status: false, message: 'Resource allocation failed', response: null }, 422);
         if (state.missingTask) return { dataset: {} satisfies Dataset__UpdateOutput };
         Object.assign(state.dataset, (ctx.json as any).dataset);
         return { dataset: {} satisfies Dataset__UpdateOutput, _meta: { action_state_id: 901 } };
       },
-      'PUT vpses/123': ctx => {
+      'PUT vpses/123': (ctx) => {
         state.vpsWrites.push(ctx.json);
         Object.assign(state.vps, (ctx.json as any).vps);
         return { vps: {} satisfies Vps__UpdateOutput, _meta: { action_state_id: 902 } };
       },
-      'GET action_states/901': () => ({ action_state: { id: 901, finished: true, status: true, current: 1, total: 1 } }),
-      'GET action_states/902': () => ({ action_state: { id: 902, finished: true, status: true, current: 1, total: 1 } }),
+      'GET action_states/901': () => ({
+        action_state: { id: 901, finished: true, status: true, current: 1, total: 1 },
+      }),
+      'GET action_states/902': () => ({
+        action_state: { id: 902, finished: true, status: true, current: 1, total: 1 },
+      }),
     },
   });
   return { state, mock };
@@ -61,7 +95,7 @@ test.describe('@pr-smoke @pr-smoke-mobile VPS resource workspace', () => {
       await expect(entry).toHaveAttribute('href', /\/config\?section=resources/);
       await entry.click();
       await expect(disk(page)).toHaveValue('20');
-      await expect(page.getByTestId('vps.config.additional')).toHaveAttribute('open', '');
+      await expect(page.getByTestId('vps.config.advanced')).not.toHaveAttribute('open', '');
       await expect(page.getByTestId('vps.config.review')).toHaveCount(0);
       await page.getByTestId('vps.resources.workspace').scrollIntoViewIfNeeded();
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
@@ -70,17 +104,17 @@ test.describe('@pr-smoke @pr-smoke-mobile VPS resource workspace', () => {
       const additional = page.getByTestId('vps.config.additional');
       const hostname = additional.locator('input[autocomplete="off"]').first();
       await hostname.fill('draft.example.test');
-      const summary = additional.locator('summary');
+      const advanced = page.getByTestId('vps.config.advanced');
+      const summary = advanced.locator('summary');
       await summary.click();
-      await expect(additional).not.toHaveAttribute('open', '');
+      await expect(advanced).toHaveAttribute('open', '');
       await summary.focus();
       await summary.press('Enter');
-      await expect(additional).toHaveAttribute('open', '');
+      await expect(advanced).not.toHaveAttribute('open', '');
+      await expect(hostname).toBeVisible();
       await expect(hostname).toHaveValue('draft.example.test');
-      await summary.click();
-      await expect(additional).not.toHaveAttribute('open', '');
       await page.getByTestId('vps.actions.menu').selectOption('/admin/vps/123/config');
-      await expect(additional).toHaveAttribute('open', '');
+      await expect(hostname).toBeVisible();
       await expect(hostname).toHaveValue('draft.example.test');
       expect(state.vpsWrites).toEqual([]);
       expect(state.diskWrites).toEqual([]);
@@ -172,7 +206,9 @@ test.describe('@pr-smoke @pr-smoke-mobile VPS resource workspace', () => {
     await page.getByTestId('vps.resources.disk.confirm.cancel').click();
     await disk(page).fill('32');
     await page.getByTestId('vps.resources.disk.save').click();
-    mock.addHandler('GET datasets/10', () => jsonFulfill({ status: false, message: 'Disk unavailable', response: null }, 503));
+    mock.addHandler('GET datasets/10', () =>
+      jsonFulfill({ status: false, message: 'Disk unavailable', response: null }, 503)
+    );
     await page.getByTestId('vps.resources.disk.confirm.confirm').click();
     await expect(page.getByTestId('vps.resources.disk.confirm')).toContainText('Disk unavailable');
     expect(state.diskWrites).toEqual([]);

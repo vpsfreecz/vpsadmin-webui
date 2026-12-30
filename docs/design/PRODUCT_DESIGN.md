@@ -109,7 +109,7 @@ because administrators commonly increase both. They remain distinct mutations
 with different backend constraints. Review before/after values and identify the
 VPS/root dataset target. Admin allocation override is explicit and privileged;
 it is not a new default for member requests or a promise of unlimited resources.
-Late defaults must not overwrite drafts. See [workflow catalog](WORKFLOWS.md).
+Late defaults must not overwrite drafts. Configuration separates common performance, hostname and DNS cards from an initially collapsed Advanced settings group. One shared bottom action bar remains visible while editing, at every viewport width. Review comes after the inputs, so its appearance does not move the edited field; confirmation still identifies all staged changes and their risks. See [workflow catalog](WORKFLOWS.md).
 
 Console entry automatically acquires/reuses a session with bounded requests. An
 error offers recovery instead of repeatedly creating tokens. Explicit session

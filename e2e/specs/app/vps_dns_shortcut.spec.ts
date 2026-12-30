@@ -65,7 +65,7 @@ for (const language of ['cs', 'en'] as const) {
       const section = page.getByTestId('vps.config.dns');
       const selector = page.getByTestId('vps.config.dns.resolver');
       await expect(selector).toHaveValue('3');
-      await expect(page.getByTestId('vps.config.additional')).toHaveAttribute('open', '');
+      await expect(page.getByTestId('vps.config.advanced')).not.toHaveAttribute('open', '');
       await expect(section).toBeFocused();
       const box = await section.boundingBox();
       expect(box?.y).toBeGreaterThanOrEqual(0);
@@ -82,8 +82,10 @@ for (const language of ['cs', 'en'] as const) {
       expect(writes).toEqual([{ vps: { dns_resolver: 4 } }]);
       await page.reload();
       await expect(selector).toHaveValue('4');
-      await page.getByTestId('vps.config.additional').locator('summary').click();
-      await expect(selector).toBeHidden();
+      const advanced = page.getByTestId('vps.config.advanced');
+      await advanced.locator('summary').click();
+      await advanced.locator('summary').click();
+      await expect(selector).toBeVisible();
       await menu.selectOption({ label });
       await expect(selector).toBeVisible();
       await expect(section).toBeFocused();
@@ -120,11 +122,14 @@ test('@pr-smoke @pr-smoke-mobile support can find DNS settings but retains read-
   expect(writes).toEqual([]);
 });
 
-
 for (const language of ['cs', 'en'] as const) {
-  test(`@pr-smoke @pr-smoke-mobile ${language} contains full long resolver values in both review surfaces`, async ({ page }, info) => {
+  test(`@pr-smoke @pr-smoke-mobile ${language} contains full long resolver values in both review surfaces`, async ({
+    page,
+  }, info) => {
     const { writes } = await setup(page, language, 1, true);
-    await page.setViewportSize(info.project.name.startsWith('mobile') ? { width: 390, height: 844 } : { width: 1440, height: 1000 });
+    await page.setViewportSize(
+      info.project.name.startsWith('mobile') ? { width: 390, height: 844 } : { width: 1440, height: 1000 }
+    );
     await page.goto('/app/vps/123/config?section=dns');
     const selector = page.getByTestId('vps.config.dns.resolver');
     await selector.selectOption('4');
@@ -135,13 +140,13 @@ for (const language of ['cs', 'en'] as const) {
     await review.scrollIntoViewIfNeeded();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
     const value = review.getByText(new RegExp(ip));
-    expect(await value.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+    expect(await value.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
     await page.getByTestId('vps.config.dns.save').click();
     const confirm = page.getByTestId('vps.config.confirm');
     const confirmedValue = confirm.getByTestId('vps.config.diff.dns_resolver').getByText(new RegExp(ip));
     await expect(confirmedValue).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
-    expect(await confirmedValue.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+    expect(await confirmedValue.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
     await page.screenshot({ path: info.outputPath(`config-long-resolver-${language}.png`), scale: 'css' });
     await page.getByTestId('vps.config.confirm.cancel').click();
     await expect(selector).toHaveValue('4');

@@ -1,5 +1,8 @@
 // VPS configuration copy
 export const enVps_config = {
+  "vps.config.actions.clean": "No unsaved changes.",
+  "vps.config.actions.scope": "Save applies to all configuration changes.",
+  "vps.config.section.advanced": "Advanced settings",
   "vps.config.autostart.disabled": "Autostart inactive",
   "vps.config.autostart.enabled": "Autostart active",
   "vps.config.confirm.description": "Only the {n} changed field(s) below will be sent.",

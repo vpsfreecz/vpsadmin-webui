@@ -1,5 +1,8 @@
 // VPS configuration copy
 export const csVps_config = {
+  "vps.config.actions.clean": "Bez neuložených změn.",
+  "vps.config.actions.scope": "Uloží se všechny změny konfigurace.",
+  "vps.config.section.advanced": "Pokročilé nastavení",
   "vps.config.autostart.disabled": "Autostart neaktivní",
   "vps.config.autostart.enabled": "Autostart aktivní",
   "vps.config.confirm.description": "Odešlou se jen níže uvedená změněná pole ({n}).",

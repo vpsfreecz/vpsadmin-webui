@@ -1,3 +1,8 @@
+## 2026-12-30 — Clarify VPS configuration and keep Save reachable
+
+[Named cards, advanced disclosure and shared bottom actions](docs/work-log/2026-12-30-vps-config-layout.md).
+Prepared; exact-source qualification, CI and paired preview delivery pending.
+
 ## 2026-12-15 — Save each account’s default theme
 
 [Scope, terminology and verification](docs/work-log/2026-12-15-account-theme.md).
