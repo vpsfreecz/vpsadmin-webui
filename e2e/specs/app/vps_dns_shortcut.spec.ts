@@ -203,8 +203,8 @@ for (const mode of ['member', 'admin'] as const) {
     const { writes, dnsRequests } = await setup(page, 'en', mode === 'admin' ? 100 : 1);
     await page.goto(`${mode === 'admin' ? '/admin' : '/app'}/vps/123/config?section=dns`);
     const selector = page.getByTestId('vps.config.dns.resolver');
-    await expect(selector.locator('option[value="4"]')).toBeEnabled();
-    await expect(selector.locator('option[value="3"]')).toBeEnabled();
+    await expect(selector.locator('option[value="4"]')).toHaveJSProperty('disabled', false);
+    await expect(selector.locator('option[value="3"]')).toHaveJSProperty('disabled', false);
     await expect(selector.locator('option[value="8"]')).toHaveCount(0);
     expect(dnsRequests.length).toBeGreaterThan(0);
     expect(
@@ -231,15 +231,15 @@ test('@pr-smoke @pr-smoke-mobile DNS resolver cache follows another VPS without 
   const { dnsRequests, writes } = await setup(page, 'en', 1);
   await page.goto('/app/vps/123/config?section=dns');
   const selector = page.getByTestId('vps.config.dns.resolver');
-  await expect(selector.locator('option[value="3"]')).toBeEnabled();
+  await expect(selector.locator('option[value="3"]')).toHaveJSProperty('disabled', false);
   await page.evaluate(() => {
     window.history.pushState(null, '', '/app/vps/124/config?section=dns');
     window.dispatchEvent(new PopStateEvent('popstate'));
   });
   await expect(page).toHaveURL(/vps\/124\/config/);
   await expect(selector).toHaveValue('8');
-  await expect(selector.locator('option[value="8"]')).toBeEnabled();
-  await expect(selector.locator('option[value="4"]')).toBeEnabled();
+  await expect(selector.locator('option[value="8"]')).toHaveJSProperty('disabled', false);
+  await expect(selector.locator('option[value="4"]')).toHaveJSProperty('disabled', false);
   await expect(selector.locator('option[value="3"]')).toHaveCount(0);
   expect(dnsRequests.some((params) => params.get('dns_resolver[vps]') === '124')).toBe(true);
   expect(dnsRequests.every((params) => ['123', '124'].includes(params.get('dns_resolver[vps]') ?? ''))).toBe(true);
@@ -252,17 +252,19 @@ test('@pr-smoke @pr-smoke-mobile unavailable current DNS resolver stays visible 
   const { writes } = await setup(page, 'en', 1, false, { missingCurrent: true });
   await page.goto('/app/vps/123/config?section=dns');
   const selector = page.getByTestId('vps.config.dns.resolver');
-  await expect(selector.locator('option[value="4"]')).toBeEnabled();
+  await expect(selector.locator('option[value="4"]')).toHaveJSProperty('disabled', false);
   await expect(selector).toHaveValue('3');
-  await expect(selector.locator('option[value="3"]')).toBeDisabled();
+  await expect(selector.locator('option[value="3"]')).toHaveJSProperty('disabled', true);
   await page.getByLabel('CPU', { exact: true }).fill('4');
   await page.getByTestId('vps.config.dns.save').click();
   await page.getByTestId('vps.config.confirm.confirm').click();
   await expect(page.getByTestId('vps.config.confirm')).toBeHidden();
   expect(writes).toEqual([{ vps: { cpu: 4 } }]);
   await selector.selectOption('4');
+  await selector.focus();
+  await selector.press('ArrowDown');
   await expect(selector).toHaveValue('4');
-  await expect(selector.locator('option[value="3"]')).toBeDisabled();
+  await expect(selector.locator('option[value="3"]')).toHaveJSProperty('disabled', true);
 });
 
 test('@pr-smoke @pr-smoke-mobile failed scoped DNS inventory does not fall back to global choices or discard the draft', async ({
