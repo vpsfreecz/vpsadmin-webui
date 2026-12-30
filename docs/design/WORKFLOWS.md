@@ -360,6 +360,16 @@ never discards them. Field help, errors and restart/role indicators remain next
 to the controls. The DNS shortcut scrolls to and focuses the always-visible
 resolver card without expanding unrelated settings.
 
+Resolver choices follow the PHP UI contract: `DnsResolver::Index(vps: currentId)`,
+not the global inventory. The API owns universal/location eligibility; the
+configuration query cache includes VPS, node and location identity. Keep an
+unavailable saved resolver as a disabled current-value option without silently
+changing the draft or sending it in an unrelated update. A failed scoped query
+shows its error without a global fallback. Read-only support retains the current
+value and does not request a scoped foreign-owner inventory. The existing manual
+DNS option, common review and changed-key save remain unchanged. See the
+[resolver eligibility follow-up](../work-log/2026-12-30-vps-dns-resolvers.md).
+
 One shared footer is sticky at the bottom while there are changes, on desktop
 and mobile. Its count includes the whole configuration draft, and the final
 before/after review follows all inputs rather than being inserted above the
