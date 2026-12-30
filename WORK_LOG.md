@@ -1,3 +1,9 @@
+## 2026-12-15 — Separate VPS health from historical failures
+
+REQ-074: remove historical failure polling/badges and full red VPS row/card fill,
+while retaining current state, severity dots/badges, locks and history access.
+[Scope and verification](docs/work-log/2026-12-15-vps-current-health.md).
+
 ## 2026-12-15 — Save each account’s default theme
 
 [Scope, terminology and verification](docs/work-log/2026-12-15-account-theme.md).

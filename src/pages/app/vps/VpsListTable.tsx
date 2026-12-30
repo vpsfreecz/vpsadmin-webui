@@ -14,7 +14,6 @@ import { VpsListResources } from './VpsListResources';
 import { VpsListRowActions } from './VpsListRowActions';
 import { VpsUsageRiskBadges } from './VpsUsageRiskBadges';
 import { VpsIncidentIndicator } from './VpsIncidentIndicator';
-import { VpsRecentFailureBadge } from './VpsRecentFailureBadge';
 import { VpsRecentOomBadge } from './VpsRecentOomBadge';
 import type { VpsListRecord, VpsListTranslator } from './vpsListSemantics';
 
@@ -130,14 +129,6 @@ export function VpsListTable({
                   />
                   {row.latestRecentOom ? (
                     <VpsRecentOomBadge report={row.latestRecentOom} basePath={basePath} testId={`vps.row.${vps.id}.recent_oom`} />
-                  ) : null}
-                  {row.latestRecentFailure ? (
-                    <VpsRecentFailureBadge
-                      chain={row.latestRecentFailure}
-                      basePath={basePath}
-                      t={t}
-                      testId={`vps.row.${vps.id}.recent_failure`}
-                    />
                   ) : null}
                   {row.busyTx ? (
                     <LockBadge kind="transaction" t={t} chainIds={row.busyChains} showDetails />

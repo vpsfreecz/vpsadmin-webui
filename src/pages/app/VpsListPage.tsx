@@ -43,7 +43,6 @@ import {
   type VpsListRecord,
 } from './vps/vpsListSemantics';
 import { useVpsListSmartFilters } from './vps/useVpsListSmartFilters';
-import { useRecentVpsFailures } from './vps/useRecentVpsFailures';
 import { useRecentVpsOomReports } from './vps/useRecentVpsOomReports';
 
 type VpsPowerKind = 'start' | 'stop' | 'restart';
@@ -166,7 +165,6 @@ export function VpsListPage() {
     refetchInterval: tierARefetchMs,
   });
 
-  const recentFailures = useRecentVpsFailures(tierARefetchMs);
   const recentOoms = useRecentVpsOomReports({
     userId: role === 'admin' ? (mode === 'admin' ? listFilters.userIdNum : scope.mineUserId) : undefined,
   });
@@ -216,7 +214,6 @@ export function VpsListPage() {
     }
     void qc.invalidateQueries({ queryKey: ['vps', 'list'] });
     void qc.invalidateQueries({ queryKey: ['transaction_chain', 'active'] });
-    void qc.invalidateQueries({ queryKey: ['transaction_chain', 'recent-failed'] });
   }
 
   function handleMutationError(
@@ -304,14 +301,13 @@ export function VpsListPage() {
         buildVpsListRecord({
           vps,
           lockIndex,
-          recentFailures,
           recentOoms,
           isLocallyLocked: (id) => chrome.isLocallyLocked(objectRef('Vps', id)),
           inFlightKind: inFlight[vps.id],
           t,
         })
       ),
-    [rows, lockIndex, recentFailures, recentOoms, chrome, inFlight, t]
+    [rows, lockIndex, recentOoms, chrome, inFlight, t]
   );
 
   const visibleRows = useMemo(

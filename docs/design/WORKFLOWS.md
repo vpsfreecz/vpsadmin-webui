@@ -1271,12 +1271,10 @@ elapsed runtime; a stopped VPS displays a dash. Locks remain in the status badge
 VPS list identities keep long hostnames inside their column. On mobile the ID
 aligns with the hostname, then actions appear before resource and location details.
 VPS list usage pairs express used and allocated memory or disk in the same unit.
-The VPS list marks a VPS with a failed or fatal transaction chain only when the
-chain was created within the last 7 days (REQ-074). Failed chains stay failed
-until an administrator resolves them, so an older failure would otherwise flag
-a working VPS indefinitely. The badge links to the chain detail; its tooltip
-gives the operation and creation time. A stopped VPS has a neutral power badge.
-Its row and dot still surface usage warnings and recent failures.
+Historical transaction failures do not classify current VPS health (REQ-074,
+revised 2026-12-15). Keep operation history in Tasks and transaction/activity
+views. A stopped VPS has a neutral power badge and dot. Current object/disk
+severity remains visible through badges and the dot, without a whole red row.
 
 **Contract:** action state, transaction and object state are related but not
 interchangeable. Unknown/stale locks must be shown as such. Users see permitted
@@ -2084,3 +2082,12 @@ Migration acceptance receipts distinguish immediate work from maintenance-window
 custom scheduled completion using the captured submitted payload. Acceptance is
 not completion; preparation can begin before the window. The user may leave and
 track Tasks, while duplicate-operation and uncertain-request locks remain intact.
+
+
+### VPS list health and historical operations (2026-12-15)
+
+REQ-074 separates historical operations from current health: do not fetch failed/fatal
+chains to warn on a VPS row or card. The Failed filter uses current object state.
+Keep active transaction locks, current disk/object severity, OOM links and neutral
+stopped VPS. Danger is visible in badges and the dot, without a full red background.
+Tasks and scoped transaction/activity history retain their original states and links.
