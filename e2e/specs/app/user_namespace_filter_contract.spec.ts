@@ -248,6 +248,7 @@ test.describe('User namespace index contracts', () => {
     const requests = await setupNamespaceApi(page, { id: 42, login: 'member', level: 1 }, 42);
 
     await page.goto(withAppUrl('/app/vps/123/config'));
+    await page.getByTestId('vps.config.advanced').locator('summary').click();
     await expect(page.getByText('Boot preferences')).toBeVisible();
 
     await expect.poll(() => requestsOfKind(requests, 'map')).toEqual([
@@ -261,6 +262,7 @@ test.describe('User namespace index contracts', () => {
     const requests = await setupNamespaceApi(page, { id: 90, login: 'admin', level: 100 }, 42);
 
     await page.goto(withAppUrl('/admin/vps/123/config'));
+    await page.getByTestId('vps.config.advanced').locator('summary').click();
     await expect(page.getByText('Start menu timeout', { exact: true })).toBeVisible();
 
     await expect.poll(() => requestsOfKind(requests, 'map')).toEqual([
