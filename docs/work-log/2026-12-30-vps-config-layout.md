@@ -73,3 +73,7 @@ route, before the shared action bar; preserve the existing focus, upper-half
 visibility and exact full-draft request assertions. Ordinary configuration
 layout gets no spacer. Test adapters also cover specs importing the shared
 bootstrap test export; this does not change application session behavior.
+
+The existing support-account shell regression explicitly opens Advanced before
+checking all privileged-field absences and disabled controls. Its permission
+assertions and mutation observations remain unchanged.
