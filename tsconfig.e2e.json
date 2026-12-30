@@ -1,8 +1,15 @@
 {
   "extends": "./tsconfig.json",
   "compilerOptions": {
-    "lib": ["ES2022", "DOM", "DOM.Iterable"],
-    "types": ["node", "@playwright/test"]
+    "lib": [
+      "ES2022",
+      "DOM",
+      "DOM.Iterable"
+    ],
+    "types": [
+      "node",
+      "@playwright/test"
+    ]
   },
   "files": [
     "e2e/fixtures/adminIncidentPolicies.ts",
@@ -70,6 +77,7 @@
     "e2e/specs/admin/user_security_delete_failures.spec.ts",
     "e2e/specs/admin/user_security_status_badges.spec.ts",
     "e2e/specs/admin/users_keyset_pagination.spec.ts",
+    "e2e/specs/admin/vps_map_mode.spec.ts",
     "e2e/specs/app/account_controls_direct.spec.ts",
     "e2e/specs/app/action_filter_rhythm.spec.ts",
     "e2e/specs/app/action_state_detail_page.spec.ts",
@@ -167,6 +175,7 @@
     "e2e/specs/app/mail_recipient_copy_controls.spec.ts",
     "e2e/specs/app/map_kind_control_rhythm.spec.ts",
     "e2e/specs/app/member_payment_links.spec.ts",
+    "e2e/specs/app/migration_receipt_feedback.spec.ts",
     "e2e/specs/app/mobile_lookup_popover.spec.ts",
     "e2e/specs/app/mobile_touch_interactions.spec.ts",
     "e2e/specs/app/mobile_workflows.spec.ts",
@@ -247,11 +256,11 @@
     "e2e/specs/app/vps_access_readability.spec.ts",
     "e2e/specs/app/vps_admin_modifications.spec.ts",
     "e2e/specs/app/vps_all_actions.spec.ts",
+    "e2e/specs/app/vps_configuration_layout.spec.ts",
     "e2e/specs/app/vps_console_controls.spec.ts",
     "e2e/specs/app/vps_console_lifetime.spec.ts",
     "e2e/specs/app/vps_console_page.spec.ts",
     "e2e/specs/app/vps_console_viewport.spec.ts",
-    "e2e/specs/app/migration_receipt_feedback.spec.ts",
     "e2e/specs/app/vps_create_admin_flow.spec.ts",
     "e2e/specs/app/vps_create_failures.spec.ts",
     "e2e/specs/app/vps_creation_progress.spec.ts",
