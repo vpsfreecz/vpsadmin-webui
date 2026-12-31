@@ -25,3 +25,13 @@ strengthened keyboard/export controls failed there for the intended causes.
 Browser APIs, sessions and config are synthetic in these fixture phases. The
 separate genuine authorization tests have their own original-source provenance
 and cleanup receipt. Passing fixtures do not certify real VM/NAS mutations.
+
+## Strict adoption on the retained preview
+
+The first cumulative quick check stopped because this older preview still
+defers the dataset pagination spec; current main already adopts it. Adopt the
+entire changed file into the strict E2E configuration and remove only its
+deferred-inventory entry. Keep the immutable initial baseline, all compiler
+flags, budgets, assertions and the retained reference-quota fixture unchanged.
+Require zero TypeScript diagnostics, then repeat full qualification on the new
+clean committed cumulative source before any push or deployment.
