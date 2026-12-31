@@ -18,7 +18,7 @@ test('@smoke expired session redirects to public overview with a fresh notice', 
 
   await page.goto('/app/vps');
 
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(new URL('/?session=expired', test.info().project.use.baseURL).href);
   await expect(page.getByTestId('public.overview.page')).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId('auth.session-expired.notice')).toBeVisible();
 });

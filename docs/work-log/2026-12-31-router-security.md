@@ -46,3 +46,16 @@ updated lock without importing unrelated packaging or SDK changes. Follow
 original CI jobs to completion and retain their logs. Only the two authorized
 preview deployments are in scope; no PR merge, API activation, production or
 newadmin deployment is implied. No visual redesign or new user text is intended.
+
+## Existing expired-session fixture drift
+
+The compiled routing audit stopped on two expired-session URL assertions. The
+same unchanged scenario also fails on the previous 7.18.2 router build, so this
+is not a 7.18.8 regression. The existing auth redirect deliberately preserves
+`/?session=expired`; its public-layout unit test explicitly requires that URL
+to remain unchanged. The browser test still expected a URL ending in `/`.
+Assert the exact configured origin and `/?session=expired` path/query instead,
+retaining both the public overview and fresh expiry-notice assertions. No
+application redirect, timeout, retry, skip or audit threshold is changed. Keep
+the original two failure reports and repeat exact-head qualification after this
+test-contract correction.
