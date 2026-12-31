@@ -437,7 +437,7 @@ export function ExportDetailPage() {
         diff={editDiff}
         invalidThreads={adminThreadsInvalid}
         pending={updateExportM.isPending}
-        onSubmit={() => void updateExportM.mutateAsync()}
+        onSubmit={() => updateExportM.mutate()}
       />
 
       <ExportHostEditorDrawer
@@ -450,7 +450,7 @@ export function ExportDetailPage() {
         allVps={allVps}
         diff={hostDiff}
         pending={saveHostM.isPending}
-        onSubmit={() => void saveHostM.mutateAsync()}
+        onSubmit={() => saveHostM.mutate()}
       />
 
       <ExportDeleteDialogs
@@ -462,7 +462,7 @@ export function ExportDetailPage() {
           deleteExportM.reset();
           closeDeleteExport();
         }}
-        onConfirmExport={() => void deleteExportM.mutateAsync()}
+        onConfirmExport={() => deleteExportM.mutate()}
         host={deleteHost}
         hostPending={deleteHostM.isPending}
         hostError={deleteHostM.isError ? errorMessage(deleteHostM.error) : null}
@@ -470,7 +470,7 @@ export function ExportDetailPage() {
           deleteHostM.reset();
           closeDeleteHost();
         }}
-        onConfirmHost={() => void deleteHostM.mutateAsync()}
+        onConfirmHost={() => deleteHostM.mutate()}
       />
     </DetailShell>
   );

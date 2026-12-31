@@ -1,3 +1,8 @@
+## 2026-12-31 — Keep rejected export mutations inside their error UI
+
+[Uncaught errors, retained retry contracts and verification scope](docs/work-log/2026-12-31-export-mutation-errors.md).
+Prepared; exact-source qualification, CI and paired previews pending.
+
 ## 2026-12-31 — Keep deployed-site audit fixtures within their contracts
 
 [Exact target origin, reference-quota data and retained assertions](docs/work-log/2026-12-31-deployed-audit-fixtures.md).
