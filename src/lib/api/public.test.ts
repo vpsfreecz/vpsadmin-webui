@@ -54,6 +54,19 @@ afterEach(() => {
 });
 
 describe('public API helpers', () => {
+  it('only restricts outage history when a recent cutoff is requested', async () => {
+    window.vpsAdmin = { api: { url: 'https://api.example.test', version: 'v7.0' } };
+    const fetchMock = installFetch();
+    const recentSince = '2026-12-29T12:00:00.000Z';
+    await fetchOutages({ limit: 25, recentSince });
+    await fetchOutages({ limit: 100 });
+
+    const params = fetchMock.mock.calls.map(([url]) => new URL(String(url)).searchParams);
+    expect(params[0]?.get('outage[recent_since]')).toBe(recentSince);
+    expect(params[0]?.get('outage[limit]')).toBe('25');
+    expect(params[1]?.has('outage[recent_since]')).toBe(false);
+  });
+
   it('loads public data without downloading the HaveAPI description', async () => {
     window.vpsAdmin = {
       api: { url: 'https://api.example.test', version: 'v7.0' },

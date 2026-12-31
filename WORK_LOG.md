@@ -1,3 +1,7 @@
+## 2026-12-31 — Limit resolved outages on the public overview
+
+[Selection and verification](docs/work-log/2026-12-31-public-outages.md).
+
 ## 2026-12-31 — Refresh React Router security fixes
 
 [Dependency scope, advisory applicability and verification gates](docs/work-log/2026-12-31-router-security.md).
