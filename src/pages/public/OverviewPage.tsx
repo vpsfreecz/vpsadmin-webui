@@ -71,7 +71,11 @@ export function OverviewPage() {
 
   const outagesQ = useQuery({
     queryKey: ['outages', 'index', { surface: 'overview', limit: 25 }],
-    queryFn: async () => (await fetchOutages({ limit: 25 })).data,
+    queryFn: async () => {
+      // As in the PHP overview, the API keeps announcements and checks when resolutions were updated.
+      const recentSince = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString();
+      return (await fetchOutages({ limit: 25, recentSince })).data;
+    },
     enabled: deferredEnabled,
   });
 
