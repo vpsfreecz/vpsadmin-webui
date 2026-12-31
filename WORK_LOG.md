@@ -1,3 +1,7 @@
+## 2026-12-31 — Refresh React Router security fixes
+
+[Dependency scope, advisory applicability and verification gates](docs/work-log/2026-12-31-router-security.md).
+
 ## 2026-12-31 — Keep rejected export mutations inside their error UI
 
 [Uncaught errors, retained retry contracts and verification scope](docs/work-log/2026-12-31-export-mutation-errors.md).
