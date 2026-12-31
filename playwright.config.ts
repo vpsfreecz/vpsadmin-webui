@@ -164,6 +164,7 @@ export default defineConfig({
         '**/oom_reports_smart_filter.spec.ts',
         '**/export_filter_rhythm.spec.ts',
         '**/export_nfs_help.spec.ts',
+        '**/export_delete_failures.spec.ts',
         '**/export_create_conflict.spec.ts',
         '**/dns_zone_dialog_position.spec.ts',
         '**/vps_initialization_templates.spec.ts',

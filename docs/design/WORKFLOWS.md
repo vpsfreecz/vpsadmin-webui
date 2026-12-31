@@ -587,6 +587,12 @@ heading, including the mount command. Long
 code lines may scroll inside their block without widening the page. Temporary
 snapshot exports continue to show only their temporary mount instructions.
 
+Rejected export and host-access updates/deletions keep their existing error
+surface and draft or confirmation context. A definitive rejection permits a
+deliberate retry without emitting an uncaught page exception. Pending and
+indeterminate-operation guards, mutation payloads and readback remain unchanged.
+[Error-flow verification](../work-log/2026-12-31-export-mutation-errors.md).
+
 **NAS parent selection:** creation derives its effective parent from the current
 owned/capability-filtered choices. A sole offered parent is selected; several
 choices keep the placeholder until the user chooses. A valid explicit choice
