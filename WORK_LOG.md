@@ -1,3 +1,8 @@
+## 2026-12-31 — Keep deployed-site audit fixtures within their contracts
+
+[Exact target origin, reference-quota data and retained assertions](docs/work-log/2026-12-31-deployed-audit-fixtures.md).
+Prepared test-only correction; exact-source qualification and CI pending.
+
 ## 2026-12-31 — Confirm incident help before moving keyboard focus
 
 [Audit finding, bounded correction and verification scope](docs/work-log/2026-12-31-incident-help-keyboard.md).

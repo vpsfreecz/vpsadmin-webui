@@ -11,7 +11,8 @@ interface SyntheticDiagnostics {
   blockedExternal: string[];
 }
 const observed = new WeakMap<Page, SyntheticDiagnostics>();
-test.beforeEach(async ({ page }) => {
+test.beforeEach(async ({ page, baseURL }) => {
+  const origin = new URL(baseURL!).origin;
   const diagnostics: SyntheticDiagnostics = {
     consoleErrors: [],
     pageErrors: [],
@@ -28,7 +29,7 @@ test.beforeEach(async ({ page }) => {
   );
   await page.route('**/*', (route) => {
     const url = new URL(route.request().url());
-    if (['127.0.0.1', 'localhost'].includes(url.hostname)) return route.fallback();
+    if (url.origin === origin) return route.fallback();
     diagnostics.blockedExternal.push(route.request().url());
     return route.abort('blockedbyclient');
   });

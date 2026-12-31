@@ -13,6 +13,7 @@ test.describe('Datasets list keyset pagination', () => {
       full_name: `tank/vps/ds${id}`,
       name: `ds${id}`,
       used: id === 300 ? 9000 : id === 299 ? 3900 : 512 + (id % 8) * 128,
+      referenced: id === 300 ? 9000 : id === 299 ? 3900 : 512 + (id % 8) * 128,
       refquota: id === 300 ? 4096 : id === 299 ? 4096 : 4096 + (id % 8) * 512,
       snapshots_count: id % 4,
       mount_count: id % 3,
@@ -35,7 +36,9 @@ test.describe('Datasets list keyset pagination', () => {
     });
   });
 
-  test('navigates to next and previous pages via from_id', async ({ page }, testInfo) => {
+  test('@pr-smoke @pr-smoke-mobile @smoke @smoke-mobile navigates to next and previous pages via from_id', async ({
+    page,
+  }, testInfo) => {
     await page.goto('/admin/datasets');
 
     const mobile = testInfo.project.name === 'mobile-chrome';
@@ -108,9 +111,7 @@ test.describe('Datasets list text filter contract', () => {
 
     await page.goto('/admin/datasets?q=needle-on-next-page');
 
-    await expect(page.getByTestId('datasets.search.page_limited')).toContainText(
-      'Search is limited to this page',
-    );
+    await expect(page.getByTestId('datasets.search.page_limited')).toContainText('Search is limited to this page');
     await expect(page.getByTestId('datasets.list.empty')).toContainText('No matches on this page');
     await expect(page.getByTestId('datasets.pagination.filtered.next')).toBeEnabled();
     expect(requestedQueries).toHaveLength(1);
@@ -118,9 +119,7 @@ test.describe('Datasets list text filter contract', () => {
     await page.getByTestId('datasets.pagination.filtered.next').click();
 
     await expect(page).toHaveURL(/from_id=251/);
-    const resultTestId = testInfo.project.name === 'mobile-chrome'
-      ? 'datasets.card.250'
-      : 'datasets.row.250';
+    const resultTestId = testInfo.project.name === 'mobile-chrome' ? 'datasets.card.250' : 'datasets.row.250';
     await expect(page.getByTestId(resultTestId)).toContainText('needle-on-next-page');
     expect(requestedQueries).toHaveLength(2);
     expect(requestedQueries.every((query) => !query.includes('dataset%5Bq%5D'))).toBe(true);
