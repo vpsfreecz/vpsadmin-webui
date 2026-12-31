@@ -74,8 +74,9 @@ export async function fetchAuthenticatedNodeStatus() {
   }, 'authenticated node status');
 }
 
-export async function fetchOutages(opts?: { limit?: number }) {
-  return narrowApiResult(await getPublicApi().outage.index({ params: { limit: opts?.limit } }), data =>
+export async function fetchOutages(opts?: { limit?: number; recentSince?: string }) {
+  const params = { limit: opts?.limit, recent_since: opts?.recentSince };
+  return narrowApiResult(await getPublicApi().outage.index({ params }), data =>
     expectArray<unknown>(data, 'public outages').map(narrowOutage), 'public outages');
 }
 

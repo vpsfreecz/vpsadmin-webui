@@ -91,7 +91,10 @@ published security advisories, detailed node status, member/VPS statistics,
 then resolved outages. The statistics show member and VPS totals without IPv4
 pool availability (REQ-054). Empty outage sections and the nominal-status banner are
 omitted; pending/error states remain explicit. Current and planned outages may
-coexist at the top, up to three per category; the resolved preview shows three.
+coexist at the top, up to three per category; the resolved preview shows up to
+three outages updated in the past 48 hours. Each overview fetch uses the outage
+API's `recent_since` filter, which retains announcements regardless of age.
+The separate outage history has no such cutoff.
 The advisory preview makes one credential-free public GET with limit 5,
 state=published and order=newest, defensively excludes all other states and
 caps/sorts the result. Names and localized plain-text summaries link to the

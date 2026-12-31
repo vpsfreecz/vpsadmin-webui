@@ -5,6 +5,8 @@ import { expectNoDocumentHorizontalOverflow } from '../../helpers/horizontalOver
 for (const language of ['cs', 'en'] as const) {
   for (const theme of ['light', 'dark'] as const) {
     test(`@pr-smoke @pr-smoke-mobile public overview spacing and heatmap guide in ${language} ${theme}`, async ({ page, hasTouch }, testInfo) => {
+      await page.clock.setFixedTime(new Date('2026-12-31T12:00:00Z'));
+      const cutoffs: (string | null)[] = [];
       await setUiSettingsLocalStorage(page, { language, theme });
       await bootstrapVpsAdminWindow(page, { sessionToken: '' });
       await installHaveApiMock(page, { handlers: {
@@ -13,19 +15,33 @@ for (const language of ['cs', 'en'] as const) {
           name: 'node1', fqdn: 'node1.prg.example', type: 'node', maintenance_lock: 'no',
           status: true, location: { label: 'Praha' }, vps_count: 42, cpu_idle: 75, pool_state: 'online',
         }] }),
-        'GET outages': () => ({ outages: theme === 'dark' ? [{
-          id: 1, begins_at: '2100-01-01T09:00:00Z', duration: 45, type: 'planned_outage',
-          en_summary: 'Node maintenance', cs_summary: 'Údržba nodu',
-        }, {
-          id: 2, begins_at: '2020-01-01T09:00:00Z', type: 'unplanned_outage',
-          en_summary: 'Network issue', cs_summary: 'Problém se sítí',
-        }, {
-          id: 3, begins_at: '2025-01-01T09:00:00Z', finished_at: '2025-01-01T09:45:00Z', state: 'resolved',
-          en_summary: 'Resolved maintenance', cs_summary: 'Vyřešená odstávka',
-        }] : [] }),
+        'GET outages': ({ url }) => {
+          const cutoff = url.searchParams.get('outage[recent_since]');
+          cutoffs.push(cutoff);
+          const outages = theme === 'dark' ? [{
+            id: 1, begins_at: '2100-01-01T09:00:00Z', duration: 45, type: 'planned_outage',
+            en_summary: 'Node maintenance', cs_summary: 'Údržba nodu',
+          }, {
+            id: 2, begins_at: '2020-01-01T09:00:00Z', type: 'unplanned_outage',
+            en_summary: 'Network issue', cs_summary: 'Problém se sítí',
+          }, {
+            id: 3, begins_at: '2026-12-30T09:00:00Z', finished_at: '2026-12-30T09:45:00Z', state: 'resolved',
+            en_summary: 'Resolved maintenance', cs_summary: 'Vyřešená odstávka',
+          }, {
+            id: 4, begins_at: '2026-10-20T09:00:00Z', finished_at: '2026-10-20T09:45:00Z', state: 'resolved',
+            en_summary: 'October outage', cs_summary: 'Říjnový výpadek',
+          }] : [];
+          // The API filters by its internal update time before returning public rows.
+          return { outages: outages.filter(row => {
+            if (!cutoff || row.state !== 'resolved') return true;
+            const updated = row.id === 3 ? '2026-12-30T10:00:00Z' : '2026-10-20T10:00:00Z';
+            return Date.parse(updated) >= Date.parse(cutoff);
+          }) };
+        },
         'GET outages/1/entities': () => ({ entities: [] }),
         'GET outages/2/entities': () => ({ entities: [] }),
         'GET outages/3/entities': () => ({ entities: [] }),
+        'GET outages/4/entities': () => ({ entities: [] }),
         'GET security_advisories': () => ({ security_advisories: [{
           id: 1, name: 'Kernel update', state: 'published', published_at: '2026-11-01T09:00:00Z',
           cs_summary: 'Aktualizace jádra', en_summary: 'Kernel update', cves: [],
@@ -81,6 +97,14 @@ for (const language of ['cs', 'en'] as const) {
       expect(padding).toEqual(Array.from({ length: theme === 'dark' ? 6 : 5 }, () => ['12px', '12px', '12px', '12px']));
       await expectNoDocumentHorizontalOverflow(page);
       await page.screenshot({ path: testInfo.outputPath('overview.png'), fullPage: true });
+      const october = language === 'cs' ? 'Říjnový výpadek' : 'October outage';
+      if (theme === 'dark') {
+        await expect(overview).toContainText(language === 'cs' ? 'Problém se sítí' : 'Network issue');
+        await expect(overview).toContainText(language === 'cs' ? 'Údržba nodu' : 'Node maintenance');
+        await expect(overview).toContainText(language === 'cs' ? 'Vyřešená odstávka' : 'Resolved maintenance');
+        await expect(overview).not.toContainText(october);
+      }
+      expect(cutoffs).toContain('2026-12-29T12:00:00.000Z');
       expect(frameRequests).toBe(0);
       const trigger = page.locator('[data-testid="nodes.heatmap.open.node1.prg.example"]:visible');
       if (hasTouch) await trigger.tap(); else await trigger.click();
@@ -103,6 +127,10 @@ for (const language of ['cs', 'en'] as const) {
           ? 'Kernel update'
           : theme === 'dark' ? (language === 'cs' ? 'Údržba nodu' : 'Node maintenance')
           : language === 'cs' ? 'Žádné výpadky' : 'No outages');
+        if (path === '/outages') {
+          expect(cutoffs.at(-1)).toBeNull();
+          if (theme === 'dark') await expect(content).toContainText(october);
+        }
         const heading = page.getByRole('heading', { level: 1 });
         await expect(heading).toContainClass('sr-only');
         expect((await heading.boundingBox())!.height).toBeLessThanOrEqual(1);
