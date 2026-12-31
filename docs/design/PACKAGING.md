@@ -7,6 +7,16 @@ production Node runtime graph and executable. These packages do not enable a
 service or deploy a host; the reusable [NixOS service module](NIXOS_SERVICE.md)
 is disabled by default and site configuration remains separate.
 
+## Router security maintenance
+
+The production frontend selects exact React Router 7.18.8, with both router
+packages and their registry integrity recorded in the root npm lock. Keep this
+patch separate from SDK, HaveAPI, BFF and toolchain updates. Check applicable
+advisories for the actual client Data mode and retain the independent BFF scope;
+a clean dependency audit is not certification of every application workflow.
+See the [security maintenance record](../work-log/2026-12-31-router-security.md)
+for the exact-source test and packaging gates.
+
 ## Reproduce the dependencies
 
 Enter `nix develop` for the locked Node and npm. The root and BFF are independent
