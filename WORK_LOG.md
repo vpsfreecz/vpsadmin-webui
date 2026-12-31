@@ -1,3 +1,8 @@
+## 2026-12-31 — Keep deployed-site audit fixtures within their contracts
+
+[Exact target origin, reference-quota data and retained assertions](docs/work-log/2026-12-31-deployed-audit-fixtures.md).
+Prepared test-only correction; exact-source qualification and CI pending.
+
 ## 2026-12-15 — Save each account’s default theme
 
 [Scope, terminology and verification](docs/work-log/2026-12-15-account-theme.md).
