@@ -28,6 +28,12 @@ field types, including explicit nullable delete members. Correct stale expectati
 against the actual workflow without dropping error, ownership, payload or retry
 assertions. See the [2026-11-26 repair](../work-log/2026-11-26-nightly-browser-contracts.md).
 
+For deployed-site fixture runs, bind external-origin guards to the exact
+configured `baseURL` origin. Do not assume localhost or allow other origins.
+Storage fixtures must pair `referenced` with `refquota` and `used` with `quota`;
+an absent measurement stays unknown instead of borrowing another metric.
+See the [2026-12-31 audit fixture correction](../work-log/2026-12-31-deployed-audit-fixtures.md).
+
 ## Touch interaction regression
 
 `npm run e2e:touch:webkit` runs the focused `mobile-webkit` project using iPhone
