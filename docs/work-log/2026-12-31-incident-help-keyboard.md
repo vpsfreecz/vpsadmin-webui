@@ -30,3 +30,16 @@ API fixtures; it cannot certify this candidate. Exact-source quick checks,
 relevant unit/browser tests, production build, CI and paired preview verification
 must finish before publication/deployment claims. Production and API activation
 remain outside this task.
+
+## Original CI retry diagnosed before release
+
+The first exact-head CI completed all 19 checks successfully but retained one
+retried mobile-WebKit public contrast scenario. Its original trace shows the
+fixture's default authenticated administrator causing the public advisory page
+to move into the signed-in shell while `scrollIntoViewIfNeeded` holds the old
+element. The public-surface contrast fixture must be anonymous. Seed an empty
+session only for that surface, require the exact public URL and no current-user
+reads, and retain every normal/focus/hover, 4.5:1 contrast, opacity, width, no-write
+and no-page-error assertion. Other signed-in surfaces remain unchanged. Preserve
+the original failed-attempt trace and requalify this same PR's exact new head;
+do not rerun or mute the existing job to hide the failure.
