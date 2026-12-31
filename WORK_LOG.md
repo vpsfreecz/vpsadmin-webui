@@ -1,3 +1,8 @@
+## 2026-12-31 — Keep rejected export mutations inside their error UI
+
+[Uncaught errors, retained retry contracts and verification scope](docs/work-log/2026-12-31-export-mutation-errors.md).
+Prepared; exact-source qualification, CI and paired previews pending.
+
 ## 2026-12-15 — Save each account’s default theme
 
 [Scope, terminology and verification](docs/work-log/2026-12-15-account-theme.md).

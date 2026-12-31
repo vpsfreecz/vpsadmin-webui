@@ -1,6 +1,16 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 import { bootstrapVpsAdminWindow, installHaveApiMock } from '../../fixtures';
+
+const uncaughtErrors = new WeakMap<Page, string[]>();
+test.beforeEach(({ page }) => {
+  const errors: string[] = [];
+  uncaughtErrors.set(page, errors);
+  page.on('pageerror', (error) => errors.push(error.message));
+});
+test.afterEach(({ page }) => {
+  expect(uncaughtErrors.get(page) ?? []).toEqual([]);
+});
 
 const exportItem = {
   id: 10,
@@ -35,7 +45,9 @@ function rejected(message: string) {
   };
 }
 
-test('@pr-smoke @pr-smoke-mobile rejected export deletion stays in context and allows retry', async ({ page }) => {
+test('@pr-smoke @pr-smoke-mobile @smoke @smoke-mobile rejected export deletion stays in context and allows retry', async ({
+  page,
+}) => {
   let deleteCalls = 0;
   await bootstrapVpsAdminWindow(page, { sessionToken: 'TEST' });
   await installHaveApiMock(page, {
@@ -69,7 +81,9 @@ test('@pr-smoke @pr-smoke-mobile rejected export deletion stays in context and a
   expect(deleteCalls).toBe(2);
 });
 
-test('@pr-smoke @pr-smoke-mobile rejected export host deletion stays in context and allows retry', async ({ page }) => {
+test('@pr-smoke @pr-smoke-mobile @smoke @smoke-mobile rejected export host deletion stays in context and allows retry', async ({
+  page,
+}) => {
   let deleteCalls = 0;
   const hosts = [host];
   await bootstrapVpsAdminWindow(page, { sessionToken: 'TEST' });
@@ -94,7 +108,7 @@ test('@pr-smoke @pr-smoke-mobile rejected export host deletion stays in context 
   await dialog.getByTestId('exports.detail.host.delete.dialog.confirm').click();
 
   await expect(dialog.getByTestId('exports.detail.host.delete.dialog.error')).toContainText(
-    'Host access changed on the server',
+    'Host access changed on the server'
   );
   await expect(dialog).toContainText('203.0.113.11');
   await expect(dialog).toBeVisible();
@@ -105,3 +119,58 @@ test('@pr-smoke @pr-smoke-mobile rejected export host deletion stays in context 
   await expect(page.getByTestId('exports.detail.hosts.row.11')).toHaveCount(0);
   expect(deleteCalls).toBe(2);
 });
+
+for (const target of ['export', 'host'] as const) {
+  test(`@pr-smoke @pr-smoke-mobile @smoke @smoke-mobile rejected ${target} edit retains its draft and retries without an uncaught error`, async ({
+    page,
+  }) => {
+    const message = `Synthetic ${target} update rejection`;
+    let updateCalls = 0;
+    let currentExport = { ...exportItem };
+    let currentHost = { ...host };
+    await bootstrapVpsAdminWindow(page, { sessionToken: 'TEST' });
+    await installHaveApiMock(page, {
+      user: { id: 1, login: 'demo', level: 1 },
+      handlers: {
+        'GET exports/10': () => ({ export: currentExport }),
+        'GET exports/10/hosts': () => ({ hosts: [currentHost], _meta: { total_count: 1 } }),
+        'GET ip_addresses': () => ({ ip_addresses: [host.ip_address], _meta: { total_count: 1 } }),
+        'PUT exports/10': () => {
+          expect(target).toBe('export');
+          updateCalls += 1;
+          if (updateCalls === 1) return rejected(message);
+          currentExport = { ...currentExport, enabled: false };
+          return { export: currentExport, _meta: { action_state_id: 903 } };
+        },
+        'PUT exports/10/hosts/11': () => {
+          expect(target).toBe('host');
+          updateCalls += 1;
+          if (updateCalls === 1) return rejected(message);
+          currentHost = { ...currentHost, rw: false };
+          return { host: currentHost, _meta: { action_state_id: 904 } };
+        },
+      },
+    });
+
+    await page.goto('/app/exports/10');
+    await page
+      .getByTestId(target === 'export' ? 'exports.detail.edit.open' : 'exports.detail.hosts.row.11.edit')
+      .click();
+    const dialog = page.getByTestId(target === 'export' ? 'exports.detail.edit.drawer' : 'exports.detail.host.editor');
+    const changed = page.getByTestId(target === 'export' ? 'exports.edit.enabled' : 'exports.host.rw');
+    const submit = page.getByTestId(target === 'export' ? 'exports.edit.submit' : 'exports.host.submit');
+    await changed.uncheck();
+    await submit.click();
+    await expect(page.getByText(message, { exact: true })).toBeVisible();
+    await expect(dialog).toBeVisible();
+    await expect(changed).not.toBeChecked();
+    await expect(submit).toBeEnabled();
+    expect(updateCalls).toBe(1);
+    expect(uncaughtErrors.get(page)).toEqual([]);
+
+    await submit.click();
+    await expect(dialog).toBeHidden();
+    expect(updateCalls).toBe(2);
+    expect(target === 'export' ? currentExport.enabled : currentHost.rw).toBe(false);
+  });
+}
