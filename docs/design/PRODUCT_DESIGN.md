@@ -197,6 +197,11 @@ existing script-free sandbox, in API order. The existing management permission
 and page/action filters govern the discreet link inside the dialog. Preserve
 public idle loading, page drafts, failure recovery and the console exemption.
 
+Incident search treats `?` as an explicit help suggestion. Confirm it with
+Enter or use Help; typing alone must not open a modal and redirect the next
+keystroke to one of its actions. Closing help preserves the search draft and
+returns keyboard focus before another filter control is activated.
+
 ### Centered forms and filters
 
 The approved DNS-zone creation exception keeps a stable top viewport inset
