@@ -1,3 +1,8 @@
+## 2026-12-31 — Confirm incident help before moving keyboard focus
+
+[Audit finding, bounded correction and verification scope](docs/work-log/2026-12-31-incident-help-keyboard.md).
+Prepared; exact-source qualification and paired preview delivery pending.
+
 ## 2026-12-30 — Restore the administrator resource change reason
 
 [Optional owner-facing reason, CPU-limit clearing and verification](docs/work-log/2026-12-30-vps-resource-reason.md).

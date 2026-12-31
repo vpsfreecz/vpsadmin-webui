@@ -226,14 +226,17 @@ for (const variant of variants)
       page,
     }, info) => {
       const writes: string[] = [],
-        errors: string[] = [];
+        errors: string[] = [],
+        currentUserReads: string[] = [];
       page.on('request', (request) => {
         if (!['GET', 'HEAD', 'OPTIONS'].includes(request.method())) writes.push(request.method());
+        if (/\/users\/current\/?$/.test(new URL(request.url()).pathname)) currentUserReads.push(request.method());
       });
       page.on('pageerror', (error) => errors.push(String(error)));
       await page.clock.setFixedTime(new Date('2026-01-24T12:00:00Z'));
       await page.emulateMedia({ colorScheme: variant.scheme });
       await bootstrapVpsAdminWindow(page, {
+        ...(surface === 'public' ? { sessionToken: '' } : {}),
         webuiNext: {
           uiSettings: { persistence: 'local' },
           ...(surface === 'placeholders' ? { enableDesignSandbox: true } : {}),
@@ -294,6 +297,9 @@ for (const variant of variants)
             : 'admin.ip_addresses.page'
       );
       await expect(root).toBeVisible();
+      if (surface === 'public') {
+        await expect(page).toHaveURL(new URL('/security-advisories', test.info().project.use.baseURL).href);
+      }
       const links =
         surface === 'placeholders'
           ? [
@@ -341,10 +347,11 @@ for (const variant of variants)
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
         page.viewportSize()!.width + 1
       );
+      if (surface === 'public') expect(currentUserReads).toEqual([]);
       expect(writes).toEqual([]);
       expect(errors).toEqual([]);
       await info.attach('readable-link-observations', {
-        body: JSON.stringify({ variant, surface, observations, writes, errors, fixtureOnly: true }),
+        body: JSON.stringify({ variant, surface, observations, writes, errors, currentUserReads, fixtureOnly: true }),
         contentType: 'application/json',
       });
     });

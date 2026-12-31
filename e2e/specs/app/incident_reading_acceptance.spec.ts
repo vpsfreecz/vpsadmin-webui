@@ -110,9 +110,13 @@ for (const language of ['cs', 'en'] as const) {
       await page.keyboard.press('Escape');
       await expect(help).toBeFocused();
       await input.fill('?');
+      await expect(page.getByTestId('incidents.smart_help')).not.toBeVisible();
+      await expect(input).toBeFocused();
       await page.keyboard.press('Enter');
       await expect(page.getByTestId('incidents.smart_help')).toBeVisible();
       await page.keyboard.press('Escape');
+      await expect(input).toHaveValue('?');
+      await expect(input).toBeFocused();
       await input.fill('');
       await advanced.focus();
       await page.keyboard.press('Space');

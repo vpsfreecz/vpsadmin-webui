@@ -126,10 +126,6 @@ export function IncidentsPage() {
     setMailbox(current.get('mailbox') ?? '');
   }, [activeSearchParamsKey]);
 
-  useEffect(() => {
-    if (smartNeedle === '?') setHelpOpen(true);
-  }, [smartNeedle]);
-
   const vpsId = useMemo(() => safeNumber(vps), [vps]);
   const userId = useMemo(() => (isAdmin ? safeNumber(user) : undefined), [isAdmin, user]);
   const effectiveUserId = isAdmin ? userId : scope.mineUserId;
