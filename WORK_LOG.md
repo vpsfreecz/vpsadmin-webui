@@ -1,3 +1,7 @@
+## 2026-12-31 — Refresh React Router security fixes
+
+[Dependency scope, advisory applicability and verification gates](docs/work-log/2026-12-31-router-security.md).
+
 ## 2026-12-15 — Save each account’s default theme
 
 [Scope, terminology and verification](docs/work-log/2026-12-15-account-theme.md).
@@ -89,6 +93,7 @@ Ignore detached portal containers in the focus-trap stack, preserving connected 
 ## 2026-11-11 — Restore nightly Playwright coverage
 
 [Fixture contract corrections and verification](docs/work-log/2026-11-11-nightly-playwright-fixtures.md).
+
 ## 2026-11-22 — Show the registration API failure reason
 
 [Scope, failure guarantees, terminology revision and verification limits](docs/work-log/2026-11-22-registration-failure-reason.md).
@@ -352,6 +357,7 @@ Prepared for review; not approved, merged or deployed.
 Prepare the approved bounded TODO follow-up against kerrycek-021126.
 See [scope and evidence](docs/work-log/2026-11-03-todo-vps-filter-rhythm.md).
 Prepared for review; not approved, merged or deployed.
+
 ## Request return paths (2026-11-04)
 
 Remove legacy `q` from request list return paths while preserving other
@@ -500,7 +506,6 @@ Approved INC-01/02: short growing smart field, visible44px Help/Advanced
 controls, one detail summary and complete page-flow report text. Preserve
 role/query/navigation/payload contracts; no API or deployment activation yet.
 [Scope, actual baseline and verification limits](docs/work-log/2026-11-15-incident-filter-message.md).
-
 
 Prepared a focused BFF credential-forwarding defense and consistent local-path
 validation after dummy loopback reproductions. See the [finding and checks](docs/work-log/2026-10-28-oauth-redirect-boundaries.md).
@@ -1262,6 +1267,7 @@ See the [measured scope](docs/work-log/2026-11-09-namespace-entry-form-readabili
 ## 2026-11-09 — Readable OAuth error bodies
 
 Approved UX-04 / REQ-010; see the [measured scope and checks](docs/work-log/2026-11-09-oauth-error-readability.md).
+
 ## 2026-11-20 — Reuse authenticated sessions across windows
 
 [REQ-007 behavior, regression and verification limits](docs/work-log/2026-11-20-shared-window-session.md).
@@ -2917,7 +2923,6 @@ Completed on all three sites: 90 pre-merge CI checks, Nix packages, 1,930 runtim
 unit tests and 252 served browser checks passed. One config pin was published;
 source/main boundaries, initial failures and remaining audit limits are recorded.
 
-
 ## 2026-11-01 — Anonymous theme controls
 
 Expose the existing local light/dark/system preference in the public header and
@@ -2925,14 +2930,12 @@ mobile menu, retaining accessible state, touch targets and reload persistence.
 [Scope and verification](docs/work-log/2026-11-01-public-theme-switch.md).
 Prepared for review; no merge or deployment.
 
-
 ## 2026-11-01 — Anonymous overview news language
 
 Select cached bilingual news using the current UI language on the public
 overview, matching the existing news list and member dashboard.
 [Cause, contract and verification](docs/work-log/2026-11-01-public-news-language.md).
 Prepared for review; no API change, merge or deployment.
-
 
 ## 2026-11-01 — Public news header alignment
 
@@ -2990,7 +2993,6 @@ on remote Linux. Coverage includes mixed/empty/resolved outages, preview orderin
 draft exclusion, no credential headers, error isolation and mobile WebKit.
 Synthetic screenshots and evidence are in the dated entry. No live deployment.
 
-
 ## 2026-11-01 — Authenticated sidebar controls (prepared)
 
 - Moved search, Tasks, session duration and account controls into navigation;
@@ -3046,7 +3048,6 @@ See [scope and verification](docs/work-log/2026-11-04-pub01-public-followup.md).
 ## 2026-11-04 — Remove decorative public statistics icons
 
 See [scope and verification](docs/work-log/2026-11-04-pub09-public-followup.md).
-
 
 ## 2026-11-04 — Account role in sidebar controls
 
@@ -3180,7 +3181,6 @@ Implement queued request2 / REQ-052: remove three redundant summary descriptions
 and use VS / ID for the shared payment reference. See the
 [scope and verification record](docs/work-log/2026-11-08-payment-summary-copy.md).
 
-
 ## 2026-11-08 — Wait for mobile search readiness in integration fixtures
 
 Fix the observed CI fixture race without increasing budgets. See the
@@ -3201,7 +3201,6 @@ Prepare approved UX-03/04 / REQ-010 and REQ-023. See the
 Prepare approved UX-03 / REQ-010. See the
 [scope and verification](docs/work-log/2026-11-08-todo-user-environment-control.md).
 
-
 ## 2026-11-08 — Align DNS server filters
 
 Prepare approved UX-03 / REQ-010. See [scope and verification](docs/work-log/2026-11-08-todo-dns-server-filter-alignment.md).
@@ -3210,7 +3209,6 @@ Prepare approved UX-03 / REQ-010. See [scope and verification](docs/work-log/202
 
 Prepare approved UX-03 / REQ-010 after actual long-label clipping in the
 infrastructure audit. [Scope, baseline and pending verification](docs/work-log/2026-11-08-todo-node-pool-title-wrap.md).
-
 
 ## 2026-11-09 — Make SSH key field errors readable
 
@@ -3238,6 +3236,7 @@ Prepare approved UX-04 / REQ-010. See the
 
 Prepare approved UX-04 / REQ-010. See the
 [scope and measured baseline](docs/work-log/2026-11-09-namespace-map-delete-readability.md).
+
 ## 2026-11-09 — Namespace-map existing-row error readability (prepared)
 
 Improve the four existing field/base error class lists while preserving row
@@ -3254,7 +3253,6 @@ Implement approved NSP-01/02/03/04 on the existing namespace-map PR while
 preserving owner scope, supported filters, navigation and mutation safeguards.
 [Source, baseline evidence and verification](docs/work-log/2026-11-15-namespace-controls.md).
 Prepared; new-head qualification and paired preview delivery remain pending.
-
 
 ### 2026-11-24 — Integrate accepted NAS mobile identity into capacity regression
 
