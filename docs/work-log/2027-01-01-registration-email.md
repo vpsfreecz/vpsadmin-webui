@@ -15,3 +15,8 @@ registration records and cannot certify a live administrative database.
 
 Locked Czech terminology revision a65a4dfeb92a59df4a80a737a20bcbf8558793ff.
 This admin-only lookup changes no member-facing workflow or KB example.
+
+The compiled fixture passed but React development Strict Mode replayed
+the query subscription before the first response. Check cancellation
+after the mount turn, before issuing any non-abortable read. Keep the
+exact request counts in the browser regression in both runtime modes.

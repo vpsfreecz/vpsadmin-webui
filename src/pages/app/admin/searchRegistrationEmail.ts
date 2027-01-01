@@ -13,6 +13,9 @@ export async function searchRegistrationEmail(email: string, fromId: number | un
   let checked = 0;
   let next = fromId;
 
+  // Strict Mode can unmount the first observer in the same turn. Let that
+  // cancellation reach the signal before starting a non-abortable API call.
+  await Promise.resolve();
   for (let page = 0; page < pagesPerSearch; page++) {
     signal.throwIfAborted();
     const { data } = await fetchRegistrationRequests({ limit: pageSize, fromId: next });
