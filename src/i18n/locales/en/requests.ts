@@ -1,4 +1,5 @@
 // Requests / payments
+import { enRequestSearch } from './requests/search';
 import { enPaymentReview } from './requests/payment_review';
 import { enFinance } from './requests/finance';
 import { enRequestRisk } from './requests/risk';
@@ -7,8 +8,7 @@ import { enRequestReviewSafety } from './requests/review_safety';
 export const enRequests = {
   'requests.list.title': 'Requests',
   'requests.list.description': 'Review registrations and requested account changes in one queue.',
-  'requests.list.search.placeholder': 'Request #ID or applicant login',
-  'requests.list.search.aria': 'Open a request by ID or filter by applicant',
+  ...enRequestSearch,
   'requests.list.segment.review': 'Needs review',
   'requests.list.segment.correction': 'Waiting for correction',
   'requests.list.segment.all': 'All states',

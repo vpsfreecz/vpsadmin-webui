@@ -28,6 +28,7 @@ import { useTierSlowIntervalMs } from '../../../lib/refreshTiers';
 import { parseNumericToken } from '../../../lib/smartFilter';
 import { isLocalLockPersistenceError, type LocalMutationGeneration } from '../../../lib/localLocks';
 import { objectRef } from '../../../lib/objectRef';
+import { RegistrationEmailSearch } from './RegistrationEmailSearch';
 import { RequestsBulkActions } from './RequestsBulkActions';
 import { RequestsExpandedContent } from './RequestsExpandedContent';
 import { RequestsFilters } from './RequestsFilters';
@@ -106,6 +107,7 @@ export function RequestsPage() {
   const [apiIp, setApiIp] = useState(() => sp.get('api_ip') ?? '');
   const [clientIp, setClientIp] = useState(() => sp.get('client_ip') ?? '');
   const [clientPtr, setClientPtr] = useState(() => sp.get('client_ptr') ?? '');
+  const [registrationEmail, setRegistrationEmail] = useState('');
   const [smart, setSmart] = useState('');
   const [advancedOpen, setAdvancedOpen] = useState(false);
   const [expandedKeys, setExpandedKeys] = useState<Set<string>>(() => new Set());
@@ -604,7 +606,7 @@ export function RequestsPage() {
   );
 
   const smartNeedle = smart.trim();
-  const debouncedNeedle = useDebouncedValue(smartNeedle, 200);
+  const debouncedNeedle = useDebouncedValue(smartNeedle.includes('@') ? '' : smartNeedle, 200);
   const userSuggestEnabled =
     smartNeedle.length >= 2 && debouncedNeedle === smartNeedle && parseNumericToken(smartNeedle) === null;
   const userSuggestQuery = useQuery({
@@ -614,9 +616,18 @@ export function RequestsPage() {
     staleTime: 10_000,
   });
 
+  const openEmailSearch = useCallback((email: string) => {
+    if (!/^[^\s@]+@[^\s@]+$/.test(email)) {
+      toasts.pushToast({ variant: 'danger', title: t('requests.email.invalid') });
+      return;
+    }
+    setRegistrationEmail(email);
+  }, [t, toasts]);
+
   async function selectApplicant(raw: string) {
     const needle = raw.trim();
     if (!needle) return;
+    if (needle.includes('@')) return openEmailSearch(needle);
     const numeric = parseNumericToken(needle);
     if (numeric !== null) {
       setSmart('');
@@ -645,6 +656,15 @@ export function RequestsPage() {
 
   const smartSuggestions = useMemo((): SmartFilterSuggestion[] => {
     if (!smartNeedle) return [];
+    if (smartNeedle.includes('@')) {
+      return [{
+        id: 'email',
+        primary: t('requests.email.suggest'),
+        secondary: t('requests.email.scope'),
+        onPick: () => openEmailSearch(smartNeedle),
+        testId: 'admin.requests.smart.suggest.email',
+      }];
+    }
     const numeric = parseNumericToken(smartNeedle);
     if (numeric !== null) {
       return [
@@ -692,7 +712,7 @@ export function RequestsPage() {
       testId: `admin.requests.smart.suggest.user.${user.id}`,
     }));
     return [...visibleRequestSuggestions, ...userSuggestions].slice(0, 8);
-  }, [navigate, openRequestById, requestDetailHref, requestReviewState, rows, smartNeedle, t, userSuggestQuery.data]);
+  }, [navigate, openEmailSearch, openRequestById, requestDetailHref, requestReviewState, rows, smartNeedle, t, userSuggestQuery.data]);
 
   const shareUrl = useMemo(() => (typeof window !== 'undefined' ? window.location.href : ''), [sp]);
   if (!isAdmin) return <Navigate to="/app" replace />;
@@ -734,6 +754,13 @@ export function RequestsPage() {
         />
       }
     >
+      {registrationEmail && (
+        <RegistrationEmailSearch
+          email={registrationEmail}
+          detailHref={(id) => requestDetailHref('registration', id)}
+          onClose={() => setRegistrationEmail('')}
+        />
+      )}
       {canResolve && selectionMode && selectedRows.length > 0 ? (
         <RequestsBulkActions
           rowsLength={bulkSelectableKeys.size}

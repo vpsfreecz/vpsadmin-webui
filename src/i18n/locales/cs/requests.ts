@@ -1,4 +1,5 @@
 // Requests / payments
+import { csRequestSearch } from './requests/search';
 import { csPaymentReview } from './requests/payment_review';
 import { csFinance } from './requests/finance';
 import { csRequestRisk } from './requests/risk';
@@ -7,8 +8,7 @@ import { csRequestReviewSafety } from './requests/review_safety';
 export const csRequests = {
   'requests.list.title': 'Žádosti',
   'requests.list.description': 'Posuzování registrací a požadovaných změn účtu na jednom místě.',
-  'requests.list.search.placeholder': '#ID žádosti nebo login žadatele',
-  'requests.list.search.aria': 'Otevřít žádost podle ID nebo filtrovat podle žadatele',
+  ...csRequestSearch,
   'requests.list.segment.review': 'K posouzení',
   'requests.list.segment.correction': 'Čeká na doplnění',
   'requests.list.segment.all': 'Všechny stavy',
