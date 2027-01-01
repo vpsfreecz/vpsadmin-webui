@@ -1,5 +1,5 @@
-import { enRequestSearch } from './requests/search';
 // Requests / payments
+import { enRequestSearch } from './requests/search';
 import { enPaymentReview } from './requests/payment_review';
 import { enFinance } from './requests/finance';
 import { enRequestRisk } from './requests/risk';

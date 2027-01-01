@@ -1,5 +1,5 @@
-import { csRequestSearch } from './requests/search';
 // Requests / payments
+import { csRequestSearch } from './requests/search';
 import { csPaymentReview } from './requests/payment_review';
 import { csFinance } from './requests/finance';
 import { csRequestRisk } from './requests/risk';

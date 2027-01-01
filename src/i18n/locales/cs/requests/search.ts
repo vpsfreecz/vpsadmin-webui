@@ -1,3 +1,4 @@
+// Applicant and registration email search
 export const csRequestSearch = {
   'requests.list.search.placeholder': 'ID žádosti, login nebo e-mail',
   'requests.list.search.aria': 'Otevřít žádost podle ID, vybrat žadatele podle loginu nebo hledat registrace podle e-mailu',

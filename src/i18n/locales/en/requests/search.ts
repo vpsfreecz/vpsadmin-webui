@@ -1,3 +1,4 @@
+// Applicant and registration email search
 export const enRequestSearch = {
   'requests.list.search.placeholder': 'Request ID, login or email',
   'requests.list.search.aria': 'Open a request by ID, filter by login or search registrations by email',
