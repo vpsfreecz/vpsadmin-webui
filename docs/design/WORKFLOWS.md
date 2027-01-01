@@ -1019,6 +1019,14 @@ the block and error. Existing backend deletion/permission rules remain authorita
 
 ## Applications, profile changes and review queues
 
+The administrator search accepts a full registration email as well as an ID
+or applicant login. Email opens a separate lookup across all registration
+states, independent of the queue filters. It compares submitted addresses
+case-insensitively and works before an account exists. Only the matching
+summaries are kept while the dialog is open. The email stays out of URLs,
+the user directory and shared filters. A match opens its own detail without
+starting a review queue. Older pages are available on demand.
+
 **Intent:** inspect a request's applicant data, technical metadata and risk checks,
 then approve, reject with a response, close without response or request correction
 where the API state permits. A queue can start from the selected item; moving to
