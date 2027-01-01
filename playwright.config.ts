@@ -64,6 +64,7 @@ export default defineConfig({
         '**/payment_period_date_only.spec.ts',
         '**/vps_resource_visibility.spec.ts',
         '**/registration_failure_reason.spec.ts',
+        '**/request_email_search.spec.ts',
         '**/network_chart_orientation.spec.ts',
         '**/oom_reading_recovery.spec.ts',
         '**/incident_reading_acceptance.spec.ts',
