@@ -48,6 +48,14 @@ describe('registration email lookup', () => {
     expect(fetchPage).toHaveBeenCalledTimes(2);
   });
 
+  it('skips the first read if the observer unmounts immediately', async () => {
+    const controller = new AbortController();
+    const search = searchRegistrationEmail('x@example.test', undefined, controller.signal);
+    controller.abort();
+    await expect(search).rejects.toThrow();
+    expect(fetchPage).not.toHaveBeenCalled();
+  });
+
   it('stops after the in-flight read when closed', async () => {
     const controller = new AbortController();
     fetchPage.mockImplementationOnce(async () => {
